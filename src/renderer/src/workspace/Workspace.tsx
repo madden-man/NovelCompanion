@@ -39,7 +39,7 @@ import { useCapabilities } from '../capabilities';
 import { AppMenu } from './AppMenu';
 import { EditableGallery } from './editable/Gallery';
 import { usePhone } from '../phone';
-import { useImprint } from '../appearance';
+import { ImprintProvider, useImprint } from '../appearance';
 import { railName } from '../../../shared/imprints';
 import type { RailScreen } from '../../../shared/imprints';
 import { PhoneFrame } from './phone/PhoneFrame';
@@ -130,20 +130,21 @@ const APP_MENU: { label: string; items: { label: string; kind: Simple }[] }[] = 
 /** The app frame for an open bible: the top bar, the ten screens in the rail, the screen (A43: no inspector column). */
 export function Workspace(props: { bibleId: string; bibles: ReactNode; chooser?: PhoneChooser }) {
   const phone = usePhone();
-  useImprint();
   return (
-    <DataProvider key={props.bibleId}>
-      <UndoProvider key={props.bibleId} bible={props.bibleId}>
-        <StoryTimeProvider key={props.bibleId}>
-          <OverridesBible id={props.bibleId} />
-          {phone ? (
-            <PhoneFrame bible={props.bibleId} chooser={props.chooser} />
-          ) : (
-            <Frame bibles={props.bibles} />
-          )}
-        </StoryTimeProvider>
-      </UndoProvider>
-    </DataProvider>
+    <ImprintProvider bible={props.bibleId}>
+      <DataProvider key={props.bibleId}>
+        <UndoProvider key={props.bibleId} bible={props.bibleId}>
+          <StoryTimeProvider key={props.bibleId}>
+            <OverridesBible id={props.bibleId} />
+            {phone ? (
+              <PhoneFrame bible={props.bibleId} chooser={props.chooser} />
+            ) : (
+              <Frame bibles={props.bibles} />
+            )}
+          </StoryTimeProvider>
+        </UndoProvider>
+      </DataProvider>
+    </ImprintProvider>
   );
 }
 

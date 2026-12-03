@@ -249,6 +249,42 @@ test("DS-3 the Appearance settings change the bible's imprint, the root element 
   await invoke('settings.set', { imprint: 'saga' });
   await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
   await view.getByTestId('appearance-system').check();
+
+  // No saga between a fantasy bible's open and its first paint: on a launch (a reload) ...
+  await invoke('settings.set', { imprint: 'fantasy' });
+  await page.reload();
+  await page.getByTestId('workspace').waitFor();
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-imprint'))).toBe(
+    'fantasy',
+  );
+  // ... and on a switch from a saga bible, where the root goes straight to fantasy.
+  const { bibles } = await invoke('bible.list', {});
+  if (!bibles.some((b) => b.id === 'settings-saga')) {
+    await invoke('bible.create', { slug: 'settings-saga', name: 'Saga shelf' });
+  }
+  await invoke('bible.open', { slug: 'settings-saga' });
+  await expect(page.getByTestId('current-bible')).toHaveText('Saga shelf');
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
+  await page.evaluate(() => {
+    const seen: (string | null)[] = [];
+    (window as unknown as { imprintsSeen: (string | null)[] }).imprintsSeen = seen;
+    new MutationObserver(() =>
+      seen.push(document.documentElement.getAttribute('data-imprint')),
+    ).observe(document.documentElement, { attributeFilter: ['data-imprint'] });
+  });
+  await invoke('bible.open', { slug: SLUG });
+  await expect(page.getByTestId('current-bible')).toHaveText('Settings');
+  await page.getByTestId('workspace').waitFor();
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-imprint'))).toBe(
+    'fantasy',
+  );
+  const seen = await page.evaluate(
+    () => (window as unknown as { imprintsSeen: (string | null)[] }).imprintsSeen,
+  );
+  expect(seen.length).toBeGreaterThan(0);
+  expect(new Set(seen)).toEqual(new Set(['fantasy']));
+  await invoke('settings.set', { imprint: 'saga' });
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
 });
 
 test('DS-3 New bible takes an imprint and opens wearing it', async () => {

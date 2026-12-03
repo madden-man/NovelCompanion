@@ -13,12 +13,11 @@ import { call, plainError } from '../api';
 import { Disclosure } from './claude';
 import { APPEARANCES } from '../../../shared/ipcApp';
 import type { Appearance, MongoSettingsWire } from '../../../shared/ipcApp';
-import { applyAppearance, applyImprint } from '../appearance';
+import { applyAppearance, useImprint } from '../appearance';
 import { WriteFieldset, useConnection, useWriteGuard } from '../connection';
 import { IMPRINTS, IMPRINT_INFO } from '../../../shared/imprints';
 import type { Imprint } from '../../../shared/imprints';
 import { imprintCommand, plainNamesCommand } from '../../../shared/undoCommands';
-import { useBibleSettings } from './bibleSettings';
 import { useCapabilities } from '../capabilities';
 import { PhoneKeySettings } from './phoneKey';
 import { RomanizationSystems } from './romanizationSystems';
@@ -537,7 +536,7 @@ export function ImprintChoices(props: {
  * names. Each change is one undo step.
  */
 function ImprintSettings() {
-  const settings = useBibleSettings();
+  const settings = useImprint();
   const undo = useUndo();
   const ro = useWriteGuard();
   const [error, setError] = useState<string | null>(null);
@@ -565,7 +564,6 @@ function ImprintSettings() {
       const before = settings.imprint;
       if (before === after) return;
       await call('settings.set', { imprint: after });
-      applyImprint(after);
       undo.record(imprintCommand(call, before, after));
     });
   const plain = (after: boolean) =>
