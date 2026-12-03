@@ -119,6 +119,8 @@ export type EditableKindProps =
       addLabel?: string;
       /** The picker box's accessible name, "<addLabel>" when not given. */
       pickerLabel?: string;
+      /** EX-1: draws a chip (with its key) in place of the plain one; `remove` is undefined when off. */
+      renderChip?: ChipRenderer;
     }
   | {
       kind: 'date';
@@ -129,6 +131,10 @@ export type EditableKindProps =
     };
 
 export type EditableProps = EditableCommonProps & EditableKindProps;
+export type ChipRenderer = (
+  id: string,
+  remove?: { label: string; disabled: boolean; onClick: () => void },
+) => ReactNode;
 
 /**
  * Where every scrolled box above an element sits, and a function that holds
@@ -533,6 +539,7 @@ export function Editable(props: EditableProps) {
         placeholder={props.placeholder}
         addLabel={props.addLabel}
         pickerLabel={props.pickerLabel}
+        renderChip={props.renderChip}
         canAddNew={Boolean(props.onAddNew)}
         value={chipIds}
         off={off}
@@ -759,6 +766,7 @@ function ChipRow(props: {
   placeholder?: string;
   addLabel?: string;
   pickerLabel?: string;
+  renderChip?: ChipRenderer;
   canAddNew: boolean;
   off: boolean;
   busy: boolean;
@@ -773,7 +781,7 @@ function ChipRow(props: {
   onCancel: () => void;
   onBlurOut: () => void;
 }) {
-  const { label, value, options, addNew, dispatch, addButton } = props;
+  const { label, value, options, addNew, dispatch, addButton, renderChip } = props;
   const { canAddNew } = props;
   const listId = useId();
   const optionId = useId();
@@ -811,7 +819,20 @@ function ChipRow(props: {
           {props.placeholder ?? 'None yet'}
         </span>
       )}
-      {value.map((id) => (
+      {renderChip &&
+        value.map((id) =>
+          renderChip(
+            id,
+            props.off
+              ? undefined
+              : {
+                  label: `Remove ${nameOf(id)} from ${label}`,
+                  disabled: props.busy,
+                  onClick: () => props.onRemove(id),
+                },
+          ),
+        )}
+      {(renderChip ? [] : value).map((id) => (
         <span key={id} className="chip">
           {nameOf(id)}
           {!props.off && (

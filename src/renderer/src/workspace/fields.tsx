@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { entryTitle, isEntryCollection } from '../../../shared/schema';
 import type { EntryCollection, FieldSpec } from '../../../shared/schema';
@@ -9,11 +9,14 @@ import { warningsAt } from '../../../shared/domain/warnings';
 import type { FieldWarning } from '../../../shared/domain/warnings';
 import type { FieldIssue } from '../../../shared/domain/issues';
 import { useEntries, useList } from './data';
+import type { Entry } from './data';
 import { EntryPicker, useLookup } from './pickers';
 import { ZhMeaning } from './Zh';
 import { RichText } from './richText/RichText';
 import { ListSelect } from './listSelect';
 import { ZhPreview } from './richText/MarkdownView';
+import { PersonChip } from './personChip';
+import { useStoryTime } from './storyTime';
 
 export interface Messages {
   warnings: FieldWarning[];
@@ -513,6 +516,27 @@ function useRefOptions(spec: FieldSpec) {
     .sort((a, b) => a.title.localeCompare(b.title));
 }
 
+/**
+ * EX-1: the people a reference field names, by ID, and the story year their
+ * ages are at. A field whose targets are characters, or one that takes any
+ * section and holds a character, draws each live person as a `PersonChip`.
+ */
+function usePeople(spec: FieldSpec): { person: (id: string) => Entry | undefined; year: number } {
+  const characters = useEntries('characters');
+  const { year } = useStoryTime();
+  const c = targetCollection(spec);
+  const on = c === 'characters' || c === null;
+  return {
+    person: (id) => (on ? characters.find((x) => x._id === id) : undefined),
+    year,
+  };
+}
+
+/** The "(in the trash)" words after a chip, in `caption`. */
+function TrashNote() {
+  return <span className="caption">(in the trash)</span>;
+}
+
 function RefSelect(props: {
   id?: string;
   spec: FieldSpec;
@@ -552,11 +576,19 @@ function RefField({ spec, value, onChange, path, messages }: FieldProps) {
   const v = asString(value);
   const anywhere = targetCollection(spec) === null;
   const found = useLookup(anywhere && v ? [v] : []);
+  const people = usePeople(spec);
+  const picked = v ? people.person(v) : undefined;
   if (anywhere) {
     return (
       <FieldShell spec={spec} path={path} messages={messages} group>
         <div className="chips">
-          {v ? (
+          {picked ? (
+            <PersonChip
+              character={picked}
+              year={people.year}
+              remove={{ label: `Clear ${spec.label}`, onClick: () => onChange(null) }}
+            />
+          ) : v ? (
             <span className="chip">
               {found.get(v)?.title ?? v}
               <button
@@ -572,15 +604,17 @@ function RefField({ spec, value, onChange, path, messages }: FieldProps) {
             <span className="example-note">None</span>
           )}
         </div>
-        <EntryPicker
-          label={`Find an entry for ${spec.label}`}
-          onPick={(picked) => onChange(picked)}
-        />
+        <EntryPicker label={`Find an entry for ${spec.label}`} onPick={(next) => onChange(next)} />
       </FieldShell>
     );
   }
   return (
     <FieldShell spec={spec} path={path} messages={messages} htmlFor={id}>
+      {picked && (
+        <div className="chips">
+          <PersonChip character={picked} year={people.year} />
+        </div>
+      )}
       <RefSelect
         id={id}
         spec={spec}
@@ -596,6 +630,7 @@ function RefField({ spec, value, onChange, path, messages }: FieldProps) {
 function RefsField({ spec, value, onChange, path, messages }: FieldProps) {
   const ids = asArray(value).map(String);
   const found = useLookup(ids);
+  const people = usePeople(spec);
   const anywhere = targetCollection(spec) === null;
   const add = (id: string | null) => {
     if (id && !ids.includes(id)) onChange([...ids, id]);
@@ -604,20 +639,33 @@ function RefsField({ spec, value, onChange, path, messages }: FieldProps) {
     <FieldShell spec={spec} path={path} messages={messages} group>
       <div className="chips">
         {ids.length === 0 && <span className="example-note">None yet</span>}
-        {ids.map((id) => (
-          <span key={id} className="chip">
-            {found.get(id)?.title ?? id}
-            {found.get(id)?.inTrash ? ' (in the trash)' : ''}
-            <button
-              type="button"
-              className="chip-remove"
-              aria-label={`Remove ${found.get(id)?.title ?? id} from ${spec.label}`}
-              onClick={() => onChange(ids.filter((x) => x !== id))}
-            >
-              ×
-            </button>
-          </span>
-        ))}
+        {ids.map((id) => {
+          const remove = {
+            label: `Remove ${found.get(id)?.title ?? id} from ${spec.label}`,
+            onClick: () => onChange(ids.filter((x) => x !== id)),
+          };
+          const person = people.person(id);
+          return (
+            <Fragment key={id}>
+              {person ? (
+                <PersonChip character={person} year={people.year} remove={remove} />
+              ) : (
+                <span className="chip">
+                  {found.get(id)?.title ?? id}
+                  <button
+                    type="button"
+                    className="chip-remove"
+                    aria-label={remove.label}
+                    onClick={remove.onClick}
+                  >
+                    ×
+                  </button>
+                </span>
+              )}
+              {found.get(id)?.inTrash && <TrashNote />}
+            </Fragment>
+          );
+        })}
       </div>
       {anywhere ? (
         <EntryPicker label={`Add to ${spec.label}`} onPick={(id) => add(id)} />
@@ -641,6 +689,11 @@ function RefPairField({ spec, value, onChange, path, messages }: FieldProps) {
     next[i] = id ?? '';
     onChange(next);
   };
+  const people = usePeople(spec);
+  const pairPeople = pair.flatMap((id) => {
+    const p = id ? people.person(id) : undefined;
+    return p ? [p] : [];
+  });
   return (
     <FieldShell spec={spec} path={path} messages={messages} group>
       <div className="row">
@@ -655,6 +708,13 @@ function RefPairField({ spec, value, onChange, path, messages }: FieldProps) {
           />
         ))}
       </div>
+      {pairPeople.length > 0 && (
+        <div className="chips">
+          {pairPeople.map((p, i) => (
+            <PersonChip key={`${i}:${p._id}`} character={p} year={people.year} />
+          ))}
+        </div>
+      )}
     </FieldShell>
   );
 }

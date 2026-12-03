@@ -951,6 +951,71 @@ test('EX-1 EX-9 the tile age counts to its new value when the dial moves and jum
   }
 });
 
+test("EX-1 the In this scene chips carry the age at the strand's year, the same as the tiles, and follow it", async () => {
+  await writing().selectOption({ label: 'Chapter 6: The Letter, present (2045)' });
+  await page.getByTestId('top-relevant').click();
+  const s = strand('CH6-present');
+  const row = s.getByTestId('scene-characters');
+  const age = (id: string) =>
+    row.locator(`[data-testid="person-chip"][data-id="${id}"]`).getByTestId('person-chip-age');
+  const tileAge = (id: string) =>
+    s
+      .locator('[data-kind="characters"] [data-testid="sel-item"]')
+      .and(page.locator(`[data-id="${id}"]`))
+      .getByTestId('tile-age');
+  /** The chip and the tile beside it show the same age for each person. */
+  const same = async (iris: string, daniel: string) => {
+    await expect(age('H5')).toHaveText(iris);
+    await expect(tileAge('H5')).toHaveText(iris);
+    await expect(age('H3')).toHaveText(daniel);
+    await expect(tileAge('H3')).toHaveText(daniel);
+  };
+  await expect(row.getByTestId('person-chip')).toHaveCount(2);
+  await expect(
+    row.locator('[data-testid="person-chip"][data-id="H5"] .person-chip-name'),
+  ).toHaveText('Iris Hale-Zhou');
+  await same('14', '60');
+  // The desk follows the strand being written: its year moves through the strand's year field.
+  const strandYear = async (year: string) => {
+    await fillEditable(s.getByTestId('relevant-year'), year);
+    await expect(page.getByTestId('top-year')).toHaveValue(year);
+    await page.keyboard.press('Escape');
+  };
+  await strandYear('2055');
+  await same('24', '70');
+  // Before her birth Iris reads born and the year on the chip.
+  await strandYear('2025');
+  await expect(age('H5')).toHaveText('born 2031');
+  await expect(tileAge('H3')).toHaveText('40');
+  await expect(age('H3')).toHaveText('40');
+  // The remove control is still the chip row's.
+  await expect(
+    row.getByRole('button', { name: 'Remove Iris Hale-Zhou from In this scene' }),
+  ).toBeVisible();
+  await strandYear('2045');
+  await same('14', '60');
+
+  // A present character in the trash is a plain chip that still has its remove control.
+  const { entry: wen } = await invoke('entry.create', {
+    collection: 'characters',
+    data: { title: 'Wen Ash', names: { full: 'Wen Ash' }, birth: { year: 2000 } },
+  });
+  const present = async () => (await strandOf('CH6', 'CH6-present')).characterIds;
+  await row.getByRole('button', { name: 'Add a character to this scene' }).click();
+  await row.getByLabel('Character to add to this scene').fill('Wen Ash');
+  await row.getByRole('option', { name: 'Wen Ash' }).click();
+  await expect.poll(present).toEqual(['H5', 'H3', wen._id]);
+  await page.keyboard.press('Escape');
+  await expect(row.locator(`[data-testid="person-chip"][data-id="${wen._id}"]`)).toBeVisible();
+  await invoke('entry.delete', { collection: 'characters', id: wen._id });
+  await expect(row.getByTestId('person-chip')).toHaveCount(2);
+  const trashed = row.locator('.chip:not(.person-chip)').filter({ hasText: 'Wen Ash' });
+  await expect(trashed).toContainText('(in the trash)');
+  await trashed.getByRole('button', { name: 'Remove Wen Ash from In this scene' }).click();
+  await expect.poll(present).toEqual(['H5', 'H3']);
+  await expect(trashed).toHaveCount(0);
+});
+
 test('EX-6 the title bar shows the ribbon mark at 20px beside the app name', async () => {
   const mark = page.getByTestId('app-mark');
   await expect(mark).toBeVisible();

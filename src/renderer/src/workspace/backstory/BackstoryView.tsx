@@ -558,6 +558,8 @@ export function BackstoryView(props: {
         </span>
         <MomentCreate
           person={(viewing !== null ? grid.people.get(viewing) : pickedPerson) ?? null}
+          character={characters.find((c) => c._id === (viewing ?? picked))}
+          year={year}
           people={everyone}
           viewing={viewing !== null}
           onAdd={(id) => create(id, year)}

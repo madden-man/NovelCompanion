@@ -36,6 +36,8 @@ import { SaveState, useAutosave } from '../editor';
 import { useStoryTime } from '../storyTime';
 import { useUndo } from '../undo';
 import { useCountingNumber } from '../useCountingNumber';
+import { PersonChip } from '../personChip';
+import { useLookup } from '../pickers';
 import { Zh } from '../Zh';
 import { threadProps } from '../views';
 import { RichText } from '../richText/RichText';
@@ -424,6 +426,8 @@ function Characters(props: {
   const strandId = strand.strandId;
   const stored = chapter && strandId ? strandById(strandsOf(chapter), strandId) : undefined;
   const present = strandCharacters(stored);
+  // A present ID that is not a live character (in the trash, or not loaded yet): its name.
+  const missing = useLookup(present.filter((id) => !characters.some((c) => c._id === id)));
   const title = chapter ? entryTitle(chapter) : strand.label;
   const nameOf = (id: string) => {
     const c = characters.find((x) => x._id === id);
@@ -446,6 +450,29 @@ function Characters(props: {
             onAddNew={addNew}
             addLabel="Add a character to this scene"
             pickerLabel="Character to add to this scene"
+            // EX-1: the strand's year, the one the tiles beside the chips use.
+            renderChip={(id, remove) => {
+              const c = characters.find((x) => x._id === id);
+              return c ? (
+                <PersonChip key={id} character={c} year={strand.year} remove={remove} />
+              ) : (
+                <span key={id} className="chip">
+                  {missing.get(id)?.title ?? nameOf(id)}
+                  {missing.get(id)?.inTrash && <span className="caption">(in the trash)</span>}
+                  {remove && (
+                    <button
+                      type="button"
+                      className="chip-remove"
+                      aria-label={`Remove ${missing.get(id)?.title ?? nameOf(id)} from In this scene`}
+                      disabled={remove.disabled}
+                      onClick={remove.onClick}
+                    >
+                      ×
+                    </button>
+                  )}
+                </span>
+              );
+            }}
             onSave={async (next, info) => {
               await write(
                 (ss) => setStrandCharacters(ss, strandId, next),

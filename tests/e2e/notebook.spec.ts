@@ -221,6 +221,26 @@ test('NB-8 a name on the page opens that entry', async () => {
   await expect(list().locator('[data-notebook-id="C1"]')).toBeVisible();
 });
 
+test('EX-1 a notebook page names each character as a person chip with the age at the story year, and the chip opens the character', async () => {
+  await invoke('storyTime.set', { time: { year: 2045 } });
+  await list().locator('[data-notebook-id="C1"] button').click();
+  const names = page
+    .getByTestId('notebook-page')
+    .getByRole('navigation', { name: 'What this page names' });
+  // Ruth Hale, born 1990, is 55 in 2045, and Zhou Lan has her chip too; a place stays a plain link.
+  const ruth = names.locator('[data-testid="person-chip"][data-id="H4"]');
+  await expect(ruth.getByTestId('person-chip-age')).toHaveText('55');
+  await expect(names.getByTestId('person-chip')).toHaveCount(2);
+  await expect(names.getByRole('button', { name: 'Guangzhou' })).toBeVisible();
+  await expect(
+    names.locator('[data-testid="person-chip"][data-id="Z3"]').getByTestId('person-chip-age'),
+  ).toHaveText('57');
+  // The page is open from Ruth Hale's page; Zhou Lan's chip opens hers.
+  await names.getByRole('button', { name: 'Zhou Lan' }).click();
+  await expect(page.getByTestId('char-heading')).toContainText('Zhou Lan');
+  await openCharacter('Ruth Hale');
+});
+
 test('NB-7 the place and the chapter a page names list it too', async () => {
   await sectionList(page, 'Places');
   await page

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { createBible } from '../../src/main/db';
+import { openBibleSession } from '../../src/main/db/session';
 import type { Store } from '../../src/main/db';
 import { field } from '../e2e/helpers';
 import {
@@ -664,4 +665,51 @@ test('PH-36 the shell, People, the entry page, Search and the sheets carry no in
   await expect(page.getByTestId('search-results')).toBeVisible();
   seen.push(...(await instructionLines(page)));
   expect(seen).toEqual([]);
+});
+
+test('EX-1 PH-35 a notebook page on the phone names a character as a person chip whose name is a 44 px target that opens the person', async ({
+  page,
+}) => {
+  const desk = await openBibleSession(store, SLUG);
+  await desk.repo.applyNotebook([
+    {
+      op: 'put',
+      page: {
+        _id: 'EX1-PAGE',
+        world: 'fixture',
+        kind: 'council',
+        reading: 'about',
+        title: 'Does Ruth keep the lighthouse?',
+        date: '2026-11-25T20:00:00.000Z',
+        year: 2045,
+        lines: [],
+        chips: { characterIds: ['H4', 'Z3'], placeIds: [] },
+        research: null,
+        questionId: null,
+        sig: 'ex1-page',
+        characterIds: ['H4', 'Z3'],
+        placeIds: [],
+        chapterIds: [],
+        years: [2045],
+      },
+    },
+  ]);
+  await openFixture(page, server.url);
+  // Search finds the page (NB-9) and opens it as a page.
+  await page.getByTestId('tab-search').tap();
+  await page.getByTestId('search-view').locator('input[type="search"]').fill('lighthouse');
+  await page.getByTestId('search-results').locator('[data-hit="EX1-PAGE"]').tap();
+  const names = page
+    .getByTestId('notebook-page')
+    .getByRole('navigation', { name: 'What this page names' });
+  const lan = names.locator('[data-testid="person-chip"][data-id="Z3"]');
+  await expect(lan.getByTestId('person-chip-age')).toBeVisible();
+  // The name is the button that opens the person: a thumb's target, its text 16 px.
+  expect(await smallTargets(lan)).toEqual([]);
+  const size = await lan
+    .locator('button.person-chip-name')
+    .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(size).toBeGreaterThanOrEqual(16);
+  await lan.getByRole('button', { name: 'Zhou Lan' }).tap();
+  await expect(page.getByTestId('character-page')).toContainText('Zhou Lan');
 });
