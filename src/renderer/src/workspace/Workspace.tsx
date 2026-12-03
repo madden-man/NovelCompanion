@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ENTRY_COLLECTIONS, collectionInfo } from '../../../shared/schema';
 import type { EntryCollection } from '../../../shared/schema';
 import { DataProvider } from './data';
 import { EntryPane } from './editor';
 import { NotebookPageView } from './notebook';
-import { RelevantView, useLecternShortcut } from './sessions/relevant';
+import { LecternHost, RelevantView } from './sessions/relevant';
 import { OverridesBible } from './sessions/overrides';
 import { QuestionsView } from './sessions/SessionsView';
 import { ContinuityView } from './sessions/ContinuityView';
@@ -39,7 +39,7 @@ import { useCapabilities } from '../capabilities';
 import { AppMenu } from './AppMenu';
 import { EditableGallery } from './editable/Gallery';
 import { usePhone } from '../phone';
-import { useImprint } from '../appearance';
+import { ImprintProvider, useImprint } from '../appearance';
 import { railName } from '../../../shared/imprints';
 import type { RailScreen } from '../../../shared/imprints';
 import { PhoneFrame } from './phone/PhoneFrame';
@@ -130,20 +130,21 @@ const APP_MENU: { label: string; items: { label: string; kind: Simple }[] }[] = 
 /** The app frame for an open bible: the top bar, the ten screens in the rail, the screen (A43: no inspector column). */
 export function Workspace(props: { bibleId: string; bibles: ReactNode; chooser?: PhoneChooser }) {
   const phone = usePhone();
-  useImprint();
   return (
-    <DataProvider key={props.bibleId}>
-      <UndoProvider key={props.bibleId} bible={props.bibleId}>
-        <StoryTimeProvider key={props.bibleId}>
-          <OverridesBible id={props.bibleId} />
-          {phone ? (
-            <PhoneFrame bible={props.bibleId} chooser={props.chooser} />
-          ) : (
-            <Frame bibles={props.bibles} />
-          )}
-        </StoryTimeProvider>
-      </UndoProvider>
-    </DataProvider>
+    <ImprintProvider bible={props.bibleId}>
+      <DataProvider key={props.bibleId}>
+        <UndoProvider key={props.bibleId} bible={props.bibleId}>
+          <StoryTimeProvider key={props.bibleId}>
+            <OverridesBible id={props.bibleId} />
+            {phone ? (
+              <PhoneFrame bible={props.bibleId} chooser={props.chooser} />
+            ) : (
+              <Frame bibles={props.bibles} />
+            )}
+          </StoryTimeProvider>
+        </UndoProvider>
+      </DataProvider>
+    </ImprintProvider>
   );
 }
 
@@ -167,7 +168,6 @@ function Frame({ bibles }: { bibles: ReactNode }) {
   const { imprint, plainNames } = useImprint();
   const name = (screen: RailScreen) => railName(screen, imprint, plainNames);
   const [query, setQuery] = useState('');
-  const frame = useRoomChrome();
 
   // A50: moments have one door, Backstory. A moment opens there on its person with its dialog
   // open (Backstory finds whose it is), and the moments list is Backstory itself.
@@ -209,8 +209,8 @@ function Frame({ bibles }: { bibles: ReactNode }) {
     <ZhNavProvider value={open}>
       <CloseFlush />
       <CaptureBox />
-      {useLecternShortcut()}
-      <div className="ws-frame" data-testid="workspace" ref={frame}>
+      <LecternHost />
+      <div className="ws-frame" data-testid="workspace">
         <TopBar
           relevantActive={view.kind === 'relevant'}
           onRelevant={() => setView({ kind: 'relevant' })}
@@ -416,37 +416,6 @@ function Frame({ bibles }: { bibles: ReactNode }) {
       </div>
     </ZhNavProvider>
   );
-}
-
-/**
- * DS-4: the room's chrome, measured. The panels between the top bar and the
- * status bar scroll within `100vh - --ws-chrome`; the chrome is everything
- * above the frame (the app header, any banner) plus the top bar, which grows
- * to hold the dial, plus the status bar. `--ws-top` lets the frame reach the
- * window's foot.
- */
-function useRoomChrome() {
-  const frame = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = frame.current;
-    const top = el?.querySelector<HTMLElement>(':scope > .ws-topbar');
-    const status = el?.querySelector<HTMLElement>(':scope > .ws-status');
-    if (!el || !top || !status) return;
-    const measure = () => {
-      const above = el.getBoundingClientRect().top + window.scrollY;
-      el.style.setProperty('--ws-top', `${above}px`);
-      el.style.setProperty('--ws-chrome', `${above + top.offsetHeight + status.offsetHeight}px`);
-    };
-    measure();
-    const watch = new ResizeObserver(measure);
-    for (const box of [top, status, el.parentElement ?? el]) watch.observe(box);
-    window.addEventListener('resize', measure);
-    return () => {
-      watch.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, []);
-  return frame;
 }
 
 /**

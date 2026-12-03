@@ -1,12 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { useEntries } from './data';
 import { typedNumber } from './editable/model';
 import { useStoryTime } from './storyTime';
 import { useYearView } from './timeline/common';
-import { useStrandOptions } from './timeline/StoryTimeDialog';
 import { clampYear, stepYear, wheelSteps, yearFromDrag } from './yearSteps';
 import type { YearBounds } from './yearSteps';
+import { useYearBounds } from './yearBounds';
 import './yearDial.css';
 
 export { stepYear, yearFromDrag } from './yearSteps';
@@ -225,21 +224,4 @@ export function YearDial() {
       </button>
     </div>
   );
-}
-
-/** The dial's range: every birth, death and strand year, and the year shown. */
-export function useYearBounds(): { min: number; max: number } {
-  const story = useStoryTime();
-  const characters = useEntries('characters');
-  const strands = useStrandOptions();
-  return useMemo(() => {
-    const ys = [story.year, ...strands.map((s) => s.year).filter((y): y is number => y !== null)];
-    for (const c of characters) {
-      for (const d of [c.birth, c.death] as unknown[]) {
-        if (d && typeof d === 'object' && 'year' in d)
-          ys.push(Number((d as { year: number }).year));
-      }
-    }
-    return { min: Math.min(...ys), max: Math.max(...ys) };
-  }, [characters, strands, story.year]);
 }

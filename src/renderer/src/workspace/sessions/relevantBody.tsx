@@ -1,6 +1,5 @@
 import { NotebookTouches } from '../notebook';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { placePath, unitOf, unitSpan } from '../../../../shared/domain/culture';
 import { familyColorCss } from '../../../../shared/domain/lists';
 import {
@@ -37,6 +36,7 @@ import { SaveState, useAutosave } from '../editor';
 import { useStoryTime } from '../storyTime';
 import { useUndo } from '../undo';
 import { Zh } from '../Zh';
+import { threadProps } from '../views';
 import { RichText } from '../richText/RichText';
 import type { StripEvent } from '../timeline/WorldEventsStrip';
 import {
@@ -211,10 +211,9 @@ function Tile(props: {
 
   return (
     <li
-      className={`rel-tile desk-tile${props.pov ? ' pov' : ''}${open ? ' open' : ''}`}
+      {...threadProps(thread, `rel-tile desk-tile${props.pov ? ' pov' : ''}${open ? ' open' : ''}`)}
       data-testid="sel-item"
       data-id={item.id}
-      style={thread ? ({ '--desk-thread': thread } as CSSProperties) : undefined}
     >
       <div className="rel-tile-head">
         <span className="rel-tile-name body-strong">
@@ -495,10 +494,7 @@ function SceneNote({ chapterId }: { chapterId: string }) {
         <label id={id}>What happens in this scene</label>
         <SaveState status={ed.status} error={ed.error} />
       </div>
-      {/* Mounted again once the chapter loads: a value set on a mounted box leaves its empty
-          placeholder drawn over the text (RichText's outside-value path). */}
       <RichText
-        key={ed.draft ? 'loaded' : 'loading'}
         labelledBy={id}
         size="notes"
         value={value}

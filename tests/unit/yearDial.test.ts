@@ -72,11 +72,15 @@ describe('A59 DS-6 the year dial', () => {
       join(__dirname, '../../src/renderer/src/workspace/yearDial.css'),
       'utf8',
     );
-    const settle = (selector: string) => {
-      const at = css.indexOf(`${selector} {`);
-      expect(at).toBeGreaterThanOrEqual(0);
-      return /--settle:\s*([^;]+);/.exec(css.slice(at))?.[1];
-    };
+    // The ease sits beside the imprint tokens in theme.css, a rule of its own per imprint.
+    const theme = readFileSync(join(__dirname, '../../src/renderer/src/theme.css'), 'utf8');
+    const eases = new Map(
+      [...theme.matchAll(/(:root[^{]*?)\s*\{\s*--settle:\s*([^;]+);\s*\}/g)].map((m) => [
+        m[1]!.trim(),
+        m[2]!.trim(),
+      ]),
+    );
+    const settle = (selector: string) => eases.get(selector);
     expect(settle(':root')).toBe('cubic-bezier(0.2, 0.7, 0.2, 1)');
     expect(settle(":root[data-imprint='fantasy']")).toBe('cubic-bezier(0.3, 1.4, 0.5, 1)');
     expect(settle(":root[data-imprint='poetry']")).toBe('linear');

@@ -289,7 +289,7 @@ export function kindWeight(
  * A51: the CSS colour a moment kind's marker draws in: the token for a seeded
  * hex (so it follows the theme), the hex for a colour the writer picked, and
  * null for a kind with no colour (Voice) or no kind at all. The caller picks
- * the fallback: `--fg-2` for a kind with no colour, `--fg` for no kind.
+ * the fallback: `--ink-2` for a kind with no colour, `--ink` for no kind.
  */
 export function kindColorCss(
   item: Pick<Partial<ListItem>, 'color'> | null | undefined,

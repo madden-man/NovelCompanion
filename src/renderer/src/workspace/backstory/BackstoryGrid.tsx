@@ -327,7 +327,7 @@ export function BackstoryGrid(props: {
             {/* IP-4: the name opens the person's page; anywhere else in the cell opens their
                 timeline, or in the timeline goes back to everyone (A50). */}
             <div
-              className={`wg-label wg-row-label bs-row-cell ya-thread${picked ? ' picked' : ''}`}
+              className={`wg-label wg-row-label bs-row-cell${thread ? ' thread' : ''}${picked ? ' picked' : ''}`}
               data-thread={thread ? 'family' : undefined}
             >
               <button

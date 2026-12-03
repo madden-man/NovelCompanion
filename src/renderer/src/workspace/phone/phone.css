@@ -98,7 +98,7 @@
   align-items: center;
   gap: 2px;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
   /* While the keyboard is up iOS moves the visual viewport; the bar follows it. */
   transform: translateY(var(--ph-vv-top, 0px));
 }
@@ -108,10 +108,10 @@
 .ph-tab,
 .ph-row {
   font: inherit;
-  color: var(--fg);
+  color: var(--ink);
   background: transparent;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
@@ -140,7 +140,7 @@
   background: var(--surface-2);
 }
 .ph-icon-btn[disabled] {
-  color: var(--fg-2);
+  color: var(--ink-2);
   opacity: 0.5;
   cursor: default;
 }
@@ -167,7 +167,7 @@
   flex: 0 0 auto;
   width: 18px;
   height: 18px;
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 .ph-year {
   flex: 0 0 auto;
@@ -178,7 +178,7 @@
   border: 1px solid var(--time);
   border-radius: 22px;
   background: var(--time-soft);
-  color: var(--fg);
+  color: var(--ink);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -195,7 +195,7 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--surface);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 :root[data-phone][data-keyboard] .ph-bottom {
   display: none;
@@ -208,7 +208,7 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  color: var(--fg-2);
+  color: var(--ink-2);
   border-radius: 0;
 }
 .ph-tab[aria-current='page'] {
@@ -224,7 +224,7 @@
   height: 32px;
   padding: 4px;
   border-radius: 50%;
-  color: var(--accent-ink);
+  color: var(--on-accent);
   background: var(--accent);
 }
 .ph-add .ph-tab-label {
@@ -285,7 +285,7 @@
   gap: 0;
 }
 :root[data-phone] .ph-frame .entry-list > li + li {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 :root[data-phone] .ph-frame .entry-row {
   min-height: 52px;
@@ -388,7 +388,7 @@
   display: flex;
   align-items: center;
   font-weight: 600;
-  color: var(--fg-2);
+  color: var(--ink-2);
   cursor: pointer;
 }
 :root[data-phone] .ph-frame .search-results {
@@ -437,11 +437,11 @@
   gap: 10px;
   max-width: 100%;
   padding: 8px 8px 8px 14px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 12px;
   background: var(--surface);
-  color: var(--fg);
-  box-shadow: var(--shadow);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
 }
 .ph-toast .btn {
   flex: 0 0 auto;
@@ -469,9 +469,9 @@
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  color: var(--fg);
+  color: var(--ink);
   border-radius: 16px 16px 0 0;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
   transition: transform 160ms ease-out;
   animation: ph-rise 200ms ease-out;
   outline: none;
@@ -494,7 +494,7 @@
   width: 40px;
   height: 5px;
   border-radius: 3px;
-  background: var(--border-strong);
+  background: var(--line-strong);
 }
 .ph-sheet-title {
   align-self: stretch;
@@ -508,7 +508,7 @@
 }
 .ph-sheet-note {
   margin: 0;
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 @keyframes ph-rise {
   from {
@@ -535,7 +535,7 @@
   padding: 0;
 }
 .ph-list > li + li {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .ph-row {
   width: 100%;
@@ -561,16 +561,16 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 .ph-changes > li {
   padding: 10px 4px;
 }
 .ph-changes > li.redo {
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 .ph-changes > li.empty {
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 
 /* The year sheet; U3 puts the dial here. */
@@ -625,13 +625,13 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 :root[data-phone] .bible-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 :root[data-phone] .bible-list > li {
   position: relative;
@@ -642,7 +642,7 @@
   gap: 2px;
   min-height: 60px;
   padding: 8px 32px 8px 4px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 :root[data-phone] .bible-list .bible-name {
   font-size: 1.05rem;
@@ -658,7 +658,7 @@
   transform: translateY(-50%);
   font-size: 1.5rem;
   line-height: 1;
-  color: var(--fg-2);
+  color: var(--ink-2);
   pointer-events: none;
 }
 :root[data-phone] .bible-list > li > .btn {
@@ -676,7 +676,7 @@
   touch-action: manipulation;
 }
 :root[data-phone] .bible-list > li > .btn:active:not([disabled]) {
-  background: color-mix(in oklab, var(--fg) 8%, transparent);
+  background: color-mix(in oklab, var(--ink) 8%, transparent);
 }
 :root[data-phone] .bible-list > li > .btn:focus-visible {
   outline: 2px solid var(--accent);

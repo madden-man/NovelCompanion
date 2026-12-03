@@ -314,7 +314,7 @@ test('NF-2 TM-3 the top bar: the story year box, the Writing picker, and the Des
   await page.keyboard.type('2050');
   await page.keyboard.press('Enter');
   await expect(status()).toContainText('Story time 2050');
-  const writing = topBar().getByLabel('Writing');
+  const writing = topBar().getByLabel('Writing', { exact: true });
   await tabTo(writing);
   await page.keyboard.type('Chapter 5');
   await expect(writing).not.toHaveValue('');
@@ -736,6 +736,17 @@ test('DS-7 Undo and Redo on the status bar and in the Edit menu undo one step ea
     'selectall',
   ]);
   expect(edit.slice(0, 2).map((i) => i.key)).toEqual(['CmdOrCtrl+Z', 'Shift+CmdOrCtrl+Z']);
+  // The keys are shown, not registered: index.ts is the one key path. The File menu keeps Cmd W.
+  const menus = await app.evaluate(({ Menu }) => {
+    const menu = Menu.getApplicationMenu();
+    const edit = menu?.items.find((i) => i.label === 'Edit')?.submenu?.items ?? [];
+    return {
+      top: menu?.items.map((i) => (i.role ?? i.label).toLowerCase()) ?? [],
+      registered: edit.slice(0, 2).map((i) => i.registerAccelerator),
+    };
+  });
+  expect(menus.top).toEqual(['appmenu', 'filemenu', 'edit', 'viewmenu', 'windowmenu', 'help']);
+  expect(menus.registered).toEqual([false, false]);
   const menuItem = (id: string) =>
     app.evaluate(({ Menu }, itemId) => {
       Menu.getApplicationMenu()?.getMenuItemById(itemId)?.click();

@@ -8,7 +8,8 @@
   position: relative;
   flex-shrink: 0;
   overflow: auto;
-  max-height: max(320px, calc(100vh - var(--ws-chrome, 120px) - 260px));
+  /* The window less the room's chrome (about 180px) and the screen's head (260px). */
+  max-height: max(320px, calc(100vh - 440px));
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--grid-surface);
@@ -129,7 +130,7 @@
 .wg-line {
   display: flex;
   box-sizing: border-box;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--grid-line);
 }
 .wg-label {
   all: unset;
@@ -191,20 +192,6 @@
 }
 .wg-track.addable {
   cursor: copy;
-}
-
-/* The family thread (DS-16): 3px of the person's first family colour (--thread, set on the row)
-   on the left of a row's name cell, over the cell's own fill. */
-.ya-thread::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  z-index: 2;
-  width: 3px;
-  background: var(--thread, transparent);
-  pointer-events: none;
 }
 
 /* ---------- markers: circles with a 2px surface ring ---------- */
@@ -308,7 +295,7 @@
    so does its tag in the header; a new scale draws them in place (useAxisSlide). */
 .wg-story.ya-slide,
 .wg-story-tag.ya-slide {
-  transition: left 320ms var(--settle, cubic-bezier(0.2, 0.7, 0.2, 1));
+  transition: left 320ms var(--settle);
 }
 @media (prefers-reduced-motion: reduce) {
   .wg-story.ya-slide,
@@ -395,7 +382,7 @@
   min-width: 150px;
   max-width: 260px;
   padding: 0 8px;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--grid-line);
   display: flex;
   flex-direction: column;
   gap: 4px;

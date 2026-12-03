@@ -142,7 +142,9 @@ test('SM-6 SM-11 OQ-1 DS-9 the app opens on the Desk, and Questions lists the op
   await rail(page, 'Questions').click();
   const view = page.getByTestId('questions-view');
   await expect(view.getByRole('heading', { name: 'Questions', level: 2 })).toBeVisible();
-  await expect(view.getByLabel('Show questions').locator('option').nth(1)).toHaveText('Open (3)');
+  await expect(
+    view.getByRole('group', { name: 'Show questions' }).getByRole('button', { name: /^Open \d+$/ }),
+  ).toHaveText('Open 3');
   await expect(view.getByTestId('questions-list')).toBeVisible();
   // No inspector column beside the screen.
   await expect(page.getByTestId('inspector')).toHaveCount(0);
@@ -170,7 +172,7 @@ test('SB-1 SB-2 Relevant to Session opens from every screen and shows the select
   await expect(relevant().getByTestId('relevant-strand')).toHaveCount(1);
   await expect(strand('CH2-backstory')).toHaveCount(0);
   // DS-9: the writing now chip sits beside the screen title.
-  await expect(relevant().getByTestId('desk-writing-now')).toHaveText('Chapter 2, writing now');
+  await expect(relevant().getByTestId('desk-writing-now')).toHaveText('Writing now');
   await expect(strand('CH2-present')).toContainText('Ch. 2');
   // A35: with no strand picked the primary strand is the scene, and the
   // backstory strand's years are its Backstory section.
@@ -778,11 +780,11 @@ test('DS-9 the desk opens with the bookmark sentence for the chapter being writt
   await page.getByTestId('top-relevant').click();
   const view = relevant();
   // The title, in display-lg, with the writing now chip beside it and the lectern in its actions.
-  const title = view.getByRole('heading', { name: 'The desk', level: 2 });
+  const title = view.getByRole('heading', { name: 'Desk', level: 2 });
   await expect(title).toHaveClass(/display-lg/);
   await expect(title).toHaveCSS('font-size', '36px');
   const chip = view.getByTestId('desk-writing-now');
-  await expect(chip).toHaveText('Chapter 6, writing now');
+  await expect(chip).toHaveText('Writing now');
   await expect(chip).toHaveCSS('background-color', await tokenColour('--time-soft'));
   await expect(chip).toHaveCSS('border-top-color', await tokenColour('--time'));
   await expect(view.getByTestId('open-lectern')).toHaveClass(/primary/);
@@ -813,8 +815,8 @@ test('DS-9 the desk opens with the bookmark sentence for the chapter being writt
   const tiles = strand('CH6-present').locator('[data-kind="characters"] [data-testid="sel-item"]');
   const iris = tiles.and(page.locator('[data-id="H5"]'));
   const daniel = tiles.and(page.locator('[data-id="H3"]'));
-  // Story time, deepened toward ink so 15px text reads at 4.5:1 (NF-2).
-  const time = await tokenColour('color-mix(in oklab, var(--time) 70%, var(--ink))');
+  // Story time as small text: time-ink, which reads at 4.5:1 (NF-2).
+  const time = await tokenColour('--time-ink');
   for (const age of await tiles.getByTestId('tile-age').all()) {
     await expect(age).toHaveCSS('color', time);
     await expect(age).toHaveCSS('font-variant-numeric', 'tabular-nums');
@@ -829,15 +831,13 @@ test('DS-9 the desk opens with the bookmark sentence for the chapter being writt
   await expect(iris).toHaveCSS('background-color', await tokenColour('--surface'));
   await expect(iris).toHaveCSS('border-top-color', await tokenColour('--line'));
   await expect(iris).toHaveCSS('border-top-left-radius', '10px');
-  const thread = (loc: typeof iris) =>
-    loc.evaluate((el) => {
-      const s = getComputedStyle(el, '::before');
-      return { width: s.width, colour: s.backgroundColor };
-    });
+  // DS-16: the one .thread, an inset 3px edge.
+  const thread = (loc: typeof iris) => loc.evaluate((el) => getComputedStyle(el).boxShadow);
   // Both are Hales first: the Hale family's colour, the first series colour.
   const hale = await tokenColour('--series-1');
-  expect(await thread(iris)).toEqual({ width: '3px', colour: hale });
-  expect(await thread(daniel)).toEqual({ width: '3px', colour: hale });
+  await expect(iris).toHaveClass(/\bthread\b/);
+  expect(await thread(iris)).toBe(`${hale} 3px 0px 0px 0px inset`);
+  expect(await thread(daniel)).toBe(`${hale} 3px 0px 0px 0px inset`);
   // Family saga wears four photo corners in ornament; another imprint does not; nor does more contrast.
   const corners = () => iris.evaluate((el) => getComputedStyle(el).backgroundImage);
   expect((await corners()).match(/linear-gradient/g)).toHaveLength(4);
@@ -888,7 +888,7 @@ test('DS-9 the desk opens with the bookmark sentence for the chapter being writt
   // With no chapter picked: the two characters with the most recent moments up to the year
   // (Iris finds the letter in 2045, Ruth reads it in 2041), and the chip says so.
   await writing().selectOption({ label: 'No chapter picked' });
-  await expect(chip).toHaveText('no chapter');
+  await expect(chip).toHaveText('No chapter');
   await expect(chip).toHaveCSS('background-color', await tokenColour('--surface-2'));
   await expect(bookmark).toHaveText(
     'No chapter picked. It is 2045; Iris Hale-Zhou is 14 and Ruth Hale is 55.',
@@ -1245,6 +1245,8 @@ test('SM-3 A35 Relevant to Session lists the moments of the years before the sce
 
 test('SB-1 Relevant to Session takes places and other characters present for a story year and point of view', async () => {
   await writing().selectOption({ label: 'No chapter picked' });
+  // DS-6: a click opens the dial's year for typing; Enter commits it.
+  await page.getByTestId('top-year').click();
   await page.getByTestId('top-year').fill('2045');
   await page.getByTestId('top-year').press('Enter');
   await page.getByTestId('top-relevant').click();
@@ -1384,7 +1386,7 @@ test('IP-2 NF-2 every control of the desk works from the keyboard, in both theme
       await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
       const read = await s.evaluate((root) => {
         const probe = document.createElement('span');
-        probe.style.color = 'var(--fg)';
+        probe.style.color = 'var(--ink)';
         document.body.append(probe);
         const fg = getComputedStyle(probe).color;
         probe.remove();

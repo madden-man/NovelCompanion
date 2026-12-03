@@ -20,9 +20,9 @@
   padding: 0 12px;
   font: inherit;
   font-variant-numeric: tabular-nums;
-  color: var(--fg);
+  color: var(--ink);
   background: var(--surface-2);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
   cursor: pointer;
   touch-action: manipulation;
@@ -46,8 +46,8 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   min-width: 0;
 }
@@ -83,9 +83,9 @@
   border-radius: 999px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
   background: var(--surface-2);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-strong);
 }
 :root[data-phone] .ph-frame .ph-capture-chips {
   display: flex;
@@ -101,9 +101,9 @@
   padding: 4px 14px;
   font: inherit;
   font-size: 0.95rem;
-  color: var(--fg);
+  color: var(--ink);
   background: var(--surface-2);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
   cursor: pointer;
   touch-action: manipulation;
@@ -151,7 +151,7 @@
 
 /* Filed and waiting: rows with their state and Take back. */
 :root[data-phone] .ph-frame .ph-capture-kind {
-  color: var(--fg-2);
+  color: var(--ink-2);
   font-size: 0.9rem;
 }
 :root[data-phone] .ph-frame .ph-capture-wait {

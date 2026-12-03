@@ -35,6 +35,9 @@
 .rel-strand {
   gap: var(--space-5);
   padding: var(--space-4);
+  /* Nothing in a strand runs out sideways (a Saved tick beside a full-width field, as the
+     window narrows): the desk never scrolls sideways. Clip, so it makes no scroll box. */
+  overflow-x: clip;
 }
 .rel-strand > .sel-group > h4,
 .rel-strand > .nb-section > h3,
@@ -87,19 +90,7 @@
   border-radius: var(--radius-md);
   color: var(--ink);
 }
-/* DS-16: the family thread, 3px on the left. Our own pseudo element until the
-   shell's shared thread class merges. */
-.desk-tile::before {
-  content: '';
-  position: absolute;
-  left: -1px;
-  top: var(--space-3);
-  bottom: var(--space-3);
-  width: 3px;
-  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
-  background: var(--desk-thread, transparent);
-  pointer-events: none;
-}
+/* DS-16: the family thread is the shared .thread (shell.css). */
 /* Family saga: four photo corners in the ornament colour on the tile's own corners. */
 :root:not([data-imprint='fantasy']):not([data-imprint='poetry']) .desk-tile {
   background-image:
@@ -134,10 +125,9 @@
 .rel-tile-zh {
   color: var(--ink);
 }
-/* The age is story time. Plain time is a 3:1 token (DS-1) and this is 15px text, so it is
-   deepened toward ink until it reads at 4.5:1 on bg, surface and surface-2 in all six themes (NF-2). */
+/* The age is story time as small text: time-ink, the time hue at 4.5:1 on every surface. */
 .rel-age {
-  color: color-mix(in oklab, var(--time) 70%, var(--ink));
+  color: var(--time-ink);
 }
 .rel-pov {
   color: var(--ink-2);

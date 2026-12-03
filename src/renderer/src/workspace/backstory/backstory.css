@@ -7,7 +7,6 @@
   padding: 14px 18px;
   min-width: 0;
   overflow: hidden;
-  max-height: calc(100vh - var(--ws-chrome));
   gap: 12px;
 }
 .bs-area > * {
@@ -68,8 +67,17 @@
 }
 .bs-row-label[aria-pressed='true'] {
   background: var(--accent-soft);
-  /* The selected edge: 2px of accent inside the 3px family thread. */
-  box-shadow: inset 5px 0 0 var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+/* The name button covers the cell; over a thread it draws the thread too, and the selected
+   edge (2px of accent) just inside it. */
+.thread > .bs-row-label:hover {
+  box-shadow: inset 3px 0 0 var(--thread);
+}
+.thread > .bs-row-label[aria-pressed='true'] {
+  box-shadow:
+    inset 3px 0 0 var(--thread),
+    inset 5px 0 0 var(--accent);
 }
 .bs-row.picked .wg-track {
   background: color-mix(in oklab, var(--accent-soft) 35%, transparent);
@@ -134,15 +142,14 @@
 
 /* Markers sit over the lifespan bar in the primary text color, ringed so they read on any family color. */
 /* A51: a marker takes its kind's colour through --bs-kind (set on the marker): a kind with no
-   colour draws in --fg-2, no kind in the ink. A bar with no kind stays --fg-2, as before kinds.
+   colour draws in --ink-2, no kind in the ink. A bar with no kind stays --ink-2, as before kinds.
    The 2px ring of the chart surface stays, big or not, so the fill never has to contrast with
    the family bar under it. */
 .bs-marker,
 .bs-marker.big {
   background: var(--bs-kind, var(--ink));
-  /* DS-11: the 2px surface ring. Named --chart-surface (= --surface) because the NF-2 contrast
-     check knows that name as a halo, not an edge. */
-  border: 2px solid var(--chart-surface);
+  /* DS-11: the 2px ring in the grid surface: a halo, which the NF-2 check reads as decorative. */
+  border: 2px solid var(--grid-surface);
 }
 .bs-marker.bar {
   background: var(--bs-kind, var(--ink-2));
@@ -470,11 +477,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* The row is as tall as the frame, so the frame must not take its height from the row: the
-   section keeps its full height and the frame gets what the head and legend leave. */
-.bs-area:has(> .wg-scroll.bs-person) {
-  height: calc(100vh - var(--ws-chrome));
-}
+/* The row is as tall as the frame: the section is the frame's middle row, and the grid gets
+   what the head and legend leave. */
 .bs-area > .wg-scroll.bs-scroll.bs-person {
   flex: 1 1 0;
 }

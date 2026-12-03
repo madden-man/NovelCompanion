@@ -5,7 +5,6 @@ import { Ribbon } from './ribbon';
 import { YearDial } from './YearDial';
 
 /** The phone's dial (PH-29) reads the year range from here. */
-export { useYearBounds } from './YearDial';
 
 /**
  * The bar above every screen of an open bible (A59 DS-6, DS-7, DS-8): the

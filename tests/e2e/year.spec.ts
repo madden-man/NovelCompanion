@@ -587,7 +587,7 @@ test('IP-5 NF-2 by keyboard in both themes: a name link and a birth field are re
     await expect(birth).toBeFocused();
     const read = await dialog().evaluate((d) => {
       const probe = document.createElement('span');
-      probe.style.color = 'var(--fg)';
+      probe.style.color = 'var(--ink)';
       document.body.append(probe);
       const fg = getComputedStyle(probe).color;
       probe.remove();

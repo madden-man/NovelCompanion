@@ -2,8 +2,9 @@
  * DS-4: the window is the room. On the desk (never the phone, which has no
  * .ws-frame) the app fills the window edge to edge: no page padding, no frame
  * edge, radius or shadow. The header row sits on bg above the top bar. The
- * top bar is at least space-7 and grows to hold the dial; the status bar is
- * one fixed row. `useRoomChrome` in Workspace.tsx measures them into --ws-chrome.
+ * shell is a 100vh column: the header and any banner keep their height, the
+ * frame takes the rest, and its middle row scrolls inside each panel. The top
+ * bar is at least space-7 and grows to hold the dial; the status bar is one row.
  */
 body:has(.ws-frame) {
   padding: 0;
@@ -11,8 +12,32 @@ body:has(.ws-frame) {
 .shell.wide:has(> .ws-frame) {
   --app-head-h: calc(var(--space-7) + var(--space-2));
   --status-h: calc(var(--space-6) + var(--space-2));
+  box-sizing: border-box;
+  height: 100vh;
   padding: 0;
   gap: 0;
+}
+.shell.wide:has(> .ws-frame) > * {
+  flex: none;
+}
+.shell.wide:has(> .ws-frame) > .ws-frame {
+  flex: 1;
+  min-height: 0;
+}
+.ws-frame > .ws-rail,
+.ws-frame > .ws-list,
+.ws-frame > .ws-editor,
+.ws-frame > .ws-wide-area {
+  /* Positioned, so what sits absolutely inside (a screen reader label, a field's note) scrolls
+     with the panel and never makes the window scroll. */
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+}
+/* These two hold their own scrollers (the tree and its inspector, the Backstory grid). */
+.ws-frame > .ws-tree-area,
+.ws-frame > .bs-area {
+  min-height: 0;
 }
 .shell.wide:has(> .ws-frame) > .app-head {
   box-sizing: border-box;
@@ -134,12 +159,13 @@ body:has(.ws-frame) {
 }
 
 /*
- * DS-16: a family is a thread. A person's row, card or tile carries their
- * first family's colour as a 3px edge on its left, set inline as --thread;
- * text is never set in it. Shared: the desk tiles and Backstory rows use it too.
+ * DS-16: a family is a thread. A person's row in the Characters list, their row
+ * in the Story time dialog and on Backstory, and their tile on the desk carry
+ * their first family's colour (--thread) as a 3px edge on the left; text is
+ * never set in it. The tree card keeps its SVG fill.
  */
-.thread[style] {
-  box-shadow: inset 3px 0 0 var(--thread);
+.thread {
+  box-shadow: inset 3px 0 0 var(--thread, transparent);
 }
 
 /* SM-6: the rail, the App menu at its foot, and the tabs of a screen. */
@@ -243,6 +269,11 @@ body:has(.ws-frame) {
   outline-offset: -2px;
 }
 @media (max-width: 760px) {
+  /* One column: the page scrolls as a whole. */
+  .shell.wide:has(> .ws-frame) {
+    height: auto;
+    min-height: 100vh;
+  }
   .ws-status {
     height: auto;
     flex-wrap: wrap;

@@ -234,7 +234,8 @@ test('KB-6 SM-3 Enter shows two proposal cards with diffs; unticking one and Cmd
 });
 
 test('KB-6 ED-3 Cmd+Z undoes the filing in one step', async () => {
-  await page.getByTestId('status-bar').click();
+  // The story time text: plain words, so the click only takes focus off the box's fields.
+  await page.getByTestId('status-time').click();
   await page.keyboard.press('Meta+z');
   await expect
     .poll(async () => {
@@ -788,7 +789,8 @@ test('CR-6 CR-9 ED-3 Cmd+Z undoes a mixed filing in one step', async () => {
 
   await page.keyboard.press('Escape');
   await expect(box()).toBeHidden();
-  await page.getByTestId('status-bar').click();
+  // The story time text: plain words, so the click only takes focus off the box's fields.
+  await page.getByTestId('status-time').click();
   await page.keyboard.press('Meta+z');
   await expect.poll(lines).toBe(linesBefore);
   await expect.poll(recipeMoments).toBe(momentsBefore);

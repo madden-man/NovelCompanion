@@ -1264,7 +1264,7 @@ test('IP-4 F2 renames a marker or an era in place as one step; a single click st
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
     const [color, fg, bg] = await name.evaluate((el) => {
       const probe = document.createElement('span');
-      probe.style.color = 'var(--fg)';
+      probe.style.color = 'var(--ink)';
       document.body.append(probe);
       const f = getComputedStyle(probe).color;
       probe.remove();

@@ -122,8 +122,12 @@ const status = () => page.getByTestId('status-time');
 const entryList = () => page.getByTestId('entry-list');
 const pick = (name: RegExp | string) => entryList().getByRole('button', { name });
 
-/** The top bar's year box commits on Enter or when it loses focus (M7), not on every digit. */
+/**
+ * DS-6: the dial's year opens for typing on a click and commits on Enter or
+ * when it loses focus (M7), not on every digit.
+ */
 async function setTopYear(year: string): Promise<void> {
+  await page.getByTestId('top-year').click();
   await page.getByTestId('top-year').fill(year);
   await page.getByTestId('top-year').press('Enter');
 }
@@ -144,9 +148,9 @@ test('ARCH-8 a fresh install opens with no bibles, and a new empty bible is made
   await page.getByRole('button', { name: 'Create bible' }).click();
   await page.getByRole('button', { name: 'Open Scratch' }).click();
   await expect(page.getByTestId('current-bible')).toHaveText('Scratch');
-  // The app opens on Characters (SM-6).
+  // DS-9: the app opens a bible on the Desk.
   await expect(page.getByTestId('rail')).toBeVisible();
-  await expect(rail(page, 'Characters')).toHaveAttribute('aria-current', 'page');
+  await expect(rail(page, 'Desk')).toHaveAttribute('aria-current', 'page');
 });
 
 test('BK-3 the fixture novel is loaded through Backups into a new bible, Tide Lines, which opens', async () => {
@@ -160,12 +164,18 @@ test('BK-3 the fixture novel is loaded through Backups into a new bible, Tide Li
   ).toHaveLength(13);
 });
 
-test('A27 TM-3 TM-4 SB-10 the top bar: year slider and year box, the Writing picker, and Relevant to Session', async () => {
-  await page.getByTestId('top-year-slider').fill('2050');
-  await expect(page.getByTestId('top-year')).toHaveValue('2050');
+test('A27 TM-3 TM-4 SB-10 DS-6 DS-9 the top bar: the year dial, the Writing picker, and the Desk', async () => {
+  const dial = page.getByTestId('top-year');
+  // DS-6: the dial steps the year with the arrow keys, by ten with Shift.
+  await setTopYear('2040');
+  await expect(dial).toHaveValue('2040');
+  await dial.focus();
+  await dial.press('Shift+ArrowRight');
+  await expect(dial).toHaveValue('2050');
   await expect(status()).toContainText('Story time 2050');
+  // A click opens the typed year in place; Enter commits it.
   await setTopYear('2045');
-  await expect(page.getByTestId('top-year-slider')).toHaveValue('2045');
+  await expect(dial).toHaveValue('2045');
   await expect(status()).toContainText('Story time 2045');
   await page
     .getByTestId('top-writing')
@@ -176,8 +186,10 @@ test('A27 TM-3 TM-4 SB-10 the top bar: year slider and year box, the Writing pic
     .selectOption({ label: 'Chapter 2: Two Kitchens, present (2045)' });
   await expect(page.getByTestId('top-year')).toHaveValue('2045');
   await page.getByTestId('top-relevant').click();
+  await expect(page.getByTestId('top-relevant')).toHaveText('Desk');
   const relevant = page.getByTestId('relevant-view');
   await expect(relevant).toBeVisible();
+  await expect(relevant.getByRole('heading', { name: 'Desk', level: 2 })).toBeVisible();
   await expect(page.getByTestId('relevant-label')).toHaveText('Two Kitchens');
   // SB-1: a picked strand is that strand alone.
   await expect(relevant.getByTestId('relevant-strand')).toHaveCount(1);
@@ -185,7 +197,8 @@ test('A27 TM-3 TM-4 SB-10 the top bar: year slider and year box, the Writing pic
     'data-strand',
     'CH2-present',
   );
-  await expect(relevant.getByTestId('relevant-strand').first()).toContainText('writing now');
+  // DS-9: the chip beside the desk's title says the chapter is being written.
+  await expect(relevant.getByTestId('desk-writing-now')).toHaveText('Writing now');
 });
 
 test('TM-1 TM-2 TM-4 the Story Time dialog: an age anchor gives the year, and the year is set to 2045', async () => {
@@ -655,11 +668,15 @@ test('GL-1 GL-3 a glossary term that breaks Pinyin is flagged, and a Chinese nam
 });
 
 test('OQ-1 SM-11 an open question on Questions is marked decided with a decision', async () => {
-  // SM-11, A43: the open questions are on Questions, each opening in place under its row.
+  // SM-11, DS-13: the open questions are index cards on Questions; More opens the editor on the card.
   await rail(page, 'Questions').click();
-  const questions = page.getByTestId('questions-view').getByTestId('questions-list');
-  await questions.getByRole('button', { name: /Where does Jun live/ }).click();
-  const editor = page.getByTestId('editor');
+  const view = page.getByTestId('questions-view');
+  const questions = view.getByTestId('questions-list');
+  const card = questions.getByTestId('question-card').filter({
+    has: page.getByTestId('question-title-text').filter({ hasText: /Where does Jun live/ }),
+  });
+  await card.getByRole('button', { name: 'More' }).click();
+  const editor = view.getByTestId('session-row-editor').getByTestId('editor');
   await expect(editor).toContainText('Where does Jun live');
   await field(editor, 'state').locator(':scope > select').selectOption('decided');
   await waitSaved(page);
@@ -667,11 +684,13 @@ test('OQ-1 SM-11 an open question on Questions is marked decided with a decision
   await field(editor, 'decision').getByRole('textbox').fill('Guangzhou, near the river.');
   await waitSaved(page);
   await expect(field(editor, 'decision')).not.toContainText('marked decided, but no decision');
-  await page.getByLabel('Show questions').selectOption('decided');
-  await expect(questions.getByRole('button', { name: /Where does Jun live/ })).toContainText(
-    'decided',
-  );
-  await page.getByLabel('Show questions').selectOption('all');
+  await editor.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(card).toHaveAttribute('data-state', 'decided');
+  // DS-13: Open and Decided are two filter chips; with Open off, the decided card stays.
+  const chips = view.getByRole('group', { name: 'Show questions' });
+  await chips.getByRole('button', { name: /^Open \d+$/ }).click();
+  await expect(card).toBeVisible();
+  await chips.getByRole('button', { name: /^Open \d+$/ }).click();
 });
 
 // ---------------------------------------------------------------------------

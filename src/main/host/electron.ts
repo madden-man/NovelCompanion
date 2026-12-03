@@ -9,8 +9,9 @@ import type { Host } from './types';
 /**
  * DS-7: the application menu, with Undo and Redo in Edit. They reach the
  * page's undo through `app.command`, the event Cmd+Z already sends. The key
- * itself never fires these items: `before-input-event` in `index.ts` takes
- * Cmd+Z first and prevents the menu shortcut, so one press is one step.
+ * itself never fires these items: their shortcuts are shown but not
+ * registered, so `before-input-event` in `index.ts` stays the one key path
+ * and one press is one step. The File menu keeps Cmd W (close the window).
  */
 function installAppMenu(): void {
   const send = (command: 'undo' | 'redo') => {
@@ -20,6 +21,7 @@ function installAppMenu(): void {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       { role: 'appMenu' },
+      { role: 'fileMenu' },
       {
         label: 'Edit',
         submenu: [
@@ -27,12 +29,14 @@ function installAppMenu(): void {
             id: 'app-undo',
             label: 'Undo',
             accelerator: 'CmdOrCtrl+Z',
+            registerAccelerator: false,
             click: () => send('undo'),
           },
           {
             id: 'app-redo',
             label: 'Redo',
             accelerator: 'Shift+CmdOrCtrl+Z',
+            registerAccelerator: false,
             click: () => send('redo'),
           },
           { type: 'separator' },
@@ -44,6 +48,7 @@ function installAppMenu(): void {
       },
       { role: 'viewMenu' },
       { role: 'windowMenu' },
+      { role: 'help', submenu: [] },
     ]),
   );
 }

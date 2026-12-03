@@ -729,11 +729,7 @@ export function Editable(props: EditableProps) {
         </span>
       )}
       {body}
-      {saveState === 'saved' && !props.quiet && (
-        <span className="editable-tick" aria-hidden="true">
-          Saved
-        </span>
-      )}
+      {saveState === 'saved' && !props.quiet && <SavedTick />}
       {/* One live region per field, present while it is open or saving and for the tick,
           so "Saved" is announced into a region that already exists; closed fields add none. */}
       {(open || addNew.step !== 'closed' || saveState === 'saving' || saveState === 'saved') && (
@@ -918,6 +914,38 @@ function ChipRow(props: {
           {addText}
         </button>
       )}
+    </span>
+  );
+}
+
+/**
+ * DS-12: the Saved tick beside the field. Where beside it would run past the
+ * edge of the panel that scrolls (a full-width chip row), it sits inside the
+ * field's right end instead, so the panel never scrolls sideways.
+ */
+function SavedTick() {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [inside, setInside] = useState(false);
+  useLayoutEffect(() => {
+    const check = () => {
+      const tick = ref.current;
+      if (!tick) return;
+      let box: HTMLElement | null = tick.parentElement;
+      while (box && box !== document.body && getComputedStyle(box).overflowX === 'visible') {
+        box = box.parentElement;
+      }
+      const edge = box
+        ? box.getBoundingClientRect().left + box.clientLeft + box.clientWidth
+        : document.documentElement.clientWidth;
+      if (tick.getBoundingClientRect().right > edge) setInside(true);
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+  return (
+    <span ref={ref} className="editable-tick" data-inside={inside || undefined} aria-hidden="true">
+      Saved
     </span>
   );
 }

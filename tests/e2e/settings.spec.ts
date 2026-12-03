@@ -58,7 +58,10 @@ async function closedUri(): Promise<string> {
 test.beforeAll(async () => {
   db = fileDb();
   await start();
-  await invoke('bible.create', { slug: SLUG, name: 'Settings' });
+  // A worker that restarts after a failure finds the bible from its first start.
+  const { bibles } = await invoke('bible.list', {});
+  if (!bibles.some((b) => b.id === SLUG))
+    await invoke('bible.create', { slug: SLUG, name: 'Settings' });
 });
 
 test.afterAll(async () => {
@@ -246,6 +249,42 @@ test("DS-3 the Appearance settings change the bible's imprint, the root element 
   await invoke('settings.set', { imprint: 'saga' });
   await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
   await view.getByTestId('appearance-system').check();
+
+  // No saga between a fantasy bible's open and its first paint: on a launch (a reload) ...
+  await invoke('settings.set', { imprint: 'fantasy' });
+  await page.reload();
+  await page.getByTestId('workspace').waitFor();
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-imprint'))).toBe(
+    'fantasy',
+  );
+  // ... and on a switch from a saga bible, where the root goes straight to fantasy.
+  const { bibles } = await invoke('bible.list', {});
+  if (!bibles.some((b) => b.id === 'settings-saga')) {
+    await invoke('bible.create', { slug: 'settings-saga', name: 'Saga shelf' });
+  }
+  await invoke('bible.open', { slug: 'settings-saga' });
+  await expect(page.getByTestId('current-bible')).toHaveText('Saga shelf');
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
+  await page.evaluate(() => {
+    const seen: (string | null)[] = [];
+    (window as unknown as { imprintsSeen: (string | null)[] }).imprintsSeen = seen;
+    new MutationObserver(() =>
+      seen.push(document.documentElement.getAttribute('data-imprint')),
+    ).observe(document.documentElement, { attributeFilter: ['data-imprint'] });
+  });
+  await invoke('bible.open', { slug: SLUG });
+  await expect(page.getByTestId('current-bible')).toHaveText('Settings');
+  await page.getByTestId('workspace').waitFor();
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-imprint'))).toBe(
+    'fantasy',
+  );
+  const seen = await page.evaluate(
+    () => (window as unknown as { imprintsSeen: (string | null)[] }).imprintsSeen,
+  );
+  expect(seen.length).toBeGreaterThan(0);
+  expect(new Set(seen)).toEqual(new Set(['fantasy']));
+  await invoke('settings.set', { imprint: 'saga' });
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
 });
 
 test('DS-3 New bible takes an imprint and opens wearing it', async () => {
@@ -253,16 +292,18 @@ test('DS-3 New bible takes an imprint and opens wearing it', async () => {
   await rail(page, 'Bibles').click();
   const form = page.getByTestId('new-bible-imprint');
   await expect(form.getByTestId('new-bible-imprint-saga')).toBeChecked();
-  await page.getByLabel('Name', { exact: true }).fill('Lantern Rows');
+  // A name of its own, so a second run against the same database makes a new bible.
+  const name = `Lantern Rows ${Date.now().toString(36)}`;
+  await page.getByLabel('Name', { exact: true }).fill(name);
   await form.getByRole('radio', { name: 'Poetry' }).check();
   await page.getByRole('button', { name: 'Create bible' }).click();
-  await expect(page.getByTestId('bible-list')).toContainText('Lantern Rows');
+  await expect(page.getByTestId('bible-list')).toContainText(name);
   // The form is ready for the next bible, back on the default.
   await expect(form.getByTestId('new-bible-imprint-saga')).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
 
-  await page.getByRole('button', { name: 'Open Lantern Rows' }).click();
-  await expect(page.getByTestId('current-bible')).toHaveText('Lantern Rows');
+  await page.getByRole('button', { name: `Open ${name}` }).click();
+  await expect(page.getByTestId('current-bible')).toHaveText(name);
   await expect(page.locator('html')).toHaveAttribute('data-imprint', 'poetry');
   expect((await invoke('settings.get', {})).imprint).toBe('poetry');
 
@@ -274,17 +315,21 @@ test('DS-3 New bible takes an imprint and opens wearing it', async () => {
 
 test('DS-2 the display face is the bundled one', async () => {
   await openSettings();
+  // Start from saga whatever an earlier row left behind.
+  await invoke('settings.set', { imprint: 'saga' });
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
   const h1 = page.locator('h1').first();
   await expect(h1).toBeVisible();
-  await expect.poll(() => faceLoaded('Young Serif')).toBe(true);
-  expect(await h1.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?Young Serif"?,/);
+  const face = () => h1.evaluate((el) => getComputedStyle(el).fontFamily);
+  await expect.poll(face).toMatch(/^"?Young Serif"?,/);
+  await expect.poll(() => faceLoaded('Young Serif'), { timeout: 15_000 }).toBe(true);
   // The body face is bundled too.
-  await expect.poll(() => faceLoaded('Source Sans 3')).toBe(true);
+  await expect.poll(() => faceLoaded('Source Sans 3'), { timeout: 15_000 }).toBe(true);
 
   await page.getByTestId('imprint-fantasy').check();
   await expect(page.locator('html')).toHaveAttribute('data-imprint', 'fantasy');
-  await expect.poll(() => faceLoaded('Grenze')).toBe(true);
-  expect(await h1.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?Grenze"?,/);
+  await expect.poll(face).toMatch(/^"?Grenze"?,/);
+  await expect.poll(() => faceLoaded('Grenze'), { timeout: 15_000 }).toBe(true);
   // Every face comes from a file the app ships: no data: url, nothing remote (ARCH-1, the CSP).
   const sources = await page.evaluate(() =>
     [...document.styleSheets].flatMap((sheet) =>
@@ -664,7 +709,7 @@ test('IP-15 an instruction saves from its box, Reset to default puts the default
   // The footer is read-only text in the primary text colour.
   await expect(footer.locator('input, textarea, [contenteditable="true"]')).toHaveCount(0);
   const fg = await page.evaluate(() =>
-    getComputedStyle(document.documentElement).getPropertyValue('--fg').trim(),
+    getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(),
   );
   expect(fg).not.toBe('');
   const text = card.getByTestId(`instructions-${first.feature}-text`);
