@@ -7,6 +7,7 @@ import { call, plainError } from '../../api';
 import { useChapterNumbers, useEntries } from '../data';
 import { useUndo } from '../undo';
 import { LockIcon } from '../sessions/Reimport';
+import { EmptyState } from '../emptyState';
 import { correct, scanOptions } from './soundLookups';
 import { keepSource, keepTyped, soundSitting } from './soundSitting';
 
@@ -147,9 +148,11 @@ export function Sound() {
           </p>
         )}
         {text.trim() === '' ? (
-          <p className="sound-empty" data-testid="sound-empty">
-            {chapter ? `${chapterName(chapter)} has no manuscript text.` : 'No lines yet.'}
-          </p>
+          <EmptyState
+            className="sound-empty"
+            testId="sound-empty"
+            sentence={chapter ? `${chapterName(chapter)} has no manuscript text.` : 'No lines yet.'}
+          />
         ) : (
           <ScanTable scan={scan} />
         )}

@@ -12,6 +12,7 @@ import type { Picked } from '../rowEditor';
 import { useUndo } from '../undo';
 import { NewEntryForm } from '../views';
 import { Zh } from '../Zh';
+import { EmptyState } from '../emptyState';
 import './sessions.css';
 import './questions.css';
 
@@ -28,6 +29,11 @@ export function QuestionsView() {
   const [newQuestion, setNewQuestion] = useState(false);
   const ro = useWriteGuard();
 
+  const startNew = () => {
+    setPicked(null);
+    setNewQuestion(true);
+  };
+
   /** A43: a second pick of the open card closes it. */
   const pick = (id: string) => {
     setNewQuestion(false);
@@ -42,10 +48,7 @@ export function QuestionsView() {
           <button
             type="button"
             className="btn primary"
-            onClick={() => {
-              setPicked(null);
-              setNewQuestion(true);
-            }}
+            onClick={startNew}
             disabled={ro.off}
             aria-expanded={newQuestion}
             {...ro.tip}
@@ -58,6 +61,7 @@ export function QuestionsView() {
           onPick={pick}
           onClose={() => setPicked(null)}
           newQuestion={newQuestion}
+          onNew={startNew}
           onCreated={(id) => {
             setNewQuestion(false);
             setPicked({ collection: 'openQuestions', id });
@@ -83,10 +87,12 @@ function Questions(props: {
   onPick: (id: string) => void;
   onClose: () => void;
   newQuestion: boolean;
+  onNew: () => void;
   onCreated: (id: string) => void;
   onCancelNew: () => void;
 }) {
   const questions = useEntries('openQuestions');
+  const ro = useWriteGuard();
   const [show, setShow] = useState({ open: true, decided: true });
   const counts = useMemo(() => questionCounts(questions), [questions]);
   const cards = useMemo(
@@ -120,9 +126,21 @@ function Questions(props: {
         </button>
       </div>
       {cards.length === 0 && !props.newQuestion ? (
-        <p className="q-empty" data-testid="questions-empty">
-          {questions.length === 0 ? 'No questions yet.' : 'No question is in this state.'}
-        </p>
+        <EmptyState
+          className="q-empty"
+          testId="questions-empty"
+          {...(questions.length === 0
+            ? {
+                sentence: 'No questions yet.',
+                action: {
+                  label: 'New question',
+                  onClick: props.onNew,
+                  disabled: ro.off,
+                  title: ro.tip.title,
+                },
+              }
+            : { sentence: 'No question is in this state.' })}
+        />
       ) : (
         <ul className="q-grid" data-testid="questions-list" aria-labelledby="sessions-questions">
           {props.newQuestion && (
@@ -228,7 +246,7 @@ function QuestionCard(props: {
             label="Decision"
             allowEmpty={!deciding}
             autoOpen={deciding}
-            placeholder="No decision yet"
+            placeholder="No decision yet."
             className="q-decision"
             testId="question-decision"
             // DS-13: saving the decision Decide opened marks the question decided, in the same step.

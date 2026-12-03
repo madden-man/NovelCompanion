@@ -54,6 +54,7 @@ import { useOutlineWrites } from './actions';
 import { useBibleSettings } from '../bibleSettings';
 import { autosaveMaxMs, fillTemplate } from '../../../../shared/schema/settings';
 import { NumberField } from './NumberField';
+import { EmptyState } from '../emptyState';
 import { EntryEditable } from '../editable';
 import { Parts } from './Parts';
 import { ChapterMenu } from './ChapterMenu';
@@ -2203,7 +2204,7 @@ function Versions(props: { saves: number; onRestore: (r: SceneOutlineState) => v
       {list === null ? (
         <p aria-live="polite">Loading the versions.</p>
       ) : list.length === 0 ? (
-        <p className="example-note">No versions yet.</p>
+        <EmptyState sentence="No versions yet." testId="versions-empty" />
       ) : (
         <ul className="stack-list scene-version-list">
           {list.map((v, i) => (

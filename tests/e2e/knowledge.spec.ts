@@ -84,7 +84,8 @@ test('OQ-1 SM-11 on Questions, an open question is made, marked decided, warns u
   await rail(page, 'Questions').click();
   await expect(sessions().getByTestId('questions-empty')).toHaveText('No questions yet.');
   for (const title of ['Who wrote the second letter?', 'Does Iris go back to Guangzhou?']) {
-    await sessions().getByRole('button', { name: 'New question', exact: true }).click();
+    // EX-8: while the screen is empty its sentence has a New question too; the head's is first.
+    await sessions().getByRole('button', { name: 'New question', exact: true }).first().click();
     // A43: the form opens as the first card, and the new question then opens its editor.
     const form = sessions().getByTestId('question-new').getByTestId('new-entry');
     await field(form, 'title').locator(':scope > input').fill(title);

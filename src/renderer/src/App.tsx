@@ -15,6 +15,7 @@ import { ImprintChoices, MongoSettings } from './workspace/settings';
 import { DEFAULT_IMPRINT } from '../../shared/imprints';
 import type { Imprint } from '../../shared/imprints';
 import { saveBeforeSwitch } from './workspace/undo';
+import { EmptyState } from './workspace/emptyState';
 
 type BibleList = Response<'bible.list'>;
 type Bible = Response<'bible.open'>['bible'];
@@ -226,14 +227,11 @@ function BibleSwitcher(props: {
         </p>
       )}
       {list.bibles.length === 0 ? (
-        <div className="shelf-empty">
-          <p data-testid="no-bibles">No bibles yet.</p>
-          {onNew && (
-            <button type="button" className="btn primary" onClick={onNew}>
-              New bible
-            </button>
-          )}
-        </div>
+        <EmptyState
+          sentence="No bibles yet."
+          testId="no-bibles"
+          action={onNew && { label: 'New bible', onClick: onNew }}
+        />
       ) : (
         <ul className="bible-list" data-testid="bible-list">
           {list.bibles.map((b) => {

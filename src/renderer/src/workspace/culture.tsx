@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react';
 import { useWriteGuard } from '../connection';
 import {
   ageGroupOptions,
@@ -41,6 +41,7 @@ import './culture.css';
 import { ListSelect } from './listSelect';
 import { AddLanguage, RomanizationSystems } from './romanizationSystems';
 import { useBibleSettings } from './bibleSettings';
+import { EmptyState } from './emptyState';
 import {
   Editable,
   EntryEditable,
@@ -210,6 +211,8 @@ export function CommunityView() {
   const [error, setError] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const ids = { community: useId() };
+  /** EX-8: Add a community asks the select for its name box. */
+  const [nameRequest, setNameRequest] = useState(0);
   const keepButton = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -338,8 +341,9 @@ export function CommunityView() {
             listId="communities"
             id={ids.community}
             value={chosen?.id ?? ''}
-            emptyLabel={items.length === 0 ? 'No communities yet' : undefined}
+            emptyLabel={items.length === 0 ? 'No communities yet.' : undefined}
             joinAdd
+            nameRequest={nameRequest}
             testId="community-select"
             onChange={(next, added) => {
               // IP-8: Add new made the community; recording it here keeps the add one step.
@@ -465,9 +469,16 @@ export function CommunityView() {
         </p>
       )}
       {!chosen ? (
-        <p className="example-note" data-testid="culture-no-community">
-          No communities yet.
-        </p>
+        <EmptyState
+          sentence="No communities yet."
+          testId="culture-no-community"
+          action={{
+            label: 'Add a community',
+            onClick: () => setNameRequest((n) => n + 1),
+            disabled: ro.off,
+            title: ro.tip.title,
+          }}
+        />
       ) : (
         <>
           <CommunityNote
@@ -1133,7 +1144,10 @@ function NewByName(props: {
   button: string;
   testId: string;
   onCreate: (name: string) => Promise<void>;
+  /** EX-8: the name box, which an empty screen's own button opens. */
+  boxRef?: RefObject<HTMLInputElement | null>;
 }) {
+  const { boxRef } = props;
   const ro = useWriteGuard();
   const id = useId();
   const [text, setText] = useState('');
@@ -1161,6 +1175,7 @@ function NewByName(props: {
           {props.label}
         </label>
         <input
+          ref={boxRef}
           id={id}
           placeholder={props.label}
           value={text}
@@ -1273,6 +1288,7 @@ export function PlacesView(props: { embedded?: boolean } = {}) {
   const nodes = useMemo(() => placeOutline(places), [places]);
   const byId = new Map(places.map((p) => [p._id, p]));
   const Heading = props.embedded ? 'h3' : 'h2';
+  const nameBox = useRef<HTMLInputElement | null>(null);
 
   const create = async (name: string) => {
     const { entry } = await call('entry.create', {
@@ -1295,9 +1311,19 @@ export function PlacesView(props: { embedded?: boolean } = {}) {
         button="New place"
         testId="new-place"
         onCreate={create}
+        boxRef={nameBox}
       />
       {nodes.length === 0 ? (
-        <p className="example-note">No places yet.</p>
+        <EmptyState
+          sentence="No places yet."
+          testId="places-empty"
+          action={{
+            label: 'Add a place',
+            onClick: () => nameBox.current?.focus(),
+            disabled: ro.off,
+            title: ro.tip.title,
+          }}
+        />
       ) : (
         <ul className="place-tree cu-place-tree">
           {nodes.map((n) => {
@@ -1441,6 +1467,7 @@ export function GlossaryTable(
   const addLanguage = useListAddNew('languages');
   const titleId = useId();
   const Heading = props.embedded ? 'h3' : 'h2';
+  const nameBox = useRef<HTMLInputElement | null>(null);
   const rows = useMemo(
     () =>
       terms
@@ -1482,10 +1509,24 @@ export function GlossaryTable(
           button="New term"
           testId="new-term"
           onCreate={create}
+          boxRef={nameBox}
         />
       )}
       {rows.length === 0 ? (
-        <p className="example-note">No glossary terms yet.</p>
+        <EmptyState
+          sentence="No glossary terms yet."
+          testId="glossary-empty"
+          action={
+            languages && languages.items.length > 0
+              ? {
+                  label: 'New term',
+                  onClick: () => nameBox.current?.focus(),
+                  disabled: ro.off,
+                  title: ro.tip.title,
+                }
+              : undefined
+          }
+        />
       ) : (
         <div className="table-wrap glossary-wrap">
           <table className="compact">

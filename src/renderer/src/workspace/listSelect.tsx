@@ -50,6 +50,8 @@ export function ListSelect(props: {
   disabled?: boolean;
   testId?: string;
   className?: string;
+  /** EX-8: each new number puts the name box in the select's place, as Add new does. */
+  nameRequest?: number;
 }) {
   const list = useList(props.listId);
   const { lists } = useStore();
@@ -67,6 +69,11 @@ export function ListSelect(props: {
   const nameId = useId();
   const errorId = useId();
   const listLabel = list?.label ?? props.listId;
+  const [asked, setAsked] = useState(props.nameRequest);
+  if (props.nameRequest !== asked) {
+    setAsked(props.nameRequest);
+    if (props.nameRequest && !readOnly) setNaming(true);
+  }
 
   useEffect(() => {
     if (naming) boxRef.current?.focus();

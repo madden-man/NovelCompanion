@@ -25,6 +25,8 @@ export function MomentCreate(props: {
   people: readonly BackstoryPerson[];
   /** A50: true while the picked person's timeline fills the section. */
   viewing?: boolean;
+  /** EX-8: the empty timeline's own Add a moment stands in for this one. */
+  noAdd?: boolean;
   /** A new moment for the person at the story year. */
   onAdd: (characterId: string) => Promise<void>;
   /** A50: back to everyone from the person's timeline, the pick kept. */
@@ -52,15 +54,17 @@ export function MomentCreate(props: {
           )}
           <span className="bs-years">, {lifeYears(person)}</span>
         </span>
-        <button
-          type="button"
-          className="btn small primary"
-          disabled={ro.off}
-          {...ro.tip}
-          onClick={() => void props.onAdd(person.id)}
-        >
-          Add a moment
-        </button>
+        {!props.noAdd && (
+          <button
+            type="button"
+            className="btn small primary"
+            disabled={ro.off}
+            {...ro.tip}
+            onClick={() => void props.onAdd(person.id)}
+          >
+            Add a moment
+          </button>
+        )}
         {props.viewing && props.onShowEveryone ? (
           <button type="button" className="btn small" onClick={props.onShowEveryone}>
             Show everyone

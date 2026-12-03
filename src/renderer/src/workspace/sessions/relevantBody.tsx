@@ -54,6 +54,7 @@ import {
 import type { OpenEntry, SelectionView } from './common';
 import { Reimport } from './Reimport';
 import { usePhone } from '../../phone';
+import { EmptyState } from '../emptyState';
 import './relevant.css';
 
 type Strand = SelectionView['strands'][number];
@@ -313,7 +314,16 @@ function Tile(props: {
               </dd>
               <dt>Family</dt>
               <dd data-testid="tile-family">
-                {props.onOpenTree ? (
+                {rel && !rel.parents.length && !rel.partners.length ? (
+                  <EmptyState
+                    sentence={familyLine(rel, unionLabel)}
+                    action={
+                      props.onOpenTree
+                        ? { label: 'Open the tree', onClick: () => props.onOpenTree?.(item.id) }
+                        : undefined
+                    }
+                  />
+                ) : props.onOpenTree ? (
                   <button
                     type="button"
                     className="link-btn"
@@ -359,9 +369,10 @@ function Tile(props: {
                   ))}
                 </ul>
               ) : (
-                <p className="example-note" data-testid="tile-moments-empty">
-                  No moments up to {props.year} yet.
-                </p>
+                <EmptyState
+                  sentence={`No moments up to ${props.year} yet.`}
+                  testId="tile-moments-empty"
+                />
               )}
             </div>
             {error && (
@@ -486,7 +497,7 @@ function Characters(props: {
               );
             }}
             data-field={`strands.${strandId}.characterIds`}
-            placeholder={`No one is in ${title} yet`}
+            placeholder={`No one is in ${title} yet.`}
           />
         </div>
       )}

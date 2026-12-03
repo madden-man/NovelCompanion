@@ -4,6 +4,7 @@ import type { UndoCommand } from './undo';
 import { useUndo } from './undo';
 import { useEntries } from './data';
 import { useWorkspaceOpen } from './Zh';
+import { EmptyState } from './emptyState';
 import './undoControls.css';
 
 /**
@@ -108,7 +109,9 @@ export function UndoControls() {
           )}
           <ul className="stack-list sitting-steps" data-testid="undo-history">
             {items.length === 0 ? (
-              <li className="empty">Nothing changed yet.</li>
+              <li className="empty">
+                <EmptyState sentence="Nothing changed yet." />
+              </li>
             ) : (
               items.map((it, i) => (
                 <StepRow key={i} cmd={it.cmd} redo={it.redo} onOpened={() => setOpen(false)} />

@@ -33,6 +33,7 @@ import { KindSwatch } from './KindSwatch';
 import { MomentDialog } from './MomentDialog';
 import type { MomentField } from './MomentDialog';
 import { MomentCreate } from './MomentCreate';
+import { EmptyState } from '../emptyState';
 import { mergeCommands } from '../editable';
 import type { AddedItem } from '../editable';
 import { useEraEdits, useTitleRename } from '../timeline/gridShared';
@@ -195,6 +196,11 @@ export function BackstoryView(props: {
   // A person no longer in the grid (trashed meanwhile) leaves the view for everyone.
   const viewing = person !== null && grid.people.has(person) ? person : null;
   const everyone = useMemo(() => grid.families.flatMap((f) => f.people), [grid.families]);
+  // EX-8: a person's own timeline with no moments says so, with Add a moment at the story year.
+  const bare =
+    viewing !== null && loaded && !grid.moments.some((m) => m.characterId === viewing)
+      ? (grid.people.get(viewing) ?? null)
+      : null;
   const eraEdits = useEraEdits({ eras, span, readOnly: ro.off, onError: setError });
   const renameMoment = useTitleRename('moments');
 
@@ -562,6 +568,7 @@ export function BackstoryView(props: {
           year={year}
           people={everyone}
           viewing={viewing !== null}
+          noAdd={bare !== null}
           onAdd={(id) => create(id, year)}
           onShowEveryone={showEveryone}
           onClear={() => {
@@ -579,6 +586,18 @@ export function BackstoryView(props: {
         <p className="callout crit" role="alert">
           {error}
         </p>
+      )}
+      {bare && (
+        <EmptyState
+          sentence={`No moments for ${bare.name} yet.`}
+          testId="backstory-empty"
+          action={{
+            label: 'Add a moment',
+            onClick: () => void create(bare.id, year),
+            disabled: ro.off,
+            title: ro.tip.title,
+          }}
+        />
       )}
       {/* A58 U6: on the phone the grid waits for the moments, so it opens scrolled to the
           story year on the span they make, not on the span before they came. */}

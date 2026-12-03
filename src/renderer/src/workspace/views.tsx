@@ -26,6 +26,7 @@ import { formatTime } from './format';
 import { useUndo } from './undo';
 import { EntryEditable, patchForPath, renameSpec } from './editable';
 import { TypedConfirm } from './housekeeping';
+import { EmptyState } from './emptyState';
 import './entries.css';
 
 type Listed = Response<'entry.list'>['entries'][number];
@@ -320,9 +321,7 @@ export function EntryList(props: {
         <p aria-live="polite">Loading.</p>
       ) : shown.length === 0 ? (
         entries.length === 0 && !offerNew ? (
-          <p className="example-note" data-testid="list-empty">
-            No {info.plural.toLowerCase()} yet.
-          </p>
+          <EmptyState sentence={`No ${info.plural.toLowerCase()} yet.`} testId="list-empty" />
         ) : !offerNew ? (
           <p className="example-note">Nothing matches.</p>
         ) : null
