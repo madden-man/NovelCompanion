@@ -140,6 +140,9 @@
 }
 .q-about {
   min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .q-about > .chip {
   font-size: 13px;

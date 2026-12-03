@@ -116,13 +116,14 @@ label.field {
   vertical-align: baseline;
   max-width: 100%;
 }
+/* The edge sits 3px outside the text on each side, about a space wide, so it covers no word. */
 .editable > .editable-sizer {
   background: var(--surface-2);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  padding: 1px var(--space-1);
-  margin: -2px calc(-1px - var(--space-1));
-  max-width: calc(100% + 2px + 2 * var(--space-1));
+  padding: 1px 2px;
+  margin: -2px -3px;
+  max-width: calc(100% + 6px);
 }
 .editable-sizer::after,
 .editable-sizer > .editable-input {
@@ -157,9 +158,6 @@ label.field {
   opacity: 1;
 }
 .editable .editable-input:focus-visible {
-  outline: 0;
-}
-.editable > .editable-sizer:focus-within {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -368,10 +366,6 @@ label.field {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);
   background: var(--surface-2);
-}
-.editable-combo .editable-sizer:focus-within {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
 }
 .editable-combo .editable-input {
   text-decoration-line: none;
