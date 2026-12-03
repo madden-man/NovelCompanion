@@ -99,7 +99,7 @@ export function onEventStrip(it: Item, strandYear: number, ahead = WINDOW_AHEAD)
 }
 
 /** The world events of a strand's window as strip events: titles only, placed by year (A33). */
-function stripEvents(groups: Group[], from: number, to: number): StripEvent[] {
+export function stripEvents(groups: Group[], from: number, to: number): StripEvent[] {
   const out: StripEvent[] = [];
   for (const g of groups) {
     if (g.kind !== 'eventsWindow' && g.kind !== 'plannedAhead') continue;
@@ -112,6 +112,20 @@ function stripEvents(groups: Group[], from: number, to: number): StripEvent[] {
     }
   }
   return out;
+}
+
+/**
+ * The strand the desk shows: the strand being written when it is in the
+ * selection, else the first (the primary strand, A35).
+ */
+export function deskStrand(
+  sel: SelectionView,
+  writing: { strandId?: string } | null,
+): SelectionView['strands'][number] | undefined {
+  return (
+    sel.strands.find((s) => !!writing?.strandId && s.strandId === writing.strandId) ??
+    sel.strands[0]
+  );
 }
 
 /**
@@ -141,7 +155,7 @@ export function EventsWindow(props: {
   const action = props.action;
   return (
     <section className="sel-group" data-testid="sel-group" data-kind={group.kind}>
-      <h4>
+      <h4 className="heading">
         World events <span className="num">{span(from, to)}</span>{' '}
         <span className="num">({events.length})</span>
       </h4>

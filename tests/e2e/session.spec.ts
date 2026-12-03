@@ -169,7 +169,8 @@ test('SB-1 SB-2 Relevant to Session opens from every screen and shows the select
   await expect(page.getByTestId('relevant-label')).toHaveText('Two Kitchens');
   await expect(relevant().getByTestId('relevant-strand')).toHaveCount(1);
   await expect(strand('CH2-backstory')).toHaveCount(0);
-  await expect(strand('CH2-present')).toContainText('writing now');
+  // DS-9: the writing now chip sits beside the screen title.
+  await expect(relevant().getByTestId('desk-writing-now')).toHaveText('Chapter 2, writing now');
   await expect(strand('CH2-present')).toContainText('Ch. 2');
   // A35: with no strand picked the primary strand is the scene, and the
   // backstory strand's years are its Backstory section.
@@ -191,7 +192,7 @@ test('SB-1 SB-2 Relevant to Session opens from every screen and shows the select
     'Iris Hale-Zhou',
   ]);
   await expect(ch2Tiles.getByTestId('tile-age')).toHaveText(['60', '57', '14']);
-  await expect(ch2Tiles.nth(0)).toContainText('point of view');
+  await expect(ch2Tiles.nth(0)).toContainText('Point of view');
   // SM-10: the scene note, the tiles, the world events strip, the cultural context; then
   // the backstory of the backstory years (A35), and the rest folded.
   await expect
@@ -369,8 +370,8 @@ test('SM-10 the tiles list the chapter characters with Chinese name and age, the
   await expect(tiles).toHaveCount(2);
   await expect(tiles.getByTestId('tile-name-text')).toHaveText(['Iris Hale-Zhou', 'Daniel Hale']);
   await expect(tiles.getByTestId('tile-age')).toHaveText(['14', '60']);
-  await expect(tiles.nth(0)).toContainText('point of view');
-  await expect(tiles.nth(1)).not.toContainText('point of view');
+  await expect(tiles.nth(0)).toContainText('Point of view');
+  await expect(tiles.nth(1)).not.toContainText('Point of view');
   await expect(tiles.nth(0).getByTestId('tile-chinese').locator('.zh-chars')).toHaveText('晓曦');
   // IP-2: with no Chinese name the field offers one.
   await expect(tiles.nth(1).getByTestId('tile-chinese')).toHaveText('Add a Chinese name');
@@ -762,6 +763,260 @@ test('IP-2 SB-9 removals are forgotten when the section changes', async () => {
   await expect(left()).toHaveCount(0);
 });
 
+/** The computed colour of a token (or a colour made of tokens), read through a probe on the page. */
+const tokenColour = (name: string) =>
+  page.evaluate((n) => {
+    const probe = document.createElement('span');
+    probe.style.color = n.startsWith('--') ? `var(${n})` : n;
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  }, name);
+
+test('DS-9 the desk opens with the bookmark sentence for the chapter being written and the tiles carry ages in the time colour', async () => {
+  await writing().selectOption({ label: 'Chapter 6: The Letter, present (2045)' });
+  await page.getByTestId('top-relevant').click();
+  const view = relevant();
+  // The title, in display-lg, with the writing now chip beside it and the lectern in its actions.
+  const title = view.getByRole('heading', { name: 'The desk', level: 2 });
+  await expect(title).toHaveClass(/display-lg/);
+  await expect(title).toHaveCSS('font-size', '36px');
+  const chip = view.getByTestId('desk-writing-now');
+  await expect(chip).toHaveText('Chapter 6, writing now');
+  await expect(chip).toHaveCSS('background-color', await tokenColour('--time-soft'));
+  await expect(chip).toHaveCSS('border-top-color', await tokenColour('--time'));
+  await expect(view.getByTestId('open-lectern')).toHaveClass(/primary/);
+  await expect(view.getByTestId('open-lectern').locator('kbd')).toHaveText('Cmd Shift L');
+  // The bookmark sentence, first under the title, in verse and ink-2.
+  const bookmark = view.getByTestId('bookmark');
+  await expect(bookmark).toHaveText(
+    'You were writing The Letter. It is 2045; Iris Hale-Zhou is 14 and Daniel Hale is 60.',
+  );
+  await expect(bookmark).toHaveCSS('font-size', '17px');
+  await expect(bookmark).toHaveCSS('color', await tokenColour('--ink-2'));
+  expect(
+    await view.evaluate((el) =>
+      Array.from(el.children, (c) => c.getAttribute('data-testid') ?? c.className).slice(0, 2),
+    ),
+  ).toEqual(['row desk-title', 'bookmark']);
+  // It follows the story: another year moves the ages in the sentence.
+  await fillEditable(strand('CH6-present').getByTestId('relevant-year'), '2046');
+  await expect(bookmark).toHaveText(
+    'You were writing The Letter. It is 2046; Iris Hale-Zhou is 15 and Daniel Hale is 61.',
+  );
+  await page.keyboard.press('Escape');
+  await fillEditable(strand('CH6-present').getByTestId('relevant-year'), '2045');
+  await expect(bookmark).toContainText('It is 2045;');
+  await page.keyboard.press('Escape');
+
+  // The tiles: the name in body-strong, the Chinese name in cjk, the age in numeral in time.
+  const tiles = strand('CH6-present').locator('[data-kind="characters"] [data-testid="sel-item"]');
+  const iris = tiles.and(page.locator('[data-id="H5"]'));
+  const daniel = tiles.and(page.locator('[data-id="H3"]'));
+  // Story time, deepened toward ink so 15px text reads at 4.5:1 (NF-2).
+  const time = await tokenColour('color-mix(in oklab, var(--time) 70%, var(--ink))');
+  for (const age of await tiles.getByTestId('tile-age').all()) {
+    await expect(age).toHaveCSS('color', time);
+    await expect(age).toHaveCSS('font-variant-numeric', 'tabular-nums');
+  }
+  await expect(iris.locator('.rel-tile-name')).toHaveCSS('font-weight', '600');
+  await expect(iris.getByTestId('tile-chinese')).toHaveClass(/cjk/);
+  // The point of view is a label in ink-2.
+  const pov = iris.locator('.rel-pov');
+  await expect(pov).toHaveText('Point of view');
+  await expect(pov).toHaveCSS('color', await tokenColour('--ink-2'));
+  // The tile wears surface, a line edge, radius-md, and the first family's colour as a 3px thread.
+  await expect(iris).toHaveCSS('background-color', await tokenColour('--surface'));
+  await expect(iris).toHaveCSS('border-top-color', await tokenColour('--line'));
+  await expect(iris).toHaveCSS('border-top-left-radius', '10px');
+  const thread = (loc: typeof iris) =>
+    loc.evaluate((el) => {
+      const s = getComputedStyle(el, '::before');
+      return { width: s.width, colour: s.backgroundColor };
+    });
+  // Both are Hales first: the Hale family's colour, the first series colour.
+  const hale = await tokenColour('--series-1');
+  expect(await thread(iris)).toEqual({ width: '3px', colour: hale });
+  expect(await thread(daniel)).toEqual({ width: '3px', colour: hale });
+  // Family saga wears four photo corners in ornament; another imprint does not; nor does more contrast.
+  const corners = () => iris.evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect((await corners()).match(/linear-gradient/g)).toHaveLength(4);
+  const ornament = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--ornament)';
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  });
+  expect(await corners()).toContain(ornament);
+  const imprint0 = await page.evaluate(() => document.documentElement.getAttribute('data-imprint'));
+  await page.evaluate(() => document.documentElement.setAttribute('data-imprint', 'fantasy'));
+  await expect.poll(corners).toBe('none');
+  await page.evaluate(() => document.documentElement.setAttribute('data-imprint', 'saga'));
+  await expect.poll(corners).toContain('linear-gradient');
+  await page.emulateMedia({ contrast: 'more' });
+  await expect.poll(corners).toBe('none');
+  await page.emulateMedia({ contrast: 'no-preference' });
+  await page.evaluate((v) => {
+    if (v === null) document.documentElement.removeAttribute('data-imprint');
+    else document.documentElement.setAttribute('data-imprint', v);
+  }, imprint0);
+
+  // Expanding a tile grows it downward and moves nothing beside it.
+  const irisBox = await iris.boundingBox();
+  const danielBox = await daniel.boundingBox();
+  await iris.getByTestId('tile-toggle').click();
+  await expect(iris.getByTestId('tile-detail')).toBeVisible();
+  const opened = await iris.boundingBox();
+  expect(opened?.x).toBe(irisBox?.x);
+  expect(opened?.y).toBe(irisBox?.y);
+  expect(opened?.width).toBe(irisBox?.width);
+  expect(opened!.height).toBeGreaterThan(irisBox!.height);
+  expect(await daniel.boundingBox()).toEqual(danielBox);
+  await iris.getByTestId('tile-toggle').click();
+  await expect(iris.getByTestId('tile-detail')).toHaveCount(0);
+
+  // The sections sit space-5 apart, their headings in heading.
+  await expect(strand('CH6-present')).toHaveCSS('row-gap', '24px');
+  for (const kind of ['characters', 'eventsWindow', 'culture']) {
+    await expect(
+      strand('CH6-present').locator(`[data-testid="sel-group"][data-kind="${kind}"] > h4`),
+    ).toHaveCSS('font-size', '18px');
+  }
+
+  // With no chapter picked: the two characters with the most recent moments up to the year
+  // (Iris finds the letter in 2045, Ruth reads it in 2041), and the chip says so.
+  await writing().selectOption({ label: 'No chapter picked' });
+  await expect(chip).toHaveText('no chapter');
+  await expect(chip).toHaveCSS('background-color', await tokenColour('--surface-2'));
+  await expect(bookmark).toHaveText(
+    'No chapter picked. It is 2045; Iris Hale-Zhou is 14 and Ruth Hale is 55.',
+  );
+  await writing().selectOption({ label: 'Chapter 6: The Letter, present (2045)' });
+  await expect(bookmark).toHaveText(
+    'You were writing The Letter. It is 2045; Iris Hale-Zhou is 14 and Daniel Hale is 60.',
+  );
+});
+
+test('DS-10 the lectern shows the desk as one reading page, nothing editable, and Escape returns focus', async () => {
+  await page.getByTestId('top-relevant').click();
+  await invoke('entry.update', {
+    collection: 'chapters',
+    id: 'CH6',
+    patch: {
+      sceneNote: 'Iris climbs to the **attic** at night.\n\nThe box is lighter than it looks.',
+    },
+  });
+  const open = relevant().getByTestId('open-lectern');
+  await open.click();
+  const lectern = page.getByTestId('lectern');
+  await expect(lectern).toBeVisible();
+  await expect(lectern).toHaveAttribute('role', 'dialog');
+  await expect(lectern).toHaveAttribute('aria-modal', 'true');
+  // The chapter number as an eyebrow, the title in display-xl, then the bookmark sentence.
+  await expect(lectern.getByTestId('lectern-eyebrow')).toHaveText('Chapter 6');
+  await expect(lectern.getByTestId('lectern-eyebrow')).toHaveClass(/eyebrow/);
+  const title = lectern.getByTestId('lectern-title');
+  await expect(title).toHaveText('The Letter');
+  await expect(title).toHaveCSS('font-size', '56px');
+  await expect(lectern.getByTestId('lectern-bookmark')).toHaveText(
+    'You were writing The Letter. It is 2045; Iris Hale-Zhou is 14 and Daniel Hale is 60.',
+  );
+  // The scene note as plain paragraphs, each character present with their age and latest moment,
+  // the world events of the window, the cultural lines.
+  await expect(lectern.getByTestId('lectern-note').locator('p')).toHaveText([
+    'Iris climbs to the attic at night.',
+    'The box is lighter than it looks.',
+  ]);
+  const people = lectern.getByTestId('lectern-people').locator('li');
+  await expect(people).toHaveCount(2);
+  await expect(people.nth(0)).toHaveText(
+    'Iris Hale-Zhou 晓曦 is 14. In 2045, Iris finds the letter.',
+  );
+  await expect(people.nth(1)).toHaveText('Daniel Hale is 60.');
+  await expect(lectern.getByTestId('lectern-events')).toContainText(
+    '2042 Grid batteries replace the last coal plant in Guangdong',
+  );
+  await expect(lectern.locator('h3', { hasText: 'World events' })).toHaveText(
+    'World events, 2042 to 2046',
+  );
+  await expect(lectern.getByTestId('lectern-culture')).toContainText('Flood memorial walk');
+  // All in verse at a 62 character measure, on surface with radius-lg and shadow-2, over the scrim.
+  for (const v of await lectern.locator('.verse').all()) {
+    await expect(v).toHaveCSS('font-size', '17px');
+    expect(
+      await v.evaluate((el) => {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'position:absolute;width:62ch;font:inherit';
+        el.append(probe);
+        const w = probe.getBoundingClientRect().width;
+        probe.remove();
+        return Math.abs(parseFloat(getComputedStyle(el).maxWidth) - w) < 1;
+      }),
+    ).toBe(true);
+  }
+  await expect(lectern).toHaveCSS('background-color', await tokenColour('--surface'));
+  await expect(lectern).toHaveCSS('border-top-left-radius', '16px');
+  await expect(lectern).toHaveCSS('padding-top', '64px');
+  expect(await lectern.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
+  expect(await lectern.evaluate((el) => getComputedStyle(el.parentElement!).backgroundColor)).toBe(
+    await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.backgroundColor = 'var(--scrim)';
+      document.body.append(probe);
+      const c = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return c;
+    }),
+  );
+  expect((await lectern.boundingBox())!.width).toBeLessThanOrEqual(760);
+  // Nothing editable: no field, no editable text, one button.
+  await expect(
+    lectern.locator('input, textarea, select, [contenteditable="true"], .editable'),
+  ).toHaveCount(0);
+  await expect(lectern.getByRole('button')).toHaveCount(1);
+  const back = lectern.getByRole('button', { name: /^Back to the desk/ });
+  await expect(back.locator('kbd')).toHaveText('Esc');
+  // Focus stays on the page while it is open.
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(back).toBeFocused();
+  // Escape closes it and the focus is back on the button that opened it.
+  await page.keyboard.press('Escape');
+  await expect(lectern).toHaveCount(0);
+  await expect(open).toBeFocused();
+  // Back to the desk does the same.
+  await open.click();
+  await expect(lectern).toBeVisible();
+  await back.click();
+  await expect(lectern).toHaveCount(0);
+  await expect(open).toBeFocused();
+  // Cmd Shift L opens it from any screen, on the chapter being written, and Escape closes it there.
+  await rail(page, 'Characters').click();
+  await expect(relevant()).toHaveCount(0);
+  await page.keyboard.press('Meta+Shift+L');
+  await expect(lectern).toBeVisible();
+  await expect(lectern.getByTestId('lectern-title')).toHaveText('The Letter');
+  await expect(lectern.getByTestId('lectern-people').locator('li')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await expect(lectern).toHaveCount(0);
+  await expect(rail(page, 'Characters')).toHaveAttribute('aria-current', 'page');
+  // On the desk the key opens it too, and the focus comes back to where it was.
+  await page.getByTestId('top-relevant').click();
+  await open.focus();
+  await page.keyboard.press('Meta+Shift+L');
+  await expect(lectern).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+  await invoke('entry.update', {
+    collection: 'chapters',
+    id: 'CH6',
+    patch: { sceneNote: 'Iris climbs to the attic at night and finds the box.' },
+  });
+});
+
 test('MS-1 MS-2 MS-4 MS-5 SM-11 import a chapter from Word, mark it written, approve the summary, and re-import with a diff', async () => {
   // T-3: the recorded Claude drafts the summary, so the app runs with a key held in memory.
   await app.evaluate(({ app: electron }) => electron.exit(0)).catch(() => undefined);
@@ -896,26 +1151,31 @@ test('DB-4 AI-1 AI-6 MS-2 with an API key, summaries run through the Claude runt
   });
 });
 
-test('A27 TM-3 the top bar year slider and typed year move the story time, the era label, and the status bar; typing commits on Enter, one control per name', async () => {
+test('A27 TM-3 DS-6 the top bar year box moves the story time, the era label, and the status bar; typing commits on Enter or on leaving, one control per name', async () => {
   await rail(page, 'Characters').click();
   const bar = page.getByTestId('top-bar');
   await expect(bar.getByLabel('Story year', { exact: true })).toHaveCount(1);
-  await bar.getByTestId('top-year-slider').fill('2032');
-  await expect(page.getByTestId('status-time')).toContainText('Story time 2032');
-  await expect(bar.getByTestId('top-year')).toHaveValue('2032');
-  // Typing 2045 must not set 2, 20, and 204 on the way.
   const box = bar.getByTestId('top-year');
+  const status = page.getByTestId('status-time');
+  // DS-6: a click opens the year for typing; Enter commits it.
+  await box.click();
+  await box.fill('2032');
+  await box.press('Enter');
+  await expect(status).toContainText('Story time 2032');
+  await expect(box).toHaveValue('2032');
+  // Typing 2045 must not set 2, 20, and 204 on the way.
   await box.click();
   await box.press('ControlOrMeta+a');
   await box.pressSequentially('2045');
-  await expect(page.getByTestId('status-time')).toContainText('Story time 2032');
+  await expect(status).toContainText('Story time 2032');
   await box.press('Enter');
-  await expect(page.getByTestId('status-time')).toContainText('Story time 2045');
+  await expect(status).toContainText('Story time 2045');
   await expect(bar).toContainText('The forties');
   // Leaving the box commits too.
+  await box.click();
   await box.fill('2041');
   await page.getByTestId('top-writing').focus();
-  await expect(page.getByTestId('status-time')).toContainText('Story time 2041');
+  await expect(status).toContainText('Story time 2041');
 });
 
 test('SM-3 A35 Relevant to Session lists the moments of the years before the scene', async () => {
