@@ -36,8 +36,9 @@
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+/* EX-9: disabled is 45% opacity with no change of fill or colour. */
 .rich-text.is-disabled .rich-text-input {
-  background: var(--surface-2);
+  opacity: 0.45;
   cursor: default;
 }
 .has-warning .rich-text-input {

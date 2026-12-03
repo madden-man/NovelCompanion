@@ -1817,9 +1817,6 @@ fieldset.write-group {
   margin: 0;
   min-width: 0;
 }
-fieldset.write-group[disabled] {
-  opacity: 0.85;
-}
 
 /* ST-1: the appearance choices sit in a panel, not a bordered fieldset. */
 [data-testid='appearance-settings'] > fieldset {
@@ -1934,4 +1931,23 @@ fieldset.write-group[disabled] {
     color-mix(in oklab, var(--ink) 6%, transparent),
     color-mix(in oklab, var(--ink) 6%, transparent)
   );
+}
+
+/* EX-9: disabled is 45% opacity, the colours unchanged, and the plain cursor. */
+:root
+  :is(
+    .btn,
+    .chip,
+    .rail button,
+    .picker button,
+    .bible-menu-row,
+    .rich-tool,
+    [role='menuitem'],
+    [role='tab'],
+    input,
+    select,
+    textarea
+  ):is(:disabled, [aria-disabled='true']) {
+  opacity: 0.45;
+  cursor: default;
 }

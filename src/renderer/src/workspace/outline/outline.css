@@ -934,10 +934,9 @@
   outline-offset: -2px;
 }
 .cbar-menu-list [role='menuitem'][disabled] {
-  color: var(--ink-2);
   cursor: default;
 }
-.cbar-menu-list [role='menuitem'].danger:not([disabled]) {
+.cbar-menu-list [role='menuitem'].danger {
   color: var(--critical-ink);
 }
 .cbar .editable-text:hover,
