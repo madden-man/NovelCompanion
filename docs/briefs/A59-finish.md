@@ -32,3 +32,17 @@ With a throwaway hidden spec (delete it after), screenshot every desk screen (De
 ## Report
 
 As `A59-common.md` rule 11, plus the per-file e2e and web last lines (section C), the review list (section D) and the questions-order decision.
+
+## E. The full suite on the merged branch (one run, 2026-12-03, 356 passed, 8 failed, 87 did not run after a failure stopped a file)
+
+Fix these first, before section A, so the suite stops early nowhere:
+
+1. `keyboard.spec.ts` `NF-2 TM-3 the top bar ... and the Desk button`: strict mode, `getByTestId('top-bar').getByLabel('Writing')` resolves to two elements since the ribbon's `aria-label` is "Writing chapter N". Make the test exact (`{ exact: true }`); keep the ribbon's label.
+2. `session.spec.ts` `SM-6 SM-11 OQ-1 DS... Questions lists the open questions` (line about 145): Show questions is no longer a select; use the filter group: `view.getByRole('group', { name: 'Show questions' }).getByRole('button', { name: /^Open \d+$/ })` and `toHaveText('Open 3')`.
+3. `search-perf.spec.ts` `NF-1 SM-11 OQ-1 ... within 500 ms`: count `[data-testid="question-card"]` instead of `.entry-row` under `questions-list`, and read the filter chips instead of the select's options.
+4. `editing.spec.ts` `IP-9 A51 the Moment kinds list ... note for a colour under 3:1`: the expected text follows the new dark `kind-move` value ("Dark 5.4:1"); update the row (section B names it too).
+5. `settings.spec.ts` `DS-3 New bible takes an imprint and opens wearing it`: in the serial run it fails with "A bible with the ID "settings" already exists" (an earlier row in the file already made that bible); use a unique name. `DS-2 the display face is the bundled one` fails in the same run (passed alone): find why (order, a leftover bible, the font check racing the load) and make it stable.
+6. `offline.spec.ts` `A57 ARCH-8 with MongoDB ... the bible used last once it answers`: a 30 s click timeout; likely the Desk now being the first screen or the rail names. Read the row, fix the cause, not the test, unless the test asserts the old first screen.
+7. `capture.spec.ts` `CR-9 plain Enter sends a full-route fact to Claude with hints...` (line 800): `toBeFocused` on an element not found. Builders report it fails on the base commit e7bdd1e too; confirm on `git stash`-free means (check out e7bdd1e in a throwaway worktree of your own, never the shared stash), and if it is pre-existing, fix it anyway if the cause is in the capture box, else report it as pre-existing with the cause.
+
+Then run every e2e file once more (section C) so the architect gets a green run.
