@@ -36,6 +36,7 @@ import { SaveState, useAutosave } from '../editor';
 import { useStoryTime } from '../storyTime';
 import { useUndo } from '../undo';
 import { useCountingNumber } from '../useCountingNumber';
+import { PersonChip } from '../personChip';
 import { Zh } from '../Zh';
 import { threadProps } from '../views';
 import { RichText } from '../richText/RichText';
@@ -415,6 +416,8 @@ function Characters(props: {
   const { group, strand, chapter } = props;
   const characters = useEntries('characters');
   const options = useMemo(() => entryOptions(characters), [characters]);
+  // EX-1: the chips carry the age at the story year, so they follow the dial.
+  const { year } = useStoryTime();
   const write = useStrandWriter(strand.chapterId);
   const newCharacter = useCallback(
     (label: string) => ({ title: label, names: { full: label } }),
@@ -446,6 +449,16 @@ function Characters(props: {
             onAddNew={addNew}
             addLabel="Add a character to this scene"
             pickerLabel="Character to add to this scene"
+            renderChip={(id, remove) => {
+              const c = characters.find((x) => x._id === id);
+              return c ? (
+                <PersonChip key={id} character={c} year={year} remove={remove} />
+              ) : (
+                <span key={id} className="chip">
+                  {nameOf(id)}
+                </span>
+              );
+            }}
             onSave={async (next, info) => {
               await write(
                 (ss) => setStrandCharacters(ss, strandId, next),
