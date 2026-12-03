@@ -42,43 +42,10 @@
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow-1);
-  padding: 4px;
+  padding: var(--space-1);
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-.bible-menu-row {
-  font: inherit;
-  text-align: left;
-  padding: 6px 8px 6px 26px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--ink);
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-.bible-menu-row:hover {
-  background: var(--surface-2);
-}
-.bible-menu-row[aria-current='true'] {
-  font-weight: 600;
-  background: var(--accent-soft);
-  position: relative;
-}
-.bible-menu-row[aria-current='true']::before {
-  content: '\2713';
-  position: absolute;
-  left: 8px;
-  color: var(--accent);
-}
-.bible-menu-row:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-.bible-menu-row[disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
+  gap: var(--space-1);
 }
 .bible-menu-new {
   display: flex;
@@ -97,4 +64,8 @@
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
+}
+/* A60 (EX-10): the switcher's cards keep their focus ring inside the scrolling list. */
+.bible-menu-list .shelf-card-open:focus-visible {
+  outline-offset: -2px;
 }

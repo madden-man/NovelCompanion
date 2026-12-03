@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react';
 import { useWriteGuard } from '../connection';
 import {
   ageGroupOptions,
@@ -41,6 +41,7 @@ import './culture.css';
 import { ListSelect } from './listSelect';
 import { AddLanguage, RomanizationSystems } from './romanizationSystems';
 import { useBibleSettings } from './bibleSettings';
+import { EmptyState } from './emptyState';
 import {
   Editable,
   EntryEditable,
@@ -87,21 +88,20 @@ function YearField(props: {
   );
 }
 
-export type CultureTab = 'communities' | 'eras' | 'places' | 'glossary';
+export type CultureTab = 'communities' | 'eras' | 'places';
 
 const TABS: { tab: CultureTab; label: string }[] = [
   { tab: 'communities', label: 'Communities' },
   { tab: 'eras', label: 'Eras' },
   { tab: 'places', label: 'Places' },
-  { tab: 'glossary', label: 'Glossary' },
 ];
 
 /**
  * SM-11: Cultural data. Tab Communities: one community at a time, its
  * description, and its cultural lines for a unit of years by age group,
  * edited in place (A41, A42, IP-10). Tab Eras: the era states, edited in
- * place. Tabs Places and Glossary (IP-13): the place tree and the glossary
- * table, the same components the App menu opens.
+ * place. Tab Places (IP-13): the place tree, the component the App menu
+ * opens. EX-4: the Glossary tab moved to the words screen's Your words.
  */
 export function CulturalDataView(props: {
   tab: CultureTab;
@@ -158,7 +158,6 @@ export function CulturalDataView(props: {
           {props.tab === 'communities' && <CommunityView />}
           {props.tab === 'eras' && <ErasView />}
           {props.tab === 'places' && <PlacesView embedded />}
-          {props.tab === 'glossary' && <GlossaryTable embedded />}
         </div>
       </div>
     </div>
@@ -212,6 +211,8 @@ export function CommunityView() {
   const [error, setError] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const ids = { community: useId() };
+  /** EX-8: Add a community asks the select for its name box. */
+  const [nameRequest, setNameRequest] = useState(0);
   const keepButton = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -340,8 +341,9 @@ export function CommunityView() {
             listId="communities"
             id={ids.community}
             value={chosen?.id ?? ''}
-            emptyLabel={items.length === 0 ? 'No communities yet' : undefined}
+            emptyLabel={items.length === 0 ? 'No communities yet.' : undefined}
             joinAdd
+            nameRequest={nameRequest}
             testId="community-select"
             onChange={(next, added) => {
               // IP-8: Add new made the community; recording it here keeps the add one step.
@@ -467,9 +469,16 @@ export function CommunityView() {
         </p>
       )}
       {!chosen ? (
-        <p className="example-note" data-testid="culture-no-community">
-          No communities yet.
-        </p>
+        <EmptyState
+          sentence="No communities yet."
+          testId="culture-no-community"
+          action={{
+            label: 'Add a community',
+            onClick: () => setNameRequest((n) => n + 1),
+            disabled: ro.off,
+            title: ro.tip.title,
+          }}
+        />
       ) : (
         <>
           <CommunityNote
@@ -561,7 +570,7 @@ function CommunityNote(props: {
         labelledBy={id}
         value={draft}
         disabled={props.disabled}
-        placeholder="What this community is like overall: who belongs, what they value, how it changes."
+        placeholder="What this community is like."
         testId="community-note"
         onChange={(md) => {
           setDirty(true);
@@ -1135,7 +1144,10 @@ function NewByName(props: {
   button: string;
   testId: string;
   onCreate: (name: string) => Promise<void>;
+  /** EX-8: the name box, which an empty screen's own button opens. */
+  boxRef?: RefObject<HTMLInputElement | null>;
 }) {
+  const { boxRef } = props;
   const ro = useWriteGuard();
   const id = useId();
   const [text, setText] = useState('');
@@ -1163,6 +1175,7 @@ function NewByName(props: {
           {props.label}
         </label>
         <input
+          ref={boxRef}
           id={id}
           placeholder={props.label}
           value={text}
@@ -1275,6 +1288,7 @@ export function PlacesView(props: { embedded?: boolean } = {}) {
   const nodes = useMemo(() => placeOutline(places), [places]);
   const byId = new Map(places.map((p) => [p._id, p]));
   const Heading = props.embedded ? 'h3' : 'h2';
+  const nameBox = useRef<HTMLInputElement | null>(null);
 
   const create = async (name: string) => {
     const { entry } = await call('entry.create', {
@@ -1297,9 +1311,19 @@ export function PlacesView(props: { embedded?: boolean } = {}) {
         button="New place"
         testId="new-place"
         onCreate={create}
+        boxRef={nameBox}
       />
       {nodes.length === 0 ? (
-        <p className="example-note">No places yet.</p>
+        <EmptyState
+          sentence="No places yet."
+          testId="places-empty"
+          action={{
+            label: 'Add a place',
+            onClick: () => nameBox.current?.focus(),
+            disabled: ro.off,
+            title: ro.tip.title,
+          }}
+        />
       ) : (
         <ul className="place-tree cu-place-tree">
           {nodes.map((n) => {
@@ -1425,22 +1449,31 @@ export function RomanizationView() {
  * characters shows the meaning. IP-13: the term, its romanization, its
  * language and its meaning edit in place (one undo step each), and New term
  * adds one. A43: Edit opens the term's editor in a row under its own, for
- * every other field. The App menu's Glossary table and the Glossary tab of
- * Cultural data (`embedded`) are this one view.
+ * every other field. The App menu's Glossary table and the words screen's
+ * Your words (`embedded`, EX-4) are this one view; there `language` narrows
+ * the rows to one language and `openTerm` opens a term's editor at once.
  */
-export function GlossaryTable(props: { embedded?: boolean } = {}) {
+export function GlossaryTable(
+  props: { embedded?: boolean; language?: string | null; openTerm?: string } = {},
+) {
   const terms = useEntries('glossaryTerms');
   const undo = useUndo();
   const ro = useWriteGuard();
-  const [open, setOpen] = useState<Picked | null>(null);
+  const [open, setOpen] = useState<Picked | null>(
+    props.openTerm ? { collection: 'glossaryTerms', id: props.openTerm } : null,
+  );
   const asPage = useOpenAsPage();
   const languages = useList('languages');
   const addLanguage = useListAddNew('languages');
   const titleId = useId();
   const Heading = props.embedded ? 'h3' : 'h2';
+  const nameBox = useRef<HTMLInputElement | null>(null);
   const rows = useMemo(
-    () => [...terms].sort((a, b) => String(a.characters).localeCompare(String(b.characters))),
-    [terms],
+    () =>
+      terms
+        .filter((t) => !props.language || t.language === props.language)
+        .sort((a, b) => String(a.characters).localeCompare(String(b.characters))),
+    [terms, props.language],
   );
   /** The title follows the characters while it still matches them (the title is what lists show). */
   const titleFollows = (next: unknown, entry: Record<string, unknown>) =>
@@ -1476,10 +1509,24 @@ export function GlossaryTable(props: { embedded?: boolean } = {}) {
           button="New term"
           testId="new-term"
           onCreate={create}
+          boxRef={nameBox}
         />
       )}
       {rows.length === 0 ? (
-        <p className="example-note">No glossary terms yet.</p>
+        <EmptyState
+          sentence="No glossary terms yet."
+          testId="glossary-empty"
+          action={
+            languages && languages.items.length > 0
+              ? {
+                  label: 'New term',
+                  onClick: () => nameBox.current?.focus(),
+                  disabled: ro.off,
+                  title: ro.tip.title,
+                }
+              : undefined
+          }
+        />
       ) : (
         <div className="table-wrap glossary-wrap">
           <table className="compact">

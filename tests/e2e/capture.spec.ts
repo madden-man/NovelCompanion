@@ -417,7 +417,7 @@ test('A57 CR-6 a clear cultural line shows its chips and diff while typing, befo
   await expect(chip(card, 'end')).toContainText('Open (2100)');
   // The cue labels that placed it, in small text.
   await expect(card.getByTestId('capture-route')).toContainText(
-    'Files here, without Claude. Placed by: a group starts to say or do something',
+    'Files here, without Claude. Placed by its cues (a group starts to say or do something',
   );
   // The drafts as the ED-7 table: only the fields the line holds, no status or source note.
   const diff = card.getByTestId('draft-diff');
@@ -669,6 +669,25 @@ test('A57 CR-6 a missing community is a highlighted chip and the File button wai
     startYear: 2060,
   });
   await page.keyboard.press('Escape');
+});
+
+test("EX-1 the Character chip of a moment fact shows the age at the fact's year", async () => {
+  await type('Zhou Lan gets a bike in 2040.', 1);
+  const card = facts().first();
+  await expect(card).toHaveAttribute('data-stand', 'local');
+  const who = chip(card, 'character');
+  await expect(chip(card, 'year')).toContainText('2040');
+  // Zhou Lan (Z3) is born in 1988: 52 at the fact's year, not the story year 2034.
+  await expect(who.getByTestId('chip-character-field')).toContainText('Zhou Lan');
+  await expect(who.getByTestId('person-chip-age')).toHaveText('52');
+  // The Year chip moves the age; the Character chip stays the live select.
+  await fillEditable(card.getByTestId('chip-year-field'), '2050');
+  await expect(who.getByTestId('person-chip-age')).toHaveText('62');
+  await pick(card, 'character', 'H3');
+  await expect(who.getByTestId('chip-character-field')).toContainText('Daniel Hale');
+  await expect(who.getByTestId('person-chip-age')).toHaveText('65');
+  await page.keyboard.press('Escape');
+  await expect(box()).toBeHidden();
 });
 
 test('CR-6 KB-7 Review later keeps a fact the box would file as an open question; nothing else is written', async () => {

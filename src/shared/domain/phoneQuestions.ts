@@ -162,9 +162,10 @@ export interface QuestionStep {
  * skipped by the runner, as every step is.
  */
 export function questionCommand(step: QuestionStep): UndoCommand {
+  // EX-2: the desk only claims these steps, so they never count in the desk's sitting.
   if (!step.before) {
     const c = createCommand('openQuestions', step.id, step.title);
-    return { ...c, label: `Asked on the phone: ${step.title}` };
+    return { ...c, label: `Asked on the phone: ${step.title}`, fromPhone: true };
   }
   const c = editCommand(
     `From the phone: ${step.title}`,
@@ -173,5 +174,5 @@ export function questionCommand(step: QuestionStep): UndoCommand {
     step.before,
     step.after,
   );
-  return c;
+  return { ...c, fromPhone: true };
 }

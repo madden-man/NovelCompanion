@@ -56,6 +56,12 @@ export interface EditableCommonProps {
   /** Read-only: the text shows, the field never opens, and `reason` is its title. */
   disabled?: boolean;
   reason?: string;
+  /**
+   * EX-9: a value that is never edited here (derived, or kept elsewhere). It is plain text,
+   * not a control, and where a hover would show the underline it shows this reason in
+   * `caption` `ink-3` instead (DESIGN States).
+   */
+  readOnlyReason?: string;
   /** `inline` sits in a line of text; `block` takes its own box. Rich text and chips default to block. */
   layout?: 'inline' | 'block';
   /** Draw `label` before the value, for a line of labelled values such as Birth and Death. */
@@ -119,6 +125,8 @@ export type EditableKindProps =
       addLabel?: string;
       /** The picker box's accessible name, "<addLabel>" when not given. */
       pickerLabel?: string;
+      /** EX-1: draws a chip (with its key) in place of the plain one; `remove` is undefined when off. */
+      renderChip?: ChipRenderer;
     }
   | {
       kind: 'date';
@@ -129,6 +137,10 @@ export type EditableKindProps =
     };
 
 export type EditableProps = EditableCommonProps & EditableKindProps;
+export type ChipRenderer = (
+  id: string,
+  remove?: { label: string; disabled: boolean; onClick: () => void },
+) => ReactNode;
 
 /**
  * Where every scrolled box above an element sits, and a function that holds
@@ -533,6 +545,7 @@ export function Editable(props: EditableProps) {
         placeholder={props.placeholder}
         addLabel={props.addLabel}
         pickerLabel={props.pickerLabel}
+        renderChip={props.renderChip}
         canAddNew={Boolean(props.onAddNew)}
         value={chipIds}
         off={off}
@@ -700,6 +713,29 @@ export function Editable(props: EditableProps) {
     body = closedText(layout === 'block');
   }
 
+  if (props.readOnlyReason !== undefined) {
+    const Plain = layout === 'block' ? 'div' : 'span';
+    return (
+      <Plain
+        className={['editable', 'editable-readonly', `editable-${layout}`, props.className ?? '']
+          .filter(Boolean)
+          .join(' ')}
+        data-field={props['data-field']}
+        data-testid={props.testId}
+      >
+        {/* The reason is drawn from the attribute, so the value's text stays its own. */}
+        <span
+          className="editable-text is-readonly"
+          data-reason={props.readOnlyReason}
+          aria-description={props.readOnlyReason}
+          data-testid={props.testId ? `${props.testId}-text` : undefined}
+        >
+          {props.display ? props.display(shown) : shown}
+        </span>
+      </Plain>
+    );
+  }
+
   const addError = addNew.step === 'naming' ? addNew.error : null;
   const message = error ?? addError;
   const Root = layout === 'block' ? 'div' : 'span';
@@ -759,6 +795,7 @@ function ChipRow(props: {
   placeholder?: string;
   addLabel?: string;
   pickerLabel?: string;
+  renderChip?: ChipRenderer;
   canAddNew: boolean;
   off: boolean;
   busy: boolean;
@@ -773,7 +810,7 @@ function ChipRow(props: {
   onCancel: () => void;
   onBlurOut: () => void;
 }) {
-  const { label, value, options, addNew, dispatch, addButton } = props;
+  const { label, value, options, addNew, dispatch, addButton, renderChip } = props;
   const { canAddNew } = props;
   const listId = useId();
   const optionId = useId();
@@ -811,7 +848,20 @@ function ChipRow(props: {
           {props.placeholder ?? 'None yet'}
         </span>
       )}
-      {value.map((id) => (
+      {renderChip &&
+        value.map((id) =>
+          renderChip(
+            id,
+            props.off
+              ? undefined
+              : {
+                  label: `Remove ${nameOf(id)} from ${label}`,
+                  disabled: props.busy,
+                  onClick: () => props.onRemove(id),
+                },
+          ),
+        )}
+      {(renderChip ? [] : value).map((id) => (
         <span key={id} className="chip">
           {nameOf(id)}
           {!props.off && (

@@ -8,6 +8,7 @@ import {
   nextWaits,
   readWaits,
 } from '../../shared/phoneWaits';
+import { SITTINGS_META_ID, Sitting, SittingsDoc, readLastSitting } from '../../shared/sittings';
 import type { WaitingInput } from '../../shared/phoneWaits';
 import { EventEmitter } from 'node:events';
 import { monotonicFactory } from 'ulid';
@@ -1856,6 +1857,18 @@ export class Repository {
   }
 
   private trayWrites: Promise<void> = Promise.resolve();
+
+  /** A60 (EX-2): the bible's last sitting, kept in the `meta` document `sittings`; null when none. */
+  lastSitting(): Sitting | null {
+    return readLastSitting(this.model.get('meta', SITTINGS_META_ID));
+  }
+
+  /** A60 (EX-2): keep a sitting's counts as the last sitting, replacing the one before. */
+  async noteSitting(sitting: Sitting): Promise<void> {
+    await this.writeMeta(
+      SittingsDoc.parse({ _id: SITTINGS_META_ID, last: Sitting.parse(sitting) }),
+    );
+  }
 
   /** A58 U5 (PH-28): the sentences waiting for the desk, kept in the `meta` document `phoneWaits`. */
   phoneWaits(): WaitingLine[] {

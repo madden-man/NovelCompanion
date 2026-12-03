@@ -174,6 +174,17 @@ body:has(.ws-frame) {
 }
 .rail-main button {
   font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* A60 (EX-6): the rail icon beside every label, ink-2 at rest and accent when active. */
+.rail-main .rail-icon {
+  flex: none;
+  color: var(--ink-2);
+}
+.rail-main button[aria-current='page'] .rail-icon {
+  color: var(--accent);
 }
 .app-menu {
   margin-top: auto;

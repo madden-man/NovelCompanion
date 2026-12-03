@@ -29,6 +29,9 @@ import type { EditableOption } from './editable';
 import { showValue } from './showValue';
 import { TYPED_ASKS, draftsWith, openAsks } from './captureLocal';
 import type { FactChoice } from './captureLocal';
+import { useEntries } from './data';
+import { PersonAge } from './personChip';
+import { useStoryTime } from './storyTime';
 
 /** Where a fact stands in the box. */
 export type FactStand =
@@ -200,6 +203,11 @@ function Chips(props: {
   const { fact, choice, drafts, lists, index } = props;
   const open = openAsks(fact, choice);
   const off = props.locked;
+  // EX-1: the Character chip's age at the fact's year (the Year chip's), else the story year.
+  const characters = useEntries('characters');
+  const story = useStoryTime();
+  const who = characters.find((c) => c._id === draftValue(drafts, 'characterId'));
+  const whoYear = open.includes('Year') ? story.year : fact.years.start;
   // A chip changes no stored value, so it shows no saved tick (quiet).
   const common = {
     disabled: off,
@@ -322,6 +330,7 @@ function Chips(props: {
             if (v) props.onChoose({ hint: { characterId: v } });
           }}
         />
+        {who && <PersonAge character={who} year={whoYear} />}
       </Chip>,
       year('Year'),
     );
@@ -451,7 +460,7 @@ export function FactCard(props: {
       />
       <p className="capture-cues" data-testid="capture-route">
         {where}
-        {cues.length ? ` Placed by: ${cues.join(', ')}.` : ''}
+        {cues.length ? ` Placed by its cues (${cues.join(', ')}).` : ''}
       </p>
       {stand === 'local' && <DraftDiff drafts={drafts} lists={props.lists} index={props.index} />}
       {(stand === 'local' || stand === 'unsent') && (

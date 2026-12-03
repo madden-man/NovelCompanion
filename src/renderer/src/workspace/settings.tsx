@@ -21,7 +21,11 @@ import { imprintCommand, plainNamesCommand } from '../../../shared/undoCommands'
 import { useCapabilities } from '../capabilities';
 import { PhoneKeySettings } from './phoneKey';
 import { RomanizationSystems } from './romanizationSystems';
-import { BibleVocabularySettings, ClaudeInstructionsSettings } from './settingsGroups';
+import {
+  BibleVocabularySettings,
+  ClaudeInstructionsSettings,
+  ShortcutSettings,
+} from './settingsGroups';
 import { usePhone } from '../phone';
 import { useUndo } from './undo';
 import './settings.css';
@@ -54,6 +58,7 @@ function LoadFailed(props: { what: string; error: string; testId: string }) {
  */
 export function SettingsView() {
   const can = useCapabilities();
+  const phone = usePhone();
   return (
     <section className="ws-wide stack" aria-labelledby="settings-title" data-testid="settings-view">
       <h2 id="settings-title">Settings</h2>
@@ -69,6 +74,8 @@ export function SettingsView() {
       )}
       {can('phoneKey.status') && <PhoneKeySettings />}
       <AppearanceSettings />
+      {/* EX-7: the phone shows no key caps. */}
+      {!phone && <ShortcutSettings />}
       <PhoneSignOut />
     </section>
   );

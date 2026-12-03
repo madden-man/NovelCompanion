@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!--
+    A60 (EX-6, DS-8): the ribbon mark. A surface page with a line edge, and a
+    time ribbon hanging from its top edge with a notched foot (two 45 degree
+    cuts). The colours are the Family saga light values of surface, line and
+    time as literal hex: an SVG file is not a stylesheet, and the mark reads
+    the same in every theme. scripts/app-icon.ts draws the app icons from the
+    shapes in this file.
+  -->
+  <rect x="4.5" y="2.5" width="15" height="19" rx="1.5" fill="#fcf9f3" stroke="#d3cab9" stroke-width="1" />
+  <polygon points="12.5,2 16.5,2 16.5,15 14.5,13 12.5,15" fill="#c0571a" />
+</svg>

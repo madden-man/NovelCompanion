@@ -6,21 +6,17 @@
   gap: 20px;
   padding-block: 24px;
 }
-.bible-list {
-  margin: 0;
-  padding-left: 20px;
-  color: var(--ink);
-}
-.bible-list li {
-  padding-block: 6px;
-  border-bottom: 1px solid var(--line);
-}
-.bible-name {
-  font-weight: 600;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.bible-list .id {
+
+/* A60 (EX-7): the key cap, the one rule for every <kbd>: mono on surface-2, a line edge, radius-xs. */
+kbd {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  padding: 0 var(--space-1);
+  background: var(--surface-2);
   color: var(--ink-2);
 }
 
@@ -548,12 +544,13 @@ legend.ed-label {
 }
 .diff-table del {
   text-decoration: line-through;
-  color: var(--ink);
-  text-decoration-color: var(--critical);
+  color: var(--ink-2);
+  text-decoration-color: var(--ink-2);
 }
+/* EX-11: a status colour is never set on a value; the new value is ink, the old one struck in ink-2. */
 .diff-table ins {
   text-decoration: none;
-  color: var(--good-ink);
+  color: var(--ink);
   font-weight: 600;
 }
 .diff-table td {
@@ -1817,9 +1814,6 @@ fieldset.write-group {
   margin: 0;
   min-width: 0;
 }
-fieldset.write-group[disabled] {
-  opacity: 0.85;
-}
 
 /* ST-1: the appearance choices sit in a panel, not a bordered fieldset. */
 [data-testid='appearance-settings'] > fieldset {
@@ -1913,4 +1907,46 @@ fieldset.write-group[disabled] {
 }
 .sessions-list:has(.row-editor) {
   max-height: none;
+}
+
+/*
+ * EX-9: press. A control's fill darkens 6% in light and lightens 6% in dark: ink at 6% over
+ * whatever fill it rests on (ink is the dark one in light and the light one in dark), one rule
+ * for every button, control chip, menu row and rail item, whatever its resting fill. Under
+ * :root, so it outweighs a hover that sets the background shorthand. The phone keeps its own
+ * press and disabled states (DS-17).
+ */
+:root:not([data-phone])
+  :is(
+    .btn,
+    button.chip,
+    .rail button,
+    .picker button,
+    .bible-menu-row,
+    [role='menuitem']
+  ):active:not(:disabled, [aria-disabled='true']) {
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--ink) 6%, transparent),
+    color-mix(in oklab, var(--ink) 6%, transparent)
+  );
+}
+
+/* EX-9: disabled is 45% opacity, the colours unchanged, and the plain cursor. */
+:root:not([data-phone])
+  :is(
+    button,
+    .btn,
+    .chip,
+    .rail button,
+    .picker button,
+    .bible-menu-row,
+    .rich-tool,
+    [role='menuitem'],
+    [role='tab'],
+    input,
+    select,
+    textarea
+  ):is(:disabled, [aria-disabled='true']) {
+  opacity: 0.45;
+  cursor: default;
 }

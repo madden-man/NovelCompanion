@@ -17,7 +17,9 @@ import {
   testSeamsHonoured,
 } from '../host/uri';
 import type { Host } from '../host/types';
+import { DEFAULT_IMPRINT } from '../../shared/imprints';
 import type { Imprint } from '../../shared/imprints';
+import { bibleSettings } from '../../shared/schema/settings';
 import { ConnectionManager } from '../connection';
 import { openSnapshotReadOnly } from '../db/readOnly';
 import { FileAppSettingsStore, MemoryAppSettingsStore } from '../appSettings';
@@ -27,7 +29,7 @@ import type { Channel } from '../../shared/ipc';
 import type { EventName, EventPayload, Response } from '../../shared/ipc';
 import { claudeContract } from '../../shared/claude';
 import { exportTree } from './exportTree';
-import { lookupWords } from '../words/datamuse';
+import { lookupWords, setTestWords } from '../words/datamuse';
 import { BIBLE_CHANNELS, bibleHandlers, testHandlers } from './bibleHandlers';
 import type { BibleChannel } from './bibleHandlers';
 import { setHandler } from './validate';
@@ -36,7 +38,7 @@ import type { ClaudeChannel } from '../claude/handlers';
 import { BridgeService } from '../bridge/service';
 import { BridgeStore } from '../db/bridge';
 import { worldForBible } from '../../shared/bridge';
-import { EntryMoved } from '../db/repository';
+import { BIBLE_SETTINGS_ID, EntryMoved } from '../db/repository';
 import { pwaHandlers } from './pwaHandlers';
 
 /**
@@ -133,6 +135,22 @@ export async function closeStore(): Promise<void> {
   await connection?.close();
 }
 
+/**
+ * A60 (EX-10): the imprint a bible wears, from its `meta` settings document
+ * (one read); `bibleSettings` gives Family saga when it is absent, and so
+ * does a bible whose settings cannot be read.
+ */
+async function imprintOf(store: Store, id: string): Promise<Imprint> {
+  try {
+    const doc = await store.db
+      .collection(`${id}.meta`)
+      .findOne({ _id: BIBLE_SETTINGS_ID as never });
+    return bibleSettings(doc).imprint;
+  } catch {
+    return DEFAULT_IMPRINT;
+  }
+}
+
 async function bibleList(): Promise<Response<'bible.list'>> {
   // ARCH-6: a snapshot open read-only lists only itself, without waiting on MongoDB.
   if (current?.readOnly) {
@@ -140,14 +158,28 @@ async function bibleList(): Promise<Response<'bible.list'>> {
     return {
       connection: 'unavailable',
       message: st.message ?? undefined,
-      bibles: [{ id: current.session.handle.id, name: current.name }],
+      bibles: [
+        {
+          id: current.session.handle.id,
+          name: current.name,
+          imprint: current.session.repo.bibleSettings().imprint,
+        },
+      ],
     };
   }
   const s = await getStore();
   if (!s.ok) return { connection: 'unavailable', message: s.message, bibles: [] };
   try {
     const bibles = await listBibles(s.store);
-    return { connection: 'connected', bibles: bibles.map((b) => ({ id: b._id, name: b.name })) };
+    const imprints = await Promise.all(bibles.map((b) => imprintOf(s.store, b._id)));
+    return {
+      connection: 'connected',
+      bibles: bibles.map((b, i) => ({
+        id: b._id,
+        name: b.name,
+        imprint: imprints[i] ?? DEFAULT_IMPRINT,
+      })),
+    };
   } catch {
     return {
       connection: 'unavailable',
@@ -512,6 +544,8 @@ export function registerHandlers(host: Host): HandlerTable {
     const tests = testHandlers(() => current?.session ?? null);
     handle('test.propose', guard('test.propose', tests['test.propose']));
     handle('test.seed', guard('test.seed', tests['test.seed']));
+    // EX-3: the Datamuse answers for tests, so no test reaches the network.
+    handle('test.words', (req) => (setTestWords(req), {}));
   }
   return table;
 }

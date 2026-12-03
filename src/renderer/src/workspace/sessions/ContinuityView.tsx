@@ -25,6 +25,7 @@ export function ContinuityView(props: {
   /** MS-2: the chapter just ticked Written, opened on the Manuscript tab with its flow. */
   chapterId?: string;
   openFlow?: boolean;
+  onOpenOutline?: () => void;
 }) {
   const baseId = useId();
   const refs = useRef<Partial<Record<ContinuityTab, HTMLButtonElement | null>>>({});
@@ -76,6 +77,7 @@ export function ContinuityView(props: {
             onOpen={props.onOpen}
             chapterId={props.chapterId}
             openFlow={props.openFlow}
+            onOpenOutline={props.onOpenOutline}
           />
         )}
       </div>

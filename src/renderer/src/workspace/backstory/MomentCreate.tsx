@@ -3,22 +3,30 @@ import type { BackstoryPerson } from '../../../../shared/domain/backstoryGrid';
 import { lifeYears } from '../../../../shared/domain/ages';
 import { useWriteGuard } from '../../connection';
 import { personLabel } from './MomentDialog';
+import type { Entry } from '../data';
+import { PersonChip } from '../personChip';
 
 /**
  * SM-9, IP-13, A49: the head bar's creation controls, where the moments table
- * had them. With a person picked: their name and life, and Add a moment, at
- * the story year, and Clear pick; while their timeline is open (A50), Show
- * everyone in place of Clear pick. With nobody picked: New moment, which asks
+ * had them. With a person picked: their chip with the age (EX-1) and their
+ * life, and Add a moment, at the story year, and Clear pick; while their
+ * timeline is open (A50), Show everyone in place of Clear pick. With nobody picked: New moment, which asks
  * whose it is first. Either opens the new moment in the dialog. Off with the reason while
  * a snapshot is open read-only (ARCH-6).
  */
 export function MomentCreate(props: {
   /** The picked person, or null. */
   person: BackstoryPerson | null;
+  /** EX-1: the picked person's entry, drawn as a PersonChip with the age at `year`. */
+  character?: Entry;
+  /** The story year. */
+  year: number;
   /** Everyone, in the grid's order: the "Whose moment" choices. */
   people: readonly BackstoryPerson[];
   /** A50: true while the picked person's timeline fills the section. */
   viewing?: boolean;
+  /** EX-8: the empty timeline's own Add a moment stands in for this one. */
+  noAdd?: boolean;
   /** A new moment for the person at the story year. */
   onAdd: (characterId: string) => Promise<void>;
   /** A50: back to everyone from the person's timeline, the pick kept. */
@@ -39,24 +47,24 @@ export function MomentCreate(props: {
     return (
       <span className="row tight bs-create">
         <span className="bs-picked" data-testid="picked-person">
-          {person.name}
-          {person.chinese && (
-            <span className="bs-zh" lang="zh">
-              {' '}
-              {person.chinese}
-            </span>
+          {props.character ? (
+            <PersonChip character={props.character} year={props.year} />
+          ) : (
+            person.name
           )}
           <span className="bs-years">, {lifeYears(person)}</span>
         </span>
-        <button
-          type="button"
-          className="btn small primary"
-          disabled={ro.off}
-          {...ro.tip}
-          onClick={() => void props.onAdd(person.id)}
-        >
-          Add a moment
-        </button>
+        {!props.noAdd && (
+          <button
+            type="button"
+            className="btn small primary"
+            disabled={ro.off}
+            {...ro.tip}
+            onClick={() => void props.onAdd(person.id)}
+          >
+            Add a moment
+          </button>
+        )}
         {props.viewing && props.onShowEveryone ? (
           <button type="button" className="btn small" onClick={props.onShowEveryone}>
             Show everyone

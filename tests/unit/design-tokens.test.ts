@@ -215,6 +215,78 @@ function stylesheets(dir: string): string[] {
 
 const LITERAL = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i;
 
+describe('A60 EX-10 the imprint tokens on any element', () => {
+  /** The colour and shadow declarations of a block, which the root and the element forms share. */
+  const themed = (decls: Map<string, string>) =>
+    new Map(
+      [...COLOURS.map((t) => t.name), ...TOKENS.shadow.tokens.map((t) => t.name)].map((n) => [
+        `--${n}`,
+        decls.get(`--${n}`)?.toLowerCase(),
+      ]),
+    );
+  const forms = (i: string) => [
+    {
+      theme: `${i}-light`,
+      root: block(`:root${imp(i)}`, false),
+      element: block(`[data-imprint='${i}']`, false),
+    },
+    {
+      theme: `${i}-dark`,
+      root: block(`:root:not([data-theme='light'])${imp(i)}`, true),
+      element: block(`:root:not([data-theme='light']) [data-imprint='${i}']`, true),
+    },
+    {
+      theme: `${i}-dark`,
+      root: block(`:root[data-theme='dark']${imp(i)}`, false),
+      element: block(`:root[data-theme='dark'] [data-imprint='${i}']`, false),
+    },
+  ];
+
+  test("EX-10 every imprint's tokens are also declared for an element carrying data-imprint, in both themes, with the root's values", () => {
+    for (const i of IMPRINTS) {
+      for (const { theme, root, element } of forms(i)) {
+        const want = palette(theme);
+        for (const [name, value] of themed(element)) {
+          expect(value, `${name} on the ${theme} element form`).toBe(
+            want[name.slice(2)] ??
+              TOKENS.shadow.tokens.find((t) => `--${t.name}` === name)!.value[theme]!.toLowerCase(),
+          );
+        }
+        expect(themed(element), `${theme} element form against the root`).toEqual(themed(root));
+      }
+    }
+  });
+
+  test('EX-10 the light element form carries the display face and the aliases, so they resolve on the element', () => {
+    for (const i of IMPRINTS) {
+      const light = block(`[data-imprint='${i}']`, false);
+      expect(light.get('--font-display')).toBe(`var(--font-display-${i})`);
+      for (const a of ALIASES) {
+        expect(light.get(`--${a.name}`), a.name).toBe(`var(--${a.value.replace(/[{}]/g, '')})`);
+      }
+    }
+  });
+
+  test("EX-10 the dial's settle is declared for an element carrying data-imprint, as on the root", () => {
+    expect(block("[data-imprint='saga']", false).get('--settle')).toBe(
+      block(':root', false).get('--settle'),
+    );
+    for (const i of IMPRINTS.slice(1)) {
+      expect(block(`[data-imprint='${i}']`, false).get('--settle'), i).toBe(
+        block(`:root${imp(i)}`, false).get('--settle'),
+      );
+    }
+  });
+
+  test('EX-10 the element forms never match the root: the dark ones are descendants of it', () => {
+    const selectors = RULES.map((r: Rule) => r.selector);
+    for (const i of IMPRINTS) {
+      expect(selectors).toContain(`:root:not([data-theme='light']) [data-imprint='${i}']`);
+      expect(selectors).toContain(`:root[data-theme='dark'] [data-imprint='${i}']`);
+    }
+  });
+});
+
 describe('A59 DS-1 no literal colour', () => {
   test('DS-1 theme.css holds no colour literal outside the token declarations', () => {
     const left = withoutTokens(THEME_CSS)

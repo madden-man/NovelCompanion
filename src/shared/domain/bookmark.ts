@@ -42,6 +42,24 @@ export function bookmarkAge(s: LifeState): string {
   }
 }
 
+/**
+ * EX-1: the age a person chip shows at the story year. Alive gives the number;
+ * not yet born gives "born 2049"; dead gives "died 2061"; no birth year gives
+ * "age unknown" with `warn`, which draws a warning dot before the words (D5).
+ */
+export function chipAge(s: LifeState): { text: string; warn: boolean } {
+  switch (s.state) {
+    case 'alive':
+      return { text: String(s.age), warn: false };
+    case 'unborn':
+      return { text: `born ${s.birthYear}`, warn: false };
+    case 'dead':
+      return { text: `died ${s.deathYear}`, warn: false };
+    case 'unknown':
+      return { text: 'age unknown', warn: true };
+  }
+}
+
 const live = (d: Doc) => !d.deletedAt;
 /** Locale-independent order, so the same bible says the same sentence on every machine. */
 const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

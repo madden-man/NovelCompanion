@@ -36,7 +36,13 @@ export function useOutlineWrites() {
     (req: Request<'plot.reorder'>, label: string) =>
       guard(async () => {
         const r = await call('plot.reorder', req);
-        if (r.changes.length) undo.record(reorderCommand(label, r.collection, r.changes));
+        if (r.changes.length)
+          undo.record({
+            ...reorderCommand(label, r.collection, r.changes),
+            // EX-2: the step moved the one entry dragged.
+            touched: { collection: r.collection, id: req.movedId },
+            verb: 'moved',
+          });
         return r.changes.length > 0;
       }),
     [guard, undo],
@@ -64,7 +70,7 @@ export function useOutlineWrites() {
         const made = createCommand('chapters', r.entry._id, entryTitle(r.entry));
         const shifts = reorderCommand(made.label, 'chapters', r.changes);
         undo.record({
-          label: made.label,
+          ...made,
           undo: [...made.undo, ...shifts.undo],
           redo: [...made.redo, ...shifts.redo],
         });

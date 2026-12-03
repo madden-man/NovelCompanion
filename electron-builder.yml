@@ -16,6 +16,8 @@ mac:
     - target: dmg
       arch: [arm64]
   category: public.app-category.productivity
+  # A60 (EX-6): the ribbon mark, drawn by scripts/app-icon.ts from src/renderer/src/mark.svg.
+  icon: build/icon.icns
   # Unsigned (ad hoc) until a Developer ID is available (NF-4, A15).
   identity: null
   hardenedRuntime: false

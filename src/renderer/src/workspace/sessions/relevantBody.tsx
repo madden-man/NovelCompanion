@@ -35,6 +35,9 @@ import type { SaveInfo } from '../editable';
 import { SaveState, useAutosave } from '../editor';
 import { useStoryTime } from '../storyTime';
 import { useUndo } from '../undo';
+import { useCountingNumber } from '../useCountingNumber';
+import { PersonChip } from '../personChip';
+import { useLookup } from '../pickers';
 import { Zh } from '../Zh';
 import { threadProps } from '../views';
 import { RichText } from '../richText/RichText';
@@ -51,6 +54,7 @@ import {
 import type { OpenEntry, SelectionView } from './common';
 import { Reimport } from './Reimport';
 import { usePhone } from '../../phone';
+import { EmptyState } from '../emptyState';
 import './relevant.css';
 
 type Strand = SelectionView['strands'][number];
@@ -63,13 +67,15 @@ type Relatives = Response<'character.page'>['page']['relatives'];
 /** The groups shown open, in this order; everything else folds under "More" (A35). */
 const LEAD = new Set(['eventsWindow', 'characters', 'culture']);
 
-/** A character's age in the strand's year, and nothing else (A35). */
-function ageText(item: Item): string {
+/** A character's age in the strand's year, and nothing else (A35); a living age counts (EX-1, EX-9). */
+function ageText(item: Item, counted: number | null): string {
   const s = item.state;
   if (!s) return '';
   switch (s.state) {
-    case 'alive':
-      return s.dyingThisYear ? `${s.age}, dies this year` : String(s.age);
+    case 'alive': {
+      const n = counted ?? s.age;
+      return s.dyingThisYear ? `${n}, dies this year` : String(n);
+    }
     case 'dead':
       return `died ${s.deathYear}`;
     case 'unborn':
@@ -187,7 +193,8 @@ function Tile(props: {
     };
   }, [open, item.id, version]);
   const unionLabel = (id: string) => unions?.items.find((i) => i.id === id)?.label ?? 'a union';
-  const age = ageText(item);
+  const counted = useCountingNumber(item.state?.state === 'alive' ? item.state.age : null);
+  const age = ageText(item, counted);
   const common = {
     collection: 'characters' as const,
     id: item.id,
@@ -307,7 +314,16 @@ function Tile(props: {
               </dd>
               <dt>Family</dt>
               <dd data-testid="tile-family">
-                {props.onOpenTree ? (
+                {rel && !rel.parents.length && !rel.partners.length ? (
+                  <EmptyState
+                    sentence={familyLine(rel, unionLabel)}
+                    action={
+                      props.onOpenTree
+                        ? { label: 'Open the tree', onClick: () => props.onOpenTree?.(item.id) }
+                        : undefined
+                    }
+                  />
+                ) : props.onOpenTree ? (
                   <button
                     type="button"
                     className="link-btn"
@@ -353,9 +369,10 @@ function Tile(props: {
                   ))}
                 </ul>
               ) : (
-                <p className="example-note" data-testid="tile-moments-empty">
-                  No moments up to {props.year} yet.
-                </p>
+                <EmptyState
+                  sentence={`No moments up to ${props.year} yet.`}
+                  testId="tile-moments-empty"
+                />
               )}
             </div>
             {error && (
@@ -420,6 +437,8 @@ function Characters(props: {
   const strandId = strand.strandId;
   const stored = chapter && strandId ? strandById(strandsOf(chapter), strandId) : undefined;
   const present = strandCharacters(stored);
+  // A present ID that is not a live character (in the trash, or not loaded yet): its name.
+  const missing = useLookup(present.filter((id) => !characters.some((c) => c._id === id)));
   const title = chapter ? entryTitle(chapter) : strand.label;
   const nameOf = (id: string) => {
     const c = characters.find((x) => x._id === id);
@@ -442,6 +461,29 @@ function Characters(props: {
             onAddNew={addNew}
             addLabel="Add a character to this scene"
             pickerLabel="Character to add to this scene"
+            // EX-1: the strand's year, the one the tiles beside the chips use.
+            renderChip={(id, remove) => {
+              const c = characters.find((x) => x._id === id);
+              return c ? (
+                <PersonChip key={id} character={c} year={strand.year} remove={remove} />
+              ) : (
+                <span key={id} className="chip">
+                  {missing.get(id)?.title ?? nameOf(id)}
+                  {missing.get(id)?.inTrash && <span className="caption">(in the trash)</span>}
+                  {remove && (
+                    <button
+                      type="button"
+                      className="chip-remove"
+                      aria-label={`Remove ${missing.get(id)?.title ?? nameOf(id)} from In this scene`}
+                      disabled={remove.disabled}
+                      onClick={remove.onClick}
+                    >
+                      ×
+                    </button>
+                  )}
+                </span>
+              );
+            }}
             onSave={async (next, info) => {
               await write(
                 (ss) => setStrandCharacters(ss, strandId, next),
@@ -455,7 +497,7 @@ function Characters(props: {
               );
             }}
             data-field={`strands.${strandId}.characterIds`}
-            placeholder={`No one is in ${title} yet`}
+            placeholder={`No one is in ${title} yet.`}
           />
         </div>
       )}

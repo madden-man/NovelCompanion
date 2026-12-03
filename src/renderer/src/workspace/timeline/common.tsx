@@ -64,10 +64,17 @@ export function stateClass(s: LifeState): string {
   return s.state === 'alive' && s.dyingThisYear ? 'dying' : s.state;
 }
 
-export function StateText({ state }: { state: LifeState }) {
+/** `ageless`: the age has its own column beside it, so an alive person reads "alive" (EX-11). */
+export function StateText({ state, ageless }: { state: LifeState; ageless?: boolean }) {
+  const words =
+    ageless && state.state === 'alive'
+      ? state.dyingThisYear
+        ? 'alive, dies this year'
+        : 'alive'
+      : describeState(state);
   return (
     <span className={`st ${stateClass(state)}`} data-state={stateClass(state)}>
-      {describeState(state)}
+      {words}
     </span>
   );
 }

@@ -8,6 +8,16 @@ import { join } from 'node:path';
  * preference and again under `data-theme='dark'`. The committed artefact is
  * the CSS; run `node scripts/theme-tokens.ts` and paste the output when the
  * tokens change. `tests/unit/design-tokens.test.ts` checks the two agree.
+ *
+ * A60 (EX-10): every imprint is also declared for any element carrying
+ * `data-imprint` (a shelf card wears its bible's imprint inside another
+ * imprint's room): `[data-imprint='x']` with the light values, the aliases
+ * and the display face, and under the two dark forms
+ * `:root:not([data-theme='light']) [data-imprint='x']` and
+ * `:root[data-theme='dark'] [data-imprint='x']`. Saga has its element form
+ * too, so a saga card dresses as saga on a fantasy shelf. The descendant
+ * forms never match the root itself, and the root's own blocks are more
+ * specific than the light element form, so the root reads as before.
  */
 
 type PerTheme = Record<string, string>;
@@ -37,6 +47,12 @@ function themeLines(theme: string, pad: string): string[] {
   ];
 }
 
+const aliasLines = (pad: string) =>
+  aliases.map((k) => `${pad}--${k.name}: var(--${(k.value as string).replace(/[{}]/g, '')});`);
+/** The selector an element carrying the imprint matches, inside a root form. */
+const element = (i: string, rootForm = '') =>
+  `${rootForm ? `${rootForm} ` : ''}[data-imprint='${i}']`;
+
 const out: string[] = [];
 const block = (sel: string, lines: string[], pad = '') => {
   out.push(`${pad}${sel} {`, ...lines, `${pad}}`);
@@ -45,7 +61,7 @@ const block = (sel: string, lines: string[], pad = '') => {
 block(':root', [
   '  color-scheme: light;',
   ...themeLines('saga-light', '  '),
-  ...aliases.map((k) => `  --${k.name}: var(--${(k.value as string).replace(/[{}]/g, '')});`),
+  ...aliasLines('  '),
   ...t.spacing.tokens.map((k) => `  --${k.name}: ${k.value};`),
   ...t.radius.tokens.map((k) => `  --${k.name}: ${k.value};`),
   ...Object.entries(t.type.families).map(([n, v]) => `  --font-${n}: ${v};`),
@@ -54,6 +70,15 @@ block(':root', [
 for (const i of IMPRINTS.slice(1)) {
   block(`:root[data-imprint='${i}']`, [
     ...themeLines(`${i}-light`, '  '),
+    `  --font-display: var(--font-display-${i});`,
+  ]);
+}
+// A60 (EX-10): an element carrying the imprint, light. The aliases are declared again so they
+// resolve against the element's own values, not the root's.
+for (const i of IMPRINTS) {
+  block(element(i), [
+    ...themeLines(`${i}-light`, '  '),
+    ...aliasLines('  '),
     `  --font-display: var(--font-display-${i});`,
   ]);
 }
@@ -66,9 +91,15 @@ for (const i of IMPRINTS) {
     '  ',
   );
 }
+for (const i of IMPRINTS) {
+  block(element(i, ":root:not([data-theme='light'])"), themeLines(`${i}-dark`, '    '), '  ');
+}
 out.push('}');
 for (const i of IMPRINTS) {
   const sel = `:root[data-theme='dark']${i === 'saga' ? '' : `[data-imprint='${i}']`}`;
   block(sel, ['  color-scheme: dark;', ...themeLines(`${i}-dark`, '  ')]);
+}
+for (const i of IMPRINTS) {
+  block(element(i, ":root[data-theme='dark']"), themeLines(`${i}-dark`, '  '));
 }
 process.stdout.write(`${out.join('\n')}\n`);

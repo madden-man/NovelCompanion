@@ -308,12 +308,19 @@ function setIn(container: unknown, keys: string[], value: unknown): unknown {
  * that picks it): redo runs them in order, undo in reverse, under one label.
  */
 export function mergeCommands(label: string, first: UndoCommand, then: UndoCommand): UndoCommand {
+  // EX-2: the step keeps its time and the one entry it wrote; two entries count as another change.
+  const one = !first.touched || !then.touched || sameEntry(first.touched, then.touched);
+  const by = then.touched ? then : first;
   return {
     label,
     redo: [...first.redo, ...then.redo],
     undo: [...then.undo, ...first.undo],
+    at: first.at ?? then.at,
+    ...(one && by.touched ? { touched: by.touched, verb: by.verb } : {}),
   };
 }
+const sameEntry = (a: { collection: string; id: string }, b: { collection: string; id: string }) =>
+  a.collection === b.collection && a.id === b.id;
 
 /** The label of a field path from the manifest: its own label, "Full name" for `names.full`. */
 export function fieldLabel(collection: EntryCollection, path: string): string {

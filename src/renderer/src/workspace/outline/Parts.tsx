@@ -6,6 +6,7 @@ import { useEntries } from '../data';
 import type { Entry } from '../data';
 import { EntryEditable } from '../editable';
 import type { OutlineWrites } from './actions';
+import { EmptyState } from '../emptyState';
 
 const live = (e: Entry) => e.deletedAt === undefined;
 const numberOf = (e: Entry) => (typeof e.number === 'number' ? e.number : 0);
@@ -41,7 +42,19 @@ export function Parts(props: { writes: OutlineWrites }) {
   return (
     <details className="outline-parts" data-testid="outline-parts">
       <summary>Parts</summary>
-      {parts.length === 0 && <p>No parts yet.</p>}
+      {parts.length === 0 && (
+        <EmptyState
+          sentence="No parts yet."
+          testId="parts-empty"
+          action={{
+            label: 'Add a part',
+            onClick: newPart,
+            disabled: off,
+            title: writes.ro.tip.title,
+            testId: 'bp-new-part',
+          }}
+        />
+      )}
       <ul className="bp-parts">
         {parts.map((part) => (
           <li key={part._id} className="bp-part" data-testid="bp-part" data-part={part._id}>
@@ -72,16 +85,19 @@ export function Parts(props: { writes: OutlineWrites }) {
           </li>
         ))}
       </ul>
-      <button
-        type="button"
-        className="btn small"
-        disabled={off}
-        {...writes.ro.tip}
-        data-testid="bp-new-part"
-        onClick={newPart}
-      >
-        New part
-      </button>
+      {/* EX-8: with no part the empty state carries the one add. */}
+      {parts.length > 0 && (
+        <button
+          type="button"
+          className="btn small"
+          disabled={off}
+          {...writes.ro.tip}
+          data-testid="bp-new-part"
+          onClick={newPart}
+        >
+          New part
+        </button>
+      )}
     </details>
   );
 }

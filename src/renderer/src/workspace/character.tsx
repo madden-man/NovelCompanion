@@ -12,6 +12,7 @@ import { Field } from './fields';
 import type { Messages } from './fields';
 import { formatMoment, useStoryTime } from './storyTime';
 import { Zh } from './Zh';
+import { EmptyState } from './emptyState';
 import { EntryEditable, entryOptions, useEntryAddNew } from './editable';
 
 type Page = Response<'character.page'>['page'];
@@ -236,17 +237,34 @@ export function CharacterPage(props: {
         </WriteFieldset>
       </form>
 
-      <p className="char-relatives">
-        <button
-          type="button"
-          className="link-btn"
-          data-testid="char-relatives"
-          aria-label={`${relatives} Open in the family tree.`}
-          onClick={() => props.onOpenTree?.(props.id)}
-        >
-          {relatives}
-        </button>
-      </p>
+      {page.relatives.parents.length ||
+      page.relatives.partners.length ||
+      page.relatives.children.length ? (
+        <p className="char-relatives">
+          <button
+            type="button"
+            className="link-btn"
+            data-testid="char-relatives"
+            aria-label={`${relatives} Open in the family tree.`}
+            onClick={() => props.onOpenTree?.(props.id)}
+          >
+            {relatives}
+          </button>
+        </p>
+      ) : (
+        <EmptyState
+          className="char-relatives"
+          sentence={relatives}
+          testId="char-relatives-empty"
+          action={
+            props.onOpenTree && {
+              label: 'Open the tree',
+              onClick: () => props.onOpenTree?.(props.id),
+              testId: 'char-relatives',
+            }
+          }
+        />
+      )}
 
       <form className="editor-fields char-texts rich-verse" onSubmit={(e) => e.preventDefault()}>
         <WriteFieldset>

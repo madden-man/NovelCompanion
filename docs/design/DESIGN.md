@@ -105,7 +105,7 @@ Five families, all Open Font License, bundled as woff2 under `src/renderer/src/f
 - Short sentences, active voice. No em dashes, no colon-then-reveal, no "not X, but Y".
 - Say "you" and "your bible". Never "the user". Never print an ID.
 - The app speaks in the story's own terms: a year is "2047", an age is "Mark is 22", a chapter is "Chapter 14, Claws Come Out", a strand is "the backstory strand". Status lines are one line: "Saved", "Filed to Dawn Sullivan", "Claude is reading chapter 14".
-- Help is one line under a title, in `caption`, and disappears once the writer has used the screen twice. Long instructional paragraphs above a grid are gone.
+- No help text on any screen (`IP-19`, A57; the help line that left after two visits was dropped by A60, D2). Long instructional paragraphs above a grid are gone.
 - The bookmark sentence on the desk is always the same shape: "You were writing Claws Come Out. It is 2047; Mark is 22 and Dawn is 19."
 
 ## Accessibility

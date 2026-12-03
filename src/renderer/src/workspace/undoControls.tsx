@@ -1,11 +1,19 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { sittingSummary, stepTime } from '../../../shared/domain/sitting';
+import type { UndoCommand } from './undo';
 import { useUndo } from './undo';
+import { useEntries } from './data';
+import { useWorkspaceOpen } from './Zh';
+import { EmptyState } from './emptyState';
+import './undoControls.css';
 
 /**
  * ED-3, A43: Undo and Redo for the whole app, on every screen, with a This
  * sitting popover (DS-7) listing this session's steps newest first. Steps that were undone
  * sit on top, marked Undone, until Redo takes them again or a new change drops
- * them. Cmd+Z and Shift+Cmd+Z do the same as the buttons.
+ * them. Cmd+Z and Shift+Cmd+Z do the same as the buttons. EX-2: under the
+ * title one line counts the sitting (the steps on the undo stack), each row
+ * shows its time, and a step whose entry still lives opens it.
  */
 export function UndoControls() {
   const undo = useUndo();
@@ -14,9 +22,13 @@ export function UndoControls() {
   const pop = useRef<HTMLDivElement>(null);
   const popId = useId();
   const items = [
-    ...undo.history.redo.map((c) => ({ label: c.label, redo: true })).reverse(),
-    ...undo.history.undo.map((c) => ({ label: c.label, redo: false })),
+    ...undo.history.redo.map((cmd) => ({ cmd, redo: true })).reverse(),
+    ...undo.history.undo.map((cmd) => ({ cmd, redo: false })),
   ];
+  const summary = useMemo(
+    () => sittingSummary(undo.counts, undo.startedAt),
+    [undo.counts, undo.startedAt],
+  );
   const close = () => {
     setOpen(false);
     button.current?.focus();
@@ -89,15 +101,20 @@ export function UndoControls() {
           aria-label="This sitting"
           data-testid="changes-popover"
         >
-          <span className="eyebrow">This sitting, newest first</span>
-          <ul className="stack-list" data-testid="undo-history">
+          <h2 className="title sitting-title">This sitting</h2>
+          {items.length > 0 && (
+            <p className="body sitting-summary" data-testid="sitting-summary">
+              {summary}
+            </p>
+          )}
+          <ul className="stack-list sitting-steps" data-testid="undo-history">
             {items.length === 0 ? (
-              <li className="empty">No changes yet. The last 100 are kept.</li>
+              <li className="empty">
+                <EmptyState sentence="Nothing changed yet." />
+              </li>
             ) : (
               items.map((it, i) => (
-                <li key={i} className={it.redo ? 'redo' : undefined}>
-                  {it.redo ? `Undone: ${it.label}` : it.label}
-                </li>
+                <StepRow key={i} cmd={it.cmd} redo={it.redo} onOpened={() => setOpen(false)} />
               ))
             )}
           </ul>
@@ -107,5 +124,54 @@ export function UndoControls() {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * EX-2: one step of This sitting. Its time is drawn by the stylesheet from
+ * `data-time` in the row's `caption`, so the row's text stays the step's
+ * label, which wears `body`. A step whose entry still lives is a button that
+ * opens it.
+ */
+function StepRow(props: { cmd: UndoCommand; redo: boolean; onOpened: () => void }) {
+  const { cmd, redo } = props;
+  const text = redo ? `Undone: ${cmd.label}` : cmd.label;
+  return (
+    <li
+      className={redo ? 'redo caption' : 'caption'}
+      data-time={cmd.at === undefined ? undefined : stepTime(cmd.at)}
+      data-testid="sitting-step"
+    >
+      <span className="body">
+        {cmd.touched ? (
+          <OpenStep touched={cmd.touched} text={text} onOpened={props.onOpened} />
+        ) : (
+          text
+        )}
+      </span>
+    </li>
+  );
+}
+
+function OpenStep(props: {
+  touched: NonNullable<UndoCommand['touched']>;
+  text: string;
+  onOpened: () => void;
+}) {
+  const { collection, id } = props.touched;
+  const open = useWorkspaceOpen();
+  const lives = useEntries(collection).some((e) => e._id === id);
+  if (!open || !lives) return <>{props.text}</>;
+  return (
+    <button
+      type="button"
+      className="sitting-open"
+      onClick={() => {
+        props.onOpened();
+        open(collection, id);
+      }}
+    >
+      {props.text}
+    </button>
   );
 }

@@ -3,8 +3,12 @@
  * holds the write that applies it and the inverse write that takes it back;
  * both replay through the normal write path. Pure, so unit tests cover it.
  */
+import type { EntryCollection } from '../schema';
 
 export const UNDO_LIMIT = 100;
+
+/** EX-2: what a step did to the one entry it wrote, for This sitting's count line. */
+export type SittingVerb = 'added' | 'changed' | 'removed' | 'restored' | 'moved' | 'decided';
 
 export interface Command<Op> {
   /** Plain words for the history list, for example "Changed Death on Margaret Hale". */
@@ -13,6 +17,14 @@ export interface Command<Op> {
   undo: Op[];
   /** Writes that redo the command, in order. */
   redo: Op[];
+  /** EX-2: when the step was made, in ms since the epoch. */
+  at?: number;
+  /** EX-2: the one entry the step wrote, when it wrote one. */
+  touched?: { collection: EntryCollection; id: string };
+  /** EX-2: what the step did to `touched`. */
+  verb?: SittingVerb;
+  /** EX-2: made on the phone and claimed by the desk (FN-7), so not this sitting's work. */
+  fromPhone?: boolean;
 }
 
 export class UndoStack<Op> {

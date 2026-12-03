@@ -8,6 +8,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import type { Invoke } from '../helpers/t5';
 import { fileDb, fillEditable, invokeVia, launch, openEditable, rail } from './helpers';
 import type { TestDb } from './helpers';
+import { SHORTCUTS } from '../../src/shared/shortcuts';
 
 const SLUG = 'settings';
 const KEY = 'sk-ant-api03-e2e-test-key-0123456789abcdef';
@@ -285,6 +286,65 @@ test("DS-3 the Appearance settings change the bible's imprint, the root element 
   expect(new Set(seen)).toEqual(new Set(['fantasy']));
   await invoke('settings.set', { imprint: 'saga' });
   await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
+});
+
+test('EX-7 Settings lists every shortcut as a key cap with what it does', async () => {
+  const view = await openSettings();
+  const group = view.getByTestId('settings-shortcuts');
+  await expect(group.getByRole('heading', { name: 'Shortcuts' })).toBeVisible();
+  // After Appearance.
+  const order = await view.evaluate((v) =>
+    [...v.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid')),
+  );
+  expect(order.indexOf('settings-shortcuts')).toBeGreaterThan(order.indexOf('appearance-settings'));
+  const caps = group.locator('dt kbd');
+  await expect(caps).toHaveCount(SHORTCUTS.length);
+  await expect(caps).toHaveText(SHORTCUTS.map((s) => s.keys));
+  await expect(group.locator('dd')).toHaveText(SHORTCUTS.map((s) => s.does));
+  // Each cap beside what it does, on one row.
+  for (const s of SHORTCUTS) {
+    const row = group.getByTestId(`shortcut-${s.id}`);
+    const [cap, does] = [
+      await row.locator('kbd').boundingBox(),
+      await row.locator('dd').boundingBox(),
+    ];
+    expect(does!.x, s.id).toBeGreaterThan(cap!.x + cap!.width);
+    expect(Math.abs(does!.y - cap!.y), s.id).toBeLessThan(12);
+  }
+  // A key cap: mono on surface-2, a line edge, radius-xs, ink-2 text; what it does in ink.
+  const look = await group
+    .locator('kbd')
+    .first()
+    .evaluate((k) => {
+      const probe = (v: string, prop: 'color' | 'backgroundColor' | 'borderTopLeftRadius') => {
+        const p = document.createElement('span');
+        if (prop === 'borderTopLeftRadius') p.style.borderRadius = `var(${v})`;
+        else p.style[prop] = `var(${v})`;
+        k.parentElement!.appendChild(p);
+        const out = getComputedStyle(p)[prop];
+        p.remove();
+        return out;
+      };
+      const c = getComputedStyle(k);
+      return {
+        font: c.fontFamily,
+        size: c.fontSize,
+        background: c.backgroundColor,
+        surface2: probe('--surface-2', 'backgroundColor'),
+        edge: [c.borderTopWidth, c.borderBottomWidth, c.borderTopColor],
+        line: probe('--line', 'color'),
+        radius: c.borderTopLeftRadius,
+        radiusXs: probe('--radius-xs', 'borderTopLeftRadius'),
+        color: c.color,
+        ink2: probe('--ink-2', 'color'),
+      };
+    });
+  expect(look.font).toMatch(/Source Code Pro/);
+  expect(look.size).toBe('13px');
+  expect(look.background).toBe(look.surface2);
+  expect(look.edge).toEqual(['1px', '1px', look.line]);
+  expect(look.radius).toBe(look.radiusXs);
+  expect(look.color).toBe(look.ink2);
 });
 
 test('DS-3 New bible takes an imprint and opens wearing it', async () => {

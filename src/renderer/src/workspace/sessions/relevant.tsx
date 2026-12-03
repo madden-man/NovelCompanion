@@ -18,7 +18,11 @@ import { Lectern, closeLectern, openLectern, useBookmark, useLecternOpen } from 
 import { usePhone } from '../../phone';
 import { useImprint } from '../../appearance';
 import { railName } from '../../../../shared/imprints';
+import { lastSittingLine } from '../../../../shared/domain/sitting';
+import type { Sitting } from '../../../../shared/sittings';
+import { useCapabilities } from '../../capabilities';
 import './phone.css';
+import { keys } from '../../../../shared/shortcuts';
 
 export type BriefInput = Request<'session.relevant'>['input'];
 
@@ -250,6 +254,42 @@ export function BriefSettings({ onChanged }: { onChanged?: () => void }) {
  * the world events strip and the cultural context, with the rest of the
  * selection folded below. It is the SB-2 selection (SB-3), shown live.
  */
+/** EX-2: the last sitting as it was when this bible opened in this window, asked once per open. */
+let lastAsked: { key: string; last: Promise<Sitting | null> } | null = null;
+
+/**
+ * EX-2: the Last sitting line under the bookmark, read once when the bible
+ * opens (one sitting of the undo provider) and never during the sitting,
+ * since it is about the one before. Null while it loads, when the channel is
+ * not there, or when the last sitting changed nothing.
+ */
+function useLastSittingLine(on: boolean): string | null {
+  const { bible, startedAt } = useUndo();
+  const may = useCapabilities()('sitting.last') && on;
+  const key = `${bible ?? ''} ${startedAt}`;
+  const [got, setGot] = useState<{ key: string; line: string | null } | null>(null);
+  useEffect(() => {
+    if (!bible || !may) return;
+    if (lastAsked?.key !== key) {
+      lastAsked = {
+        key,
+        last: call('sitting.last', {}).then(
+          (r) => r.last,
+          () => null,
+        ),
+      };
+    }
+    let live = true;
+    void lastAsked.last.then((last) => {
+      if (live) setGot({ key, line: lastSittingLine(last, new Date()) });
+    });
+    return () => {
+      live = false;
+    };
+  }, [bible, may, key]);
+  return got?.key === key ? got.line : null;
+}
+
 export function RelevantView({
   onOpen,
   onBackstory,
@@ -291,6 +331,7 @@ export function RelevantView({
   // DS-9: with an input, the sentence waits for its selection; with none it is the year alone.
   const bookmark = useBookmark(sel ? deskStrand(sel, writing) : undefined, time.year);
   const showBookmark = !input || !!sel;
+  const lastSitting = useLastSittingLine(!phone);
   // DS-10: the lectern reads what the desk shows while the desk is open.
   useEffect(() => {
     setDeskPick({ input, overrides });
@@ -332,13 +373,18 @@ export function RelevantView({
                 onClick={(e) => openLectern(e.currentTarget)}
                 data-testid="open-lectern"
               >
-                Open the lectern <kbd>Cmd Shift L</kbd>
+                Open the lectern <kbd>{keys('lectern')}</kbd>
               </button>
             </div>
           </div>
           {showBookmark && (
             <p className="verse desk-bookmark" data-testid="bookmark">
               {bookmark}
+            </p>
+          )}
+          {lastSitting && (
+            <p className="body desk-last-sitting" data-testid="last-sitting">
+              {lastSitting}
             </p>
           )}
         </>

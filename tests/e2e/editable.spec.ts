@@ -675,6 +675,41 @@ test('IP-1 NF-2 every kind works from the keyboard and labels use the primary te
   }, theme0);
 });
 
+test('EX-9 a read-only value shows its reason where the underline would be', async () => {
+  await closeGallery();
+  await rail(page, 'Outline').click();
+  const no = page.getByTestId('chapter-bar').first().getByTestId('chapter-number');
+  const text = no.getByTestId('chapter-number-text');
+  // Plain text: its own words only, not a control, and it never opens.
+  await expect(no).toHaveText('Ch 1');
+  await expect(text).not.toHaveAttribute('role', 'button');
+  await expect(text).not.toHaveAttribute('tabindex', /.*/);
+  const after = (prop: string) =>
+    text.evaluate((el, p) => getComputedStyle(el, '::after').getPropertyValue(p), prop);
+  const ink3 = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--ink-3)';
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  });
+  expect(await after('content')).toBe('"Numbered by its place in the book"');
+  expect(await after('opacity')).toBe('0');
+  await text.hover();
+  await expect.poll(() => after('opacity')).toBe('1');
+  // The reason in caption ink-3, under the text, where the hover underline would be.
+  expect(await after('color')).toBe(ink3);
+  expect(await after('font-size')).toBe('12px');
+  expect(await after('position')).toBe('absolute');
+  expect(await after('top')).toBe(
+    `${await text.evaluate((el) => el.getBoundingClientRect().height)}px`,
+  );
+  expect(await text.evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none');
+  await text.click();
+  await expect(no.locator('input')).toHaveCount(0);
+});
+
 test('IP-1 ARCH-6 a read-only field shows the reason and never opens', async () => {
   test.setTimeout(240_000);
   // A field marked read-only by its screen: the reason is its title, and it never opens.

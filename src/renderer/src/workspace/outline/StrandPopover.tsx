@@ -18,6 +18,8 @@ import { useEntries } from '../data';
 import type { Entry } from '../data';
 import { EditableError, EntryEditable, entryOptions, useEntryAddNew } from '../editable';
 import type { OutlineWrites } from './actions';
+import { useStoryTime } from '../storyTime';
+import { EmptyState } from '../emptyState';
 
 const newCharacter = (label: string) => ({ title: label, names: { full: label } });
 const newPlace = (label: string) => ({ title: label });
@@ -65,6 +67,7 @@ export function StrandPopover(props: {
   const root = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   const { templates } = useBibleSettings();
+  const story = useStoryTime();
   const characters = useEntries('characters');
   const places = useEntries('places');
   const addCharacter = useEntryAddNew('characters', newCharacter);
@@ -118,6 +121,18 @@ export function StrandPopover(props: {
         strands: [...stored, newBackstoryStrand(newNestedId(), templates.strandBackstory, year)],
       },
       `Added a ${templates.strandBackstory} strand to ${title}`,
+    );
+  };
+
+  /** EX-8: the writing strand of a chapter with none, at the story year. */
+  const addStrand = () => {
+    const stored = Array.isArray(chapter.strands) ? (chapter.strands as unknown[]) : [];
+    const strand = newBackstoryStrand(newNestedId(), templates.strandPresent, story.year);
+    void props.writes.edit(
+      'chapters',
+      chapter._id,
+      { strands: [...stored, { ...strand, primary: true }] },
+      `Added a ${templates.strandPresent} strand to ${title}`,
     );
   };
 
@@ -251,7 +266,16 @@ export function StrandPopover(props: {
           </dd>
         </dl>
       ) : (
-        <p>No strand yet.</p>
+        <EmptyState
+          sentence="No strand yet."
+          testId="strand-empty"
+          action={{
+            label: 'Add a strand',
+            onClick: addStrand,
+            disabled: off,
+            title: props.writes.ro.tip.title,
+          }}
+        />
       )}
     </div>
   );

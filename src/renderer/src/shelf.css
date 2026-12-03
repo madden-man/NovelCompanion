@@ -1,0 +1,89 @@
+/*
+ * A60 (EX-10): the shelf. Each card wears its own bible's imprint through
+ * `data-imprint`, so every token below resolves to that bible's theme.
+ */
+.bible-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+@media (max-width: 480px) {
+  .bible-list {
+    grid-template-columns: 1fr;
+  }
+}
+.bible-list > li {
+  display: flex;
+  min-width: 0;
+}
+.shelf-card {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  transition: box-shadow 120ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.shelf-card:hover,
+.shelf-card:focus-within {
+  box-shadow: var(--shadow-1);
+}
+.shelf-card:has(> .shelf-card-open[aria-pressed='true']),
+.shelf-card:has(> .shelf-card-open[aria-current='true']) {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.shelf-card:has(> .shelf-card-open[disabled]:not([aria-pressed='true'])) {
+  opacity: 0.45;
+}
+.shelf-card-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  /* Over the card's edge, so the button is the whole card to the pixel. */
+  margin: -1px;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.shelf-card-open:active:not([disabled]) {
+  background: color-mix(in oklab, var(--surface) 94%, var(--ink));
+}
+.shelf-card-open[disabled] {
+  cursor: default;
+}
+.shelf-card-name {
+  color: var(--ink);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.shelf-card-room {
+  color: var(--ink-3);
+}
+/* EX-11: on accent-soft ink-3 falls under 4.5:1 (Poetry light 4.36:1), so the open card's room is ink-2. */
+.shelf-card-open[aria-pressed='true'] .shelf-card-room {
+  color: var(--ink-2);
+}
+
+/* The switcher's smaller cards: the name only. */
+.shelf-card.compact {
+  flex: none;
+  border-radius: var(--radius-md);
+}
+.shelf-card.compact .shelf-card-open {
+  padding: var(--space-2) var(--space-3);
+}

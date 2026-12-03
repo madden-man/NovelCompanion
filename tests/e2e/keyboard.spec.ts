@@ -238,6 +238,56 @@ test('NF-2 SM-6 KB-8 every screen in the rail and every App menu item opens from
   expect(missed).toEqual({});
 });
 
+test('EX-6 every rail item shows an icon and its label', async () => {
+  const buttons = page.getByTestId('rail-main').getByRole('button');
+  await expect(buttons).toHaveText([...RAIL_SCREENS]);
+  const looks = await buttons.evaluateAll((all) =>
+    all.map((b) => {
+      const icon = b.querySelector('svg');
+      // The tokens as this button resolves them.
+      const probe = document.createElement('span');
+      b.appendChild(probe);
+      probe.style.color = 'var(--ink-2)';
+      const ink2 = getComputedStyle(probe).color;
+      probe.style.color = 'var(--accent)';
+      const accent = getComputedStyle(probe).color;
+      probe.remove();
+      return {
+        label: b.textContent?.trim() ?? '',
+        active: b.getAttribute('aria-current') === 'page',
+        icon: icon
+          ? {
+              size: [icon.getAttribute('width'), icon.getAttribute('height')],
+              stroke: icon.getAttribute('stroke'),
+              hidden: icon.getAttribute('aria-hidden'),
+              color: getComputedStyle(icon).color,
+              path: icon.querySelector('path')?.getAttribute('d') ?? '',
+              before: icon === b.firstElementChild,
+            }
+          : null,
+        labelColor: getComputedStyle(b).color,
+        ink2,
+        accent,
+      };
+    }),
+  );
+  expect(looks.filter((l) => l.active)).toHaveLength(1);
+  for (const l of looks) {
+    expect(l.label, 'a label beside the icon').not.toBe('');
+    expect(l.icon, `${l.label}: icon`).not.toBeNull();
+    expect(l.icon!.size, l.label).toEqual(['18', '18']);
+    expect(l.icon!.stroke, l.label).toBe('currentColor');
+    expect(l.icon!.hidden, l.label).toBe('true');
+    expect(l.icon!.path, l.label).not.toBe('');
+    expect(l.icon!.before, `${l.label}: the icon comes before the name`).toBe(true);
+    // ink-2 at rest, accent when active; the label keeps its own colour.
+    expect(l.icon!.color, l.label).toBe(l.active ? l.accent : l.ink2);
+    expect(l.labelColor, l.label).not.toBe(l.accent);
+  }
+  // Every screen has its own icon.
+  expect(new Set(looks.map((l) => l.icon!.path)).size).toBe(looks.length);
+});
+
 test('NF-2 SM-6 every section list opens from Search and filters by keyboard, opens an entry into its editor, and every editor control takes focus', async () => {
   test.setTimeout(600_000);
   const sections = Object.keys(collectionInfo) as EntryCollection[];
@@ -702,7 +752,7 @@ test('DS-7 Undo and Redo on the status bar and in the Edit menu undo one step ea
   const sitting = status().getByTestId('top-changes');
   await expect(sitting).toHaveText('This sitting');
   const history = await changes(page);
-  await expect(page.getByTestId('changes-popover')).toContainText('This sitting, newest first');
+  await expect(page.getByTestId('changes-popover').getByRole('heading')).toHaveText('This sitting');
   await expect(history.locator('li').first()).toContainText('Bram Sittings');
   await expect(history.locator('li.redo')).toHaveCount(0);
   await page.keyboard.press('Escape');

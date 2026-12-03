@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { Response } from '../../../shared/ipc';
 import type { EntryCollection } from '../../../shared/schema';
 import { call, plainError } from '../api';
-import { useStore } from './data';
+import { useEntries, useStore } from './data';
+import { PersonChip } from './personChip';
+import { useStoryTime } from './storyTime';
 import { Zh } from './Zh';
 import './notebook.css';
 
@@ -206,6 +208,9 @@ export function NotebookPageView(props: {
   onOpen: (collection: EntryCollection, id: string) => void;
 }) {
   const { version } = useStore();
+  // EX-1: a character the page names is a PersonChip with the age at the story year.
+  const characters = useEntries('characters');
+  const { year } = useStoryTime();
   const [page, setPage] = useState<Page | null>(null);
   const [error, setError] = useState<string | null>(null);
   const headRef = useRef<HTMLHeadingElement>(null);
@@ -327,17 +332,29 @@ export function NotebookPageView(props: {
         <nav className="nb-links" aria-label="What this page names">
           <h3>Names</h3>
           <ul>
-            {page.links.map((l) => (
-              <li key={`${l.collection}:${l.id}`}>
-                <button
-                  type="button"
-                  className="link-btn"
-                  onClick={() => props.onOpen(l.collection, l.id)}
-                >
-                  <Zh text={l.title} actions={false} />
-                </button>
-              </li>
-            ))}
+            {page.links.map((l) => {
+              const person =
+                l.collection === 'characters' ? characters.find((c) => c._id === l.id) : undefined;
+              return (
+                <li key={`${l.collection}:${l.id}`}>
+                  {person ? (
+                    <PersonChip
+                      character={person}
+                      year={year}
+                      onOpen={() => props.onOpen(l.collection, l.id)}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() => props.onOpen(l.collection, l.id)}
+                    >
+                      <Zh text={l.title} actions={false} />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </nav>
       )}

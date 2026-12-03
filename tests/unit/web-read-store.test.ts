@@ -318,6 +318,8 @@ const ok = (result: unknown, headers?: Record<string, string>) => ({
   headers,
 });
 const EAST = { id: 'east', name: 'East Winds' };
+/** A60 (EX-10): the bible list carries each bible's imprint. */
+const EAST_SHELF = { ...EAST, imprint: 'saga' as const };
 const hits = (title: string) => ({
   hits: [{ collection: 'characters', id: 'H4', title, score: 1, snippet: '' }],
   total: 1,
@@ -430,7 +432,7 @@ describe('PH-25 the transport reads from the store without a connection', () => 
     const { t, sent, reads, states } = rig((b) => {
       if (down) return 'network-down';
       if (b.channel === 'bible.changes') return ok({ changes: [] });
-      if (b.channel === 'bible.list') return ok({ connection: 'connected', bibles: [EAST] });
+      if (b.channel === 'bible.list') return ok({ connection: 'connected', bibles: [EAST_SHELF] });
       if (b.channel === 'bible.current') return ok({ bible: EAST }, revs('east', rev, rev));
       return ok(hits(`rev ${rev}`), revs('east', rev, rev));
     });
@@ -527,7 +529,7 @@ describe('PH-25 the transport reads from the store without a connection', () => 
   test('PH-25 PH-17 a refused key, sign-out or another key clears the store', async () => {
     let answer: Answer = ok(hits('x'), revs('east', 1, 1));
     const { t, reads, mem } = rig((b) =>
-      b.channel === 'bible.list' ? ok({ connection: 'connected', bibles: [EAST] }) : answer,
+      b.channel === 'bible.list' ? ok({ connection: 'connected', bibles: [EAST_SHELF] }) : answer,
     );
     await t.invoke('search.query', { query: 'ruth' });
     await reads!.settled();
@@ -609,7 +611,7 @@ function visitRig() {
         fn.notes[r.communityId as string] = r.text as string;
         return ok({ notes: { ...fn.notes } }, revs('east', fn.rev, ++fn.rev));
       case 'bible.list':
-        return ok({ connection: 'connected', bibles: [EAST] });
+        return ok({ connection: 'connected', bibles: [EAST_SHELF] });
       case 'bible.changes':
         return ok({ bible: 'east', at: '2026-11-27T00:00:00.000Z', changes: fn.changes });
       case 'bible.current':

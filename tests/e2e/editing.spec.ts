@@ -347,6 +347,108 @@ test('ED-3 undo and redo cover creating, deleting, restoring, and editing what a
     .toBe(false);
 });
 
+test("EX-1 a world event's characters show their ages at the story year and the remove control still works", async () => {
+  const person = async (full: string, birth: number) =>
+    (
+      await invoke('entry.create', {
+        collection: 'characters',
+        data: { title: full, names: { full }, birth: { year: birth } },
+      })
+    ).entry._id;
+  const mara = await person('Mara Quill', 1990);
+  const otto = await person('Otto Quill', 2050);
+  const { lists } = await invoke('lists.get', {});
+  const categoryId = lists.find((l) => l._id === 'eventCategories')!.items[0]!.id;
+  const { entry: event } = await invoke('entry.create', {
+    collection: 'worldEvents',
+    data: {
+      title: 'The Quill flood',
+      start: { year: 2040 },
+      categoryId,
+      characterIds: [mara, otto],
+    },
+  });
+  await invoke('storyTime.set', { time: { year: 2040 } });
+  await openSection('worldEvents');
+  await page
+    .getByTestId('entry-list')
+    .getByRole('button', { name: /^The Quill flood/ })
+    .click();
+  const chars = field(page.getByTestId('editor'), 'characterIds');
+  const chip = (id: string) => chars.locator(`[data-testid="person-chip"][data-id="${id}"]`);
+  // The name in the text colour, the age in time-ink as a numeral, at the story year.
+  await expect(chip(mara).locator('.person-chip-name')).toHaveText('Mara Quill');
+  await expect(chip(mara).getByTestId('person-chip-age')).toHaveText('50');
+  await expect(chip(otto).getByTestId('person-chip-age')).toHaveText('born 2050');
+  const colour = (token: string) =>
+    page.evaluate((t) => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${t})`;
+      document.body.append(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      return c;
+    }, token);
+  await expect(chip(mara).getByTestId('person-chip-age')).toHaveCSS(
+    'color',
+    await colour('--time-ink'),
+  );
+  await expect(chip(mara).locator('.person-chip-name')).toHaveCSS('color', await colour('--ink'));
+  // The ages follow the story year.
+  await invoke('storyTime.set', { time: { year: 2060 } });
+  await expect(chip(mara).getByTestId('person-chip-age')).toHaveText('70');
+  await expect(chip(otto).getByTestId('person-chip-age')).toHaveText('10');
+  // The chip's remove control takes the person off the event.
+  await chars.getByRole('button', { name: 'Remove Otto Quill from Characters affected' }).click();
+  await waitSaved(page);
+  await expect
+    .poll(
+      async () =>
+        (await invoke('entry.get', { collection: 'worldEvents', id: event._id })).entry
+          .characterIds,
+    )
+    .toEqual([mara]);
+  await expect(chip(otto)).toHaveCount(0);
+});
+
+test("EX-1 a world event's character in the trash is a plain chip with the in the trash words and a remove that still works", async () => {
+  const { entry: ivo } = await invoke('entry.create', {
+    collection: 'characters',
+    data: { title: 'Ivo Quill', names: { full: 'Ivo Quill' }, birth: { year: 2001 } },
+  });
+  const { lists } = await invoke('lists.get', {});
+  const categoryId = lists.find((l) => l._id === 'eventCategories')!.items[0]!.id;
+  const { entry: event } = await invoke('entry.create', {
+    collection: 'worldEvents',
+    data: {
+      title: 'The Quill drought',
+      start: { year: 2041 },
+      categoryId,
+      characterIds: [ivo._id],
+    },
+  });
+  await invoke('entry.delete', { collection: 'characters', id: ivo._id });
+  await openSection('worldEvents');
+  await page
+    .getByTestId('entry-list')
+    .getByRole('button', { name: /^The Quill drought/ })
+    .click();
+  const chars = field(page.getByTestId('editor'), 'characterIds');
+  await expect(chars.getByTestId('person-chip')).toHaveCount(0);
+  await expect(chars.locator('.chips > .chip')).toHaveText(['Ivo Quill×']);
+  await expect(chars.locator('.chips > .caption')).toHaveText('(in the trash)');
+  await chars.getByRole('button', { name: 'Remove Ivo Quill from Characters affected' }).click();
+  await waitSaved(page);
+  await expect
+    .poll(
+      async () =>
+        (await invoke('entry.get', { collection: 'worldEvents', id: event._id })).entry
+          .characterIds,
+    )
+    .toEqual([]);
+  await expect(chars.locator('.chips > .caption')).toHaveCount(0);
+});
+
 test('ED-5 Move to trash asks once, moves the entry to the trash, and restores it', async () => {
   await openSection('characters');
   await page
@@ -1366,6 +1468,8 @@ test('A57 Review queue, Trash, Lists, Search and Writing tools open with no intr
 
   await rail(page, 'Writing tools').click();
   const tools = page.getByTestId('writing-tools-screen');
+  // EX-4: the words screen opens on Your words; the lookups are the Look up tab.
+  await tools.getByTestId('words-tab-lookup').click();
   await noLede(tools);
   await expect(tools).not.toContainText('Datamuse, a free service');
   await expect(tools.getByRole('button', { name: 'Look up' })).toBeDisabled();
