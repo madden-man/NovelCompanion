@@ -389,16 +389,27 @@ test('EX-9 a disabled button keeps its colour at 45% and a pressed button darken
   expect(disabled.opacity).toBe('0.45');
   expect(disabled.cursor).toBe('default');
   // The same button enabled has the same colour and fill: only the opacity says it is off.
-  const enabled = await off.evaluate((el) => {
+  // Both reads happen in one frame with transitions off, so a colour transition still
+  // running under load (the 120ms hover ease) cannot make the two reads differ.
+  const pair = await off.evaluate((el) => {
+    const was = (el as HTMLElement).style.transition;
+    (el as HTMLElement).style.transition = 'none';
+    const read = () => {
+      const s = getComputedStyle(el);
+      return { opacity: s.opacity, color: s.color, bg: s.backgroundColor };
+    };
+    const off = read();
     el.removeAttribute('disabled');
-    const s = getComputedStyle(el);
-    const out = { opacity: s.opacity, color: s.color, bg: s.backgroundColor };
+    const on = read();
     el.setAttribute('disabled', '');
-    return out;
+    (el as HTMLElement).style.transition = was;
+    return { off, on };
   });
+  const enabled = pair.on;
+  expect(pair.off.opacity).toBe('0.45');
   expect(enabled.opacity).toBe('1');
-  expect(enabled.color).toBe(disabled.color);
-  expect(enabled.bg).toBe(disabled.bg);
+  expect(enabled.color).toBe(pair.off.color);
+  expect(enabled.bg).toBe(pair.off.bg);
 
   // Press: mouse down on a button lays 6% ink over its resting fill, in either theme.
   const btn = page.getByTestId('open-lectern');
