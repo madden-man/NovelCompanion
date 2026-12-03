@@ -74,12 +74,23 @@
    * between its text and the ornament. The first letter is set one size up (display-xl's
    * size) as a drop initial in the same face and colour, never more.
    */
+  /* A title in a row: the row holds the room, so nothing beside the title moves, and a
+     wrapped line keeps clear of the ornament too. */
+  :root[data-imprint='fantasy']:not([data-phone])
+    :is(.list-head, .desk-title, .q-title-row, .backups-head):has(> h2) {
+    padding-bottom: calc(var(--space-2) + 10px);
+    row-gap: calc(var(--space-2) * 2 + 10px);
+  }
+  :root[data-imprint='fantasy']:not([data-phone])
+    :is(.list-head, .desk-title, .q-title-row, .backups-head)
+    > h2 {
+    position: relative;
+    /* The ornament hangs below the title, in the room its row holds. */
+    --title-ornament-drop: calc(-1 * (var(--space-2) + 10px));
+  }
+  /* A title on its own line holds the room itself. */
   :root[data-imprint='fantasy']:not([data-phone])
     :is(
-      .list-head > h2,
-      .desk-title > h2,
-      .q-title-row > h2,
-      .backups-head > h2,
       .nb-page-head h2,
       [data-testid='settings-view'] > h2,
       [data-testid='review-queue'] > h2,
@@ -111,7 +122,7 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: var(--title-ornament-drop, 0px);
     /* The lines run at 2 to 3px and 7 to 8px; the lozenge's points reach 0.76px and 9.24px. */
     height: 10px;
     background: var(--ornament);
@@ -154,13 +165,14 @@
       [data-testid='cultural-data'] .ws-wide > h2,
       [data-testid='writing-tools-screen'] .ws-wide > h2
     )::first-letter {
-    /* display-xl's size on the title's own 40px line, so the row keeps its height. */
+    /* display-xl's size. A zero line height keeps the title's own 40px line, so the title
+       and everything beside it keep their height and place. */
     font-size: 56px;
-    line-height: 40px;
+    line-height: 0;
   }
 
   /*
-   * Poetry: an asterism (U+2042) in ornament at body size centred between the desk's sections
+   * Poetry: an asterism in ornament at the title size centred between the desk's sections
    * and the lectern's, with space-4 of room above and below it. The section after another
    * takes the asterism's line and space-4 under it at its top, and gives back what the
    * column's space-5 gap holds over space-4.
@@ -169,19 +181,21 @@
     :is(.rel-strand > section ~ section, .lectern-sec + .lectern-sec) {
     position: relative;
     margin-top: calc(var(--space-4) - var(--space-5));
-    padding-top: calc(22px + var(--space-4));
+    padding-top: calc(24px + var(--space-4));
   }
   :root[data-imprint='poetry']:not([data-phone])
     :is(.rel-strand > section ~ section, .lectern-sec + .lectern-sec)::before {
-    content: '\2042';
+    /* Three asterisks set as one, two under one: no bundled face has U+2042. */
+    content: '*\A*\2002*';
+    white-space: pre;
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
     text-align: center;
-    font-family: var(--font-body);
-    font-size: 15px;
-    line-height: 22px;
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 12px;
     font-weight: 400;
     font-style: normal;
     color: var(--ornament);
