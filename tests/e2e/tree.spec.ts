@@ -3,7 +3,7 @@ import { mkdtemp, readFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import type { ElectronApplication, Page } from '@playwright/test';
+import type { ElectronApplication, Locator, Page } from '@playwright/test';
 import { MongoClient } from 'mongodb';
 import { assembleGraph, buildGraph, generations, layoutTree } from '../../src/shared/domain/tree';
 import type { TreeGraph } from '../../src/shared/domain/tree';
@@ -365,16 +365,76 @@ test('FT-4 links and unions are drawn by type, ended unions carry their end year
   expect(new Set(patterns.slice(0, 4)).size).toBe(4);
   expect(patterns[5]).not.toBe('none');
   // Tomas has no family and no known parents; the Archivist has neither and an unknown birth.
-  await expect(node('Tomas Reyes').locator('rect.tnode-fam')).toHaveAttribute(
-    'data-family',
-    'none',
-  );
+  // DS-16: no family, no thread.
+  await expect(node('Tomas Reyes').locator('rect.tnode-fam')).toHaveCount(0);
   await expect(node('The Archivist')).toHaveAttribute('aria-label', /born unknown/);
   await expect(node('Sam Hale').locator('rect.tnode-fam')).toHaveAttribute(
     'data-family',
     'series-1',
   );
-  await expect(node('Iris Hale-Zhou').locator('rect.tnode-fam')).toHaveCount(2);
+  // DS-16: two families draw one thread, the first family's.
+  await expect(node('Iris Hale-Zhou').locator('rect.tnode-fam')).toHaveCount(1);
+  await expect(node('Iris Hale-Zhou').locator('rect.tnode-fam')).toHaveAttribute(
+    'data-family',
+    'series-1',
+  );
+});
+
+test('DS-16 a person carries a 3px thread of their first family on their tree card, their Characters row and their Story time row, and no text takes the colour', async () => {
+  await openBible(FIX);
+  await openTree();
+  /** A CSS colour as the browser computes it, for comparing with what an element draws. */
+  const computed = (css: string) =>
+    page.evaluate((c) => {
+      const probe = document.createElement('span');
+      probe.style.color = c;
+      document.body.append(probe);
+      const out = getComputedStyle(probe).color;
+      probe.remove();
+      return out;
+    }, css);
+  const hale = await computed('var(--series-1)');
+  const zhou = await computed('var(--series-2)');
+  // The tree card: a 3px rect down the card's left edge, the full height, in the family colour.
+  const thread = node('Zhou Wei').locator('rect.tnode-fam');
+  await expect(thread).toHaveAttribute('width', '3');
+  await expect(thread).toHaveAttribute('x', '0');
+  expect(await thread.evaluate((el) => getComputedStyle(el).fill)).toBe(zhou);
+  const name = node('Zhou Wei').locator('text.tnode-name');
+  expect(await name.evaluate((el) => getComputedStyle(el).fill)).not.toBe(zhou);
+
+  // The Characters list: the row's left edge, the first family's colour; no family, no thread.
+  await rail(page, 'Characters').click();
+  const row = (title: string) =>
+    page.getByTestId('entry-list').locator('.entry-row').filter({ hasText: title });
+  const edge = (loc: Locator) => loc.evaluate((el) => getComputedStyle(el).boxShadow);
+  await expect(row('Iris Hale-Zhou')).toHaveClass(/\bthread\b/);
+  expect(await edge(row('Iris Hale-Zhou'))).toBe(`${hale} 3px 0px 0px 0px inset`);
+  expect(await edge(row('Zhou Wei'))).toBe(`${zhou} 3px 0px 0px 0px inset`);
+  await expect(row('Tomas Reyes')).not.toHaveClass(/\bthread\b/);
+  expect(await edge(row('Tomas Reyes'))).toBe('none');
+  for (const t of ['Iris Hale-Zhou', 'Zhou Wei']) {
+    const color = await row(t)
+      .locator('.entry-title')
+      .evaluate((el) => getComputedStyle(el).color);
+    expect([hale, zhou]).not.toContain(color);
+  }
+
+  // The Story time dialog: each person's row starts with the thread.
+  await page
+    .getByTestId('status-bar')
+    .getByRole('button', { name: /^Story time/ })
+    .click();
+  const dialog = page.getByTestId('story-time-dialog');
+  await expect(dialog).toBeVisible();
+  const cell = (id: string) => dialog.locator(`tr[data-person="${id}"] > td`).first();
+  expect(await edge(cell('H5'))).toBe(`${hale} 3px 0px 0px 0px inset`);
+  expect(await edge(cell('Z2'))).toBe(`${zhou} 3px 0px 0px 0px inset`);
+  expect(await edge(cell('X1'))).toBe('none');
+  const person = dialog.locator('tr[data-person="Z2"]').getByTestId('year-person');
+  expect(await person.evaluate((el) => getComputedStyle(el).color)).not.toBe(zhou);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
 });
 
 test('FT-5 A45 the tree follows the story year: every node for 2040, 2041, and 2075 as in the TL-2 answers, and the unions', async () => {

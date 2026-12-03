@@ -1,7 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { useEntries } from './data';
 import { useStoryTime } from './storyTime';
-import { UndoControls } from './undoControls';
 import { useYearView } from './timeline/common';
 import { useStrandOptions } from './timeline/StoryTimeDialog';
 
@@ -100,7 +99,6 @@ export function TopBar(props: {
           ))}
         </select>
       </div>
-      <UndoControls />
       <div className="topbar-session">
         <button
           type="button"

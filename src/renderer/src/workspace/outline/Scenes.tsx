@@ -575,7 +575,7 @@ const SCROLL_STEP = 14;
  * trash pinned at the top. A divider starts a new section of chapters (a part
  * in the store) and is added or removed between any two chapters.
  */
-export function SceneOutline(props: { onOpen: Open }) {
+export function SceneOutline(props: { onOpen: Open; title?: string }) {
   const { version } = useStore();
   const { templates } = useBibleSettings();
   const ro = useWriteGuard();
@@ -1212,7 +1212,7 @@ export function SceneOutline(props: { onOpen: Open }) {
         data-testid="outline-scroll"
       >
         <div className="list-head scene-head" ref={head}>
-          <h2 id="outline-title">Outline</h2>
+          <h2 id="outline-title">{props.title ?? 'Outline'}</h2>
           <span className="row tight">
             {chapters.length > 1 && (
               <>
