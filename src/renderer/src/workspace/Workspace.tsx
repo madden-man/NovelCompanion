@@ -43,6 +43,7 @@ import { ImprintProvider, useImprint } from '../appearance';
 import { railName } from '../../../shared/imprints';
 import type { RailScreen } from '../../../shared/imprints';
 import { PhoneFrame } from './phone/PhoneFrame';
+import { Icon } from '../icons';
 import type { PhoneChooser } from './phone/PhoneFrame';
 import './shell.css';
 
@@ -201,6 +202,7 @@ function Frame({ bibles }: { bibles: ReactNode }) {
       aria-current={active ? 'page' : undefined}
       onClick={onClick}
     >
+      <Icon name={screen} size={18} className="rail-icon" />
       {name(screen)}
     </button>
   );
