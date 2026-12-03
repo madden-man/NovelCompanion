@@ -99,7 +99,7 @@ const momentDialog = (id: string) => page.locator(`[data-testid="moment-dialog"]
 const picked = () => view().getByTestId('picked-person');
 /**
  * EX-1: the picked person's chip ("Zhou Lan 周兰" and the age at the story year)
- * and then their life years ("1988"); the age is left to the EX-1 row.
+ * and then their life years (", 1988"); the age is left to the EX-1 row.
  */
 async function pickedIs(name: string, life: string) {
   const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
@@ -449,7 +449,7 @@ test('EX-1 the picked person in the head bar carries the age', async () => {
   await expect(chip().locator('.person-chip-name')).toHaveText('Zhou Lan');
   await expect(chip().locator('.person-chip-zh .zh-chars')).toHaveText('周兰');
   await expect(age()).toHaveText('52');
-  await expect(picked().locator('.bs-years')).toHaveText('1988');
+  await expect(picked().locator('.bs-years')).toHaveText(', 1988');
   const colour = (token: string) =>
     page.evaluate((t) => {
       const probe = document.createElement('span');

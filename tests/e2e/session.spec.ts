@@ -994,6 +994,26 @@ test("EX-1 the In this scene chips carry the age at the strand's year, the same 
   ).toBeVisible();
   await strandYear('2045');
   await same('14', '60');
+
+  // A present character in the trash is a plain chip that still has its remove control.
+  const { entry: wen } = await invoke('entry.create', {
+    collection: 'characters',
+    data: { title: 'Wen Ash', names: { full: 'Wen Ash' }, birth: { year: 2000 } },
+  });
+  const present = async () => (await strandOf('CH6', 'CH6-present')).characterIds;
+  await row.getByRole('button', { name: 'Add a character to this scene' }).click();
+  await row.getByLabel('Character to add to this scene').fill('Wen Ash');
+  await row.getByRole('option', { name: 'Wen Ash' }).click();
+  await expect.poll(present).toEqual(['H5', 'H3', wen._id]);
+  await page.keyboard.press('Escape');
+  await expect(row.locator(`[data-testid="person-chip"][data-id="${wen._id}"]`)).toBeVisible();
+  await invoke('entry.delete', { collection: 'characters', id: wen._id });
+  await expect(row.getByTestId('person-chip')).toHaveCount(2);
+  const trashed = row.locator('.chip:not(.person-chip)').filter({ hasText: 'Wen Ash' });
+  await expect(trashed).toContainText('(in the trash)');
+  await trashed.getByRole('button', { name: 'Remove Wen Ash from In this scene' }).click();
+  await expect.poll(present).toEqual(['H5', 'H3']);
+  await expect(trashed).toHaveCount(0);
 });
 
 test('EX-6 the title bar shows the ribbon mark at 20px beside the app name', async () => {

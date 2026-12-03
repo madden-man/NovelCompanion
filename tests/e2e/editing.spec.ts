@@ -411,6 +411,44 @@ test("EX-1 a world event's characters show their ages at the story year and the 
   await expect(chip(otto)).toHaveCount(0);
 });
 
+test("EX-1 a world event's character in the trash is a plain chip with the in the trash words and a remove that still works", async () => {
+  const { entry: ivo } = await invoke('entry.create', {
+    collection: 'characters',
+    data: { title: 'Ivo Quill', names: { full: 'Ivo Quill' }, birth: { year: 2001 } },
+  });
+  const { lists } = await invoke('lists.get', {});
+  const categoryId = lists.find((l) => l._id === 'eventCategories')!.items[0]!.id;
+  const { entry: event } = await invoke('entry.create', {
+    collection: 'worldEvents',
+    data: {
+      title: 'The Quill drought',
+      start: { year: 2041 },
+      categoryId,
+      characterIds: [ivo._id],
+    },
+  });
+  await invoke('entry.delete', { collection: 'characters', id: ivo._id });
+  await openSection('worldEvents');
+  await page
+    .getByTestId('entry-list')
+    .getByRole('button', { name: /^The Quill drought/ })
+    .click();
+  const chars = field(page.getByTestId('editor'), 'characterIds');
+  await expect(chars.getByTestId('person-chip')).toHaveCount(0);
+  await expect(chars.locator('.chips > .chip')).toHaveText(['Ivo Quill×']);
+  await expect(chars.locator('.chips > .caption')).toHaveText('(in the trash)');
+  await chars.getByRole('button', { name: 'Remove Ivo Quill from Characters affected' }).click();
+  await waitSaved(page);
+  await expect
+    .poll(
+      async () =>
+        (await invoke('entry.get', { collection: 'worldEvents', id: event._id })).entry
+          .characterIds,
+    )
+    .toEqual([]);
+  await expect(chars.locator('.chips > .caption')).toHaveCount(0);
+});
+
 test('ED-5 Move to trash asks once, moves the entry to the trash, and restores it', async () => {
   await openSection('characters');
   await page

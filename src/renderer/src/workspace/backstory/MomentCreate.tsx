@@ -49,8 +49,8 @@ export function MomentCreate(props: {
             <PersonChip character={props.character} year={props.year} />
           ) : (
             person.name
-          )}{' '}
-          <span className="bs-years">{lifeYears(person)}</span>
+          )}
+          <span className="bs-years">, {lifeYears(person)}</span>
         </span>
         <button
           type="button"
