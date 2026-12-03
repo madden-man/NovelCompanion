@@ -154,6 +154,6 @@ describe('DS-9 the bookmark sentence', () => {
     expect(s).toBe(
       'You were writing an untitled chapter. It is 2045; Iris Hale-Zhou is 14 and Daniel Hale is 60.',
     );
-    expect(s).not.toMatch(/—/);
+    expect(s).not.toContain(String.fromCharCode(0x2014));
   });
 });
