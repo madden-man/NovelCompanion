@@ -514,11 +514,17 @@ export function ImprintChoices(props: {
             checked={props.value === i}
             disabled={props.disabled}
             onChange={() => props.onPick(i)}
+            aria-labelledby={`${name}-${i}`}
+            aria-describedby={`${name}-${i}-room`}
             data-testid={`${prefix}-${i}`}
           />
           <span className="stack tight">
-            <span className="body-strong">{IMPRINT_INFO[i].name}</span>
-            <span className="caption">{IMPRINT_INFO[i].room}</span>
+            <span className="body-strong" id={`${name}-${i}`}>
+              {IMPRINT_INFO[i].name}
+            </span>
+            <span className="caption" id={`${name}-${i}-room`}>
+              {IMPRINT_INFO[i].room}
+            </span>
           </span>
         </label>
       ))}
@@ -535,17 +541,22 @@ function ImprintSettings() {
   const undo = useUndo();
   const ro = useWriteGuard();
   const [error, setError] = useState<string | null>(null);
+  // The pick shows at once; the stored value takes over when it arrives.
+  const [shown, setShown] = useState<{ imprint?: Imprint; plainNames?: boolean }>({});
+  useEffect(() => setShown({}), [settings.imprint, settings.plainNames]);
   const change = async (write: () => Promise<void>) => {
     try {
       await undo.flush();
       await write();
       setError(null);
     } catch (e) {
+      setShown({});
       setError(plainError(e));
     }
   };
   const pick = (after: Imprint) =>
     change(async () => {
+      setShown((s) => ({ ...s, imprint: after }));
       const before = settings.imprint;
       if (before === after) return;
       await call('settings.set', { imprint: after });
@@ -554,6 +565,7 @@ function ImprintSettings() {
     });
   const plain = (after: boolean) =>
     change(async () => {
+      setShown((s) => ({ ...s, plainNames: after }));
       const before = settings.plainNames;
       if (before === after) return;
       await call('settings.set', { plainNames: after });
@@ -563,11 +575,15 @@ function ImprintSettings() {
     <>
       <fieldset className="panel stack tight" data-testid="imprint-settings">
         <legend className="label">Imprint</legend>
-        <ImprintChoices value={settings.imprint} disabled={ro.off} onPick={(i) => void pick(i)} />
+        <ImprintChoices
+          value={shown.imprint ?? settings.imprint}
+          disabled={ro.off}
+          onPick={(i) => void pick(i)}
+        />
         <label className="row tight">
           <input
             type="checkbox"
-            checked={settings.plainNames}
+            checked={shown.plainNames ?? settings.plainNames}
             disabled={ro.off}
             onChange={(e) => void plain(e.target.checked)}
             data-testid="plain-names"
