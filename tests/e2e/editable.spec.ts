@@ -632,7 +632,7 @@ test('IP-1 NF-2 every kind works from the keyboard and labels use the primary te
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
     const read = await page.evaluate(() => {
       const probe = document.createElement('span');
-      probe.style.color = 'var(--fg)';
+      probe.style.color = 'var(--ink)';
       document.body.append(probe);
       const fg = getComputedStyle(probe).color;
       probe.remove();
@@ -652,7 +652,7 @@ test('IP-1 NF-2 every kind works from the keyboard and labels use the primary te
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
     const read = await p.evaluate((el) => {
       const probe = document.createElement('span');
-      probe.style.color = 'var(--fg)';
+      probe.style.color = 'var(--ink)';
       document.body.append(probe);
       const fg = getComputedStyle(probe).color;
       probe.remove();

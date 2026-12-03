@@ -9,11 +9,11 @@
 .bible-list {
   margin: 0;
   padding-left: 20px;
-  color: var(--fg);
+  color: var(--ink);
 }
 .bible-list li {
   padding-block: 6px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 .bible-name {
   font-weight: 600;
@@ -21,13 +21,13 @@
   overflow-wrap: anywhere;
 }
 .bible-list .id {
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 
 /* Workspace (M1, A43): rail, list, editor; no inspector column outside the tree. Colors come only from theme tokens. */
 body {
   background: var(--bg);
-  color: var(--fg);
+  color: var(--ink);
 }
 .shell.wide {
   max-width: none;
@@ -79,7 +79,7 @@ body {
 }
 .ws-list {
   grid-area: list;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--line);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -124,8 +124,8 @@ body {
   flex-direction: column;
   gap: 3px;
   padding: 6px 8px;
-  border-radius: var(--radius);
-  color: var(--fg);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
 }
 .entry-row:hover {
   background: var(--surface-2);
@@ -201,14 +201,14 @@ body {
   margin: 0;
 }
 fieldset.ed-field {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px 12px 12px;
 }
 .ed-label {
   font-weight: 600;
   font-size: 0.88rem;
-  color: var(--fg);
+  color: var(--ink);
 }
 legend.ed-label {
   padding: 0 4px;
@@ -219,7 +219,7 @@ legend.ed-label {
   gap: 3px;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
 }
 .check-label {
   display: flex;
@@ -229,13 +229,13 @@ legend.ed-label {
 .ed-hint {
   margin: 0;
   font-size: 0.8rem;
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 .ed-warning,
 .ed-error {
   margin: 0;
   font-size: 0.85rem;
-  color: var(--fg);
+  color: var(--ink);
   padding: 4px 8px;
   border-left: 3px solid var(--warning-ink);
   background: color-mix(in oklab, var(--warning) 14%, var(--surface));
@@ -288,11 +288,11 @@ legend.ed-label {
   font-weight: 700;
   padding: 0 3px;
   border-radius: 4px;
-  color: var(--fg);
+  color: var(--ink);
 }
 .chip-remove:hover,
 .chip-remove:focus-visible {
-  background: var(--border);
+  background: var(--line);
 }
 /* NF-2: a background change alone is too faint to show focus. */
 .chip-remove:focus-visible {
@@ -302,7 +302,7 @@ legend.ed-label {
 .link-kind {
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--fg-2);
+  color: var(--ink-2);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -321,7 +321,7 @@ legend.ed-label {
   gap: 8px;
 }
 .item-card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 6px;
   padding: 8px 10px;
   background: var(--surface-2);
@@ -352,13 +352,13 @@ legend.ed-label {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 6px;
   background: var(--surface);
   padding: 4px;
   max-height: 200px;
   overflow: auto;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 .picker button {
   all: unset;
@@ -368,7 +368,7 @@ legend.ed-label {
   align-items: baseline;
   padding: 4px 8px;
   border-radius: 4px;
-  color: var(--fg);
+  color: var(--ink);
 }
 .picker button:hover,
 .picker button.active,
@@ -386,13 +386,13 @@ legend.ed-label {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--fg-2);
+  color: var(--ink-2);
   min-width: 84px;
 }
 .autosave {
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -427,16 +427,16 @@ legend.ed-label {
   border-left: 3px solid var(--accent);
   background: var(--surface-2);
   border-radius: 0 4px 4px 0;
-  color: var(--fg);
+  color: var(--ink);
 }
 .stack-list li.redo {
-  border-left-color: var(--border-strong);
-  color: var(--fg-2);
+  border-left-color: var(--line-strong);
+  color: var(--ink-2);
 }
 .stack-list li.empty {
   border: 0;
   background: none;
-  color: var(--fg-2);
+  color: var(--ink-2);
   padding-left: 0;
 }
 .link-btn {
@@ -459,11 +459,11 @@ legend.ed-label {
 }
 .kv dt {
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
 }
 .kv dd {
   margin: 0;
-  color: var(--fg);
+  color: var(--ink);
 }
 .confirm {
   border-color: var(--critical);
@@ -492,7 +492,7 @@ legend.ed-label {
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 6px;
 }
 .lists-grid {
@@ -518,12 +518,12 @@ legend.ed-label {
 }
 .drawer {
   background: var(--surface);
-  color: var(--fg);
+  color: var(--ink);
   width: min(860px, 100%);
   height: 100%;
   overflow-y: auto;
-  border-left: 1px solid var(--border-strong);
-  box-shadow: var(--shadow);
+  border-left: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-1);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -542,13 +542,13 @@ legend.ed-label {
 }
 .diff-table th[scope='row'] {
   font-weight: 600;
-  color: var(--fg);
-  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
   white-space: normal;
 }
 .diff-table del {
   text-decoration: line-through;
-  color: var(--fg);
+  color: var(--ink);
   text-decoration-color: var(--critical);
 }
 .diff-table ins {
@@ -570,7 +570,7 @@ legend.ed-label {
   }
   .ws-list {
     border-right: 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--line);
     max-height: 260px;
   }
   .ws-wide-area {
@@ -589,7 +589,7 @@ legend.ed-label {
     flex-wrap: wrap;
     max-height: none;
     border-right: 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--line);
   }
   .ws-wide-area {
     grid-column: auto;
@@ -651,7 +651,7 @@ legend.ed-label {
 .tree-inspector {
   /* A45: the containing block for its screen-reader labels, so they scroll with it, not the page. */
   position: relative;
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--line);
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -669,10 +669,10 @@ legend.ed-label {
   justify-content: space-between;
 }
 .tree-family-head .eyebrow {
-  color: var(--fg);
+  color: var(--ink);
 }
 .tree-family {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding-top: 10px;
 }
 .tree-backstory {
@@ -693,9 +693,9 @@ legend.ed-label {
 }
 .tree-wrap {
   position: relative;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--chart-surface);
+  background: var(--grid-surface);
   /* The tree takes what the toolbar leaves of the middle column (A45). */
   flex: 1 1 auto;
   min-height: 160px;
@@ -754,7 +754,7 @@ legend.ed-label {
   max-height: 60vh;
   overflow-y: auto;
   padding: 10px 12px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 .tnode {
   cursor: pointer;
@@ -764,7 +764,7 @@ legend.ed-label {
 }
 .tnode-box {
   fill: var(--surface);
-  stroke: var(--border-strong);
+  stroke: var(--line-strong);
   stroke-width: 1.5;
 }
 .tnode:hover .tnode-box,
@@ -783,7 +783,7 @@ legend.ed-label {
   stroke-dasharray: 6 4;
 }
 .tnode.dead .tnode-box {
-  stroke: var(--fg);
+  stroke: var(--ink);
   stroke-width: 2.5;
 }
 .tnode.unknown .tnode-box {
@@ -794,21 +794,21 @@ legend.ed-label {
   stroke-width: 2.5;
 }
 .tnode-name {
-  fill: var(--fg);
+  fill: var(--ink);
   font-size: 13px;
   font-weight: 700;
 }
 .tnode-years {
-  fill: var(--fg-2);
+  fill: var(--ink-2);
   font-size: 12px;
 }
 .tnode-state {
-  fill: var(--fg);
+  fill: var(--ink);
   font-size: 12px;
   font-weight: 600;
 }
 .tnode.dying .tnode-state {
-  fill: var(--fg);
+  fill: var(--ink);
   font-weight: 700;
 }
 .tnode-toggle circle {
@@ -816,7 +816,7 @@ legend.ed-label {
   stroke: var(--accent);
 }
 .tnode-toggle text {
-  fill: var(--fg);
+  fill: var(--ink);
   font-size: 12px;
   font-weight: 700;
 }
@@ -842,12 +842,12 @@ legend.ed-label {
 }
 .tnode-fam.fam-none,
 .sw.fam-none {
-  fill: var(--border-strong);
-  background: var(--border-strong);
+  fill: var(--line-strong);
+  background: var(--line-strong);
 }
 .tlink {
   fill: none;
-  stroke: var(--fg-2);
+  stroke: var(--ink-2);
   stroke-width: 2;
 }
 .tlink.adoptive {
@@ -864,7 +864,7 @@ legend.ed-label {
 }
 .tunion {
   fill: none;
-  stroke: var(--fg);
+  stroke: var(--ink);
   stroke-width: 2.5;
 }
 .tunion.partnered {
@@ -874,14 +874,14 @@ legend.ed-label {
   stroke-dasharray: 2 3;
 }
 .tunion.ended {
-  stroke: var(--fg-3);
+  stroke: var(--ink-3);
 }
 .tunion.future {
-  stroke: var(--fg-3);
+  stroke: var(--ink-3);
   stroke-dasharray: 1 4;
 }
 .tunion-end {
-  fill: var(--fg-2);
+  fill: var(--ink-2);
   font-size: 11px;
   font-weight: 600;
 }
@@ -891,7 +891,7 @@ legend.ed-label {
   gap: 8px 16px;
   font-size: 0.85rem;
   align-items: center;
-  color: var(--fg);
+  color: var(--ink);
 }
 .legend .sw {
   display: inline-block;
@@ -919,7 +919,7 @@ legend.ed-label {
   padding: 6px 8px;
   border-radius: 6px;
   background: color-mix(in oklab, var(--warning) 16%, var(--surface));
-  color: var(--fg);
+  color: var(--ink);
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -932,15 +932,15 @@ legend.ed-label {
   gap: 6px;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
   padding-bottom: 6px;
 }
 .embedded-editor {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding-top: 10px;
 }
 .char-page {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 12px 14px;
   background: var(--surface);
@@ -949,7 +949,7 @@ legend.ed-label {
 .char-page h4 {
   margin: 6px 0 2px;
   font-size: 0.95rem;
-  color: var(--fg);
+  color: var(--ink);
 }
 .char-head {
   display: flex;
@@ -961,14 +961,14 @@ legend.ed-label {
 .char-name {
   font-family: var(--font-display);
   font-size: 1.3rem;
-  color: var(--fg);
+  color: var(--ink);
 }
 .char-years {
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 .char-age {
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
   margin: 0;
 }
 .char-grid {
@@ -989,7 +989,7 @@ legend.ed-label {
   gap: 12px;
 }
 .char-section {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding: 6px 0;
 }
 .char-section > summary {
@@ -1000,7 +1000,7 @@ legend.ed-label {
   gap: 4px 10px;
   align-items: baseline;
   padding: 6px 0;
-  color: var(--fg);
+  color: var(--ink);
 }
 .char-section > summary::-webkit-details-marker {
   display: none;
@@ -1011,8 +1011,8 @@ legend.ed-label {
   width: 0.5em;
   height: 0.5em;
   margin-right: 2px;
-  border-right: 2px solid var(--fg);
-  border-bottom: 2px solid var(--fg);
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
   transform: translateY(-0.15em) rotate(-45deg);
   transition: transform 120ms ease;
 }
@@ -1029,7 +1029,7 @@ legend.ed-label {
   font-size: 0.95rem;
 }
 .char-section-hint {
-  color: var(--fg-2);
+  color: var(--ink-2);
   font-size: 0.85rem;
 }
 .char-section-body {
@@ -1092,7 +1092,7 @@ table.compact th {
   gap: 4px;
   min-width: 8em;
   max-width: 280px;
-  background: var(--fg);
+  background: var(--ink);
   color: var(--bg);
   font-family: var(--font-body);
   font-size: 0.8rem;
@@ -1100,7 +1100,7 @@ table.compact th {
   padding: 6px 8px;
   border-radius: 6px;
   white-space: normal;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 .zh-linked {
   cursor: pointer;
@@ -1121,7 +1121,7 @@ table.compact th {
   }
   .tree-inspector {
     border-left: 0;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--line);
     max-height: none;
   }
 }
@@ -1147,7 +1147,7 @@ div.field {
   gap: 4px;
   font-weight: 600;
   font-size: 0.85rem;
-  color: var(--fg);
+  color: var(--ink);
 }
 .tree-svg:focus-visible {
   outline: 3px solid var(--accent);
@@ -1171,11 +1171,11 @@ div.field {
   fill: var(--series-4);
 }
 .tl-life.fam-none {
-  fill: var(--fg-3);
+  fill: var(--ink-3);
 }
 .chip.fam.fam-none {
   background: var(--surface-2);
-  border-color: var(--border-strong);
+  border-color: var(--line-strong);
 }
 .ws-status strong {
   color: var(--ink);
@@ -1194,10 +1194,10 @@ div.field {
 }
 .dialog {
   background: var(--surface);
-  color: var(--fg);
-  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
   border-radius: 10px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
   width: min(980px, 100%);
   padding: 16px;
 }
@@ -1243,7 +1243,7 @@ div.field {
   align-items: center;
   gap: 6px;
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
 }
 .st::before {
   content: '';
@@ -1251,7 +1251,7 @@ div.field {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--sc, var(--fg-3));
+  background: var(--sc, var(--ink-3));
 }
 .st.alive {
   --sc: var(--good);
@@ -1260,7 +1260,7 @@ div.field {
   --sc: var(--serious);
 }
 .st.dead {
-  --sc: var(--fg-3);
+  --sc: var(--ink-3);
 }
 .st.unborn {
   --sc: var(--series-4);
@@ -1290,17 +1290,17 @@ tr.is-story-year td {
   white-space: nowrap;
   font-size: 11px;
   font-weight: 700;
-  color: var(--fg);
-  background: color-mix(in oklab, var(--chart-surface) 85%, transparent);
+  color: var(--ink);
+  background: color-mix(in oklab, var(--grid-surface) 85%, transparent);
   padding: 0 4px;
   border-radius: 3px;
 }
 .tl-wrap {
   position: relative;
   flex: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--chart-surface);
+  background: var(--grid-surface);
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -1310,45 +1310,45 @@ tr.is-story-year td {
 }
 .tl-text {
   font-size: 11px;
-  fill: var(--fg);
+  fill: var(--ink);
 }
 .tl-text.sec {
-  fill: var(--fg-2);
+  fill: var(--ink-2);
 }
 .tl-lane {
   font-weight: 700;
 }
 .tl-grid {
-  stroke: var(--grid);
+  stroke: var(--grid-line);
   stroke-width: 1;
 }
 .tl-axis {
-  stroke: var(--axis);
+  stroke: var(--grid-axis);
   stroke-width: 1;
 }
 .tl-era {
   fill: var(--surface-2);
-  stroke: var(--border-strong);
+  stroke: var(--line-strong);
   stroke-width: 1;
 }
 .tl-ev-dot {
-  fill: var(--fg-2);
-  stroke: var(--chart-surface);
+  fill: var(--ink-2);
+  stroke: var(--grid-surface);
   stroke-width: 1;
 }
 .tl-ev-dot.formative {
-  stroke: var(--fg);
+  stroke: var(--ink);
   stroke-width: 2;
 }
 .tl-ev-range {
-  stroke: var(--fg-2);
+  stroke: var(--ink-2);
   stroke-width: 2;
 }
 .tl-chap-p {
   fill: var(--planned);
 }
 .tl-chap-b {
-  fill: var(--chart-surface);
+  fill: var(--grid-surface);
   stroke: var(--planned);
   stroke-width: 2;
 }
@@ -1362,7 +1362,7 @@ tr.is-story-year td {
   stroke-width: 2;
 }
 .tl-cursor-label {
-  fill: var(--fg);
+  fill: var(--ink);
   font-weight: 700;
 }
 .tl-mark {
@@ -1371,7 +1371,7 @@ tr.is-story-year td {
 }
 .tl-mark:hover .tl-ev-dot,
 .tl-mark:focus-visible .tl-ev-dot {
-  stroke: var(--fg);
+  stroke: var(--ink);
   stroke-width: 2;
 }
 .tl-mark:focus-visible .tl-era,
@@ -1391,7 +1391,7 @@ tr.is-story-year td {
 .tooltip {
   position: absolute;
   pointer-events: none;
-  background: var(--fg);
+  background: var(--ink);
   color: var(--bg);
   padding: 6px 9px;
   border-radius: 6px;
@@ -1399,7 +1399,7 @@ tr.is-story-year td {
   width: max-content;
   max-width: 280px;
   z-index: 10;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 .tooltip strong {
   color: var(--bg);
@@ -1411,13 +1411,13 @@ tr.is-story-year td {
 /* M4: outline grid, place tree, glossary cards. Colors come only from theme tokens. */
 .zh-tip .btn {
   background: var(--surface);
-  color: var(--fg);
-  border-color: var(--border-strong);
+  color: var(--ink);
+  border-color: var(--line-strong);
 }
 .ol-scroll {
   overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   max-height: 60vh;
   /* A flex child of the scrolling panel: keep its height rather than shrink to fit. */
@@ -1435,7 +1435,7 @@ tr.is-story-year td {
 .ol-row {
   display: grid;
   grid-template-columns: 220px auto;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
   align-items: stretch;
 }
 .ol-row.selected {
@@ -1474,8 +1474,8 @@ tr.is-story-year td {
   width: 220px;
   background: inherit;
   background-color: var(--surface);
-  border-right: 1px solid var(--border);
-  color: var(--fg);
+  border-right: 1px solid var(--line);
+  color: var(--ink);
   font-weight: 600;
 }
 .ol-head .ol-label {
@@ -1489,7 +1489,7 @@ tr.is-story-year td {
   cursor: grab;
 }
 .ol-no {
-  color: var(--fg-2);
+  color: var(--ink-2);
   min-width: 1.6em;
 }
 .ol-title {
@@ -1514,11 +1514,11 @@ tr.is-story-year td {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font-size: 0.72rem;
-  color: var(--fg-2);
+  color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 .ol-year.now {
-  color: var(--fg);
+  color: var(--ink);
   font-weight: 700;
 }
 .ol-group {
@@ -1527,7 +1527,7 @@ tr.is-story-year td {
   padding: 4px 8px;
   font-weight: 700;
   background: var(--surface-2);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
   width: 100%;
 }
 .ol-group.part {
@@ -1556,12 +1556,12 @@ tr.is-story-year td {
   box-sizing: border-box;
 }
 .ol-mark.primary {
-  background: var(--fg);
-  border: 2px solid var(--fg);
+  background: var(--ink);
+  border: 2px solid var(--ink);
 }
 .ol-mark.backstory {
   background: transparent;
-  border: 2px solid var(--fg);
+  border: 2px solid var(--ink);
 }
 .ol-mark.swatch {
   position: static;
@@ -1598,7 +1598,7 @@ tr.is-story-year td {
 .ol-legend {
   flex-wrap: wrap;
   gap: 4px 16px;
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 .beat-list {
   list-style: none;
@@ -1614,8 +1614,8 @@ tr.is-story-year td {
   align-items: center;
   gap: 8px;
   padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   cursor: grab;
 }
@@ -1647,10 +1647,10 @@ tr.is-story-year td {
   gap: 4px;
   margin-top: 6px;
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface);
-  color: var(--fg);
+  color: var(--ink);
 }
 .zh-meaning {
   margin-top: 4px;
@@ -1662,11 +1662,11 @@ tr.is-story-year td {
   max-width: 280px;
   padding: 6px 8px;
   border-radius: 6px;
-  background: var(--fg);
+  background: var(--ink);
   color: var(--bg);
   font-size: 0.8rem;
   font-weight: 500;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
   pointer-events: none;
 }
 .rail-search {
@@ -1677,7 +1677,7 @@ tr.is-story-year td {
   box-sizing: border-box;
 }
 .search-results .entry-row {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
 }
 .chip[data-state='decided'] {
   background: var(--accent-soft);
@@ -1692,12 +1692,12 @@ tr.is-story-year td {
   max-width: 14rem;
 }
 .shape-toggle {
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   padding: 6px 10px;
 }
 .shape-toggle legend {
-  color: var(--fg);
+  color: var(--ink);
   font-weight: 600;
   padding: 0 4px;
 }
@@ -1708,16 +1708,16 @@ label.check {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  color: var(--fg);
+  color: var(--ink);
 }
 .import-fail {
-  color: var(--fg);
+  color: var(--ink);
   border-left: 3px solid var(--critical);
   padding-left: 6px;
 }
 .import-values {
   display: block;
-  color: var(--fg);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .fail-list,
@@ -1747,8 +1747,8 @@ label.check {
 .doc-preview {
   max-height: 24rem;
   overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 8px 12px;
   background: var(--surface);
 }
@@ -1839,7 +1839,7 @@ fieldset.write-group[disabled] {
   align-items: flex-start;
   gap: 10px 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 .char-line > fieldset.write-group > .ed-field {
   flex: 0 1 auto;
@@ -1850,7 +1850,7 @@ fieldset.write-group[disabled] {
 }
 .char-line .char-age {
   margin-left: auto;
-  color: var(--fg);
+  color: var(--ink);
 }
 /* A hint wraps to its field's controls instead of widening the field. */
 .char-line .ed-hint {
@@ -1862,7 +1862,7 @@ fieldset.write-group[disabled] {
   padding-inline: 4px;
 }
 .char-line .date-box-input::placeholder {
-  color: var(--fg-2);
+  color: var(--ink-2);
   opacity: 1;
 }
 .fam-field .chips {
@@ -1876,7 +1876,7 @@ fieldset.write-group[disabled] {
 }
 /* A43: links, dates, history and trash at the foot of every entry page, side by side when there is room. */
 .entry-tools {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding-top: 12px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -1894,8 +1894,8 @@ fieldset.write-group[disabled] {
 .row-editor {
   margin: 6px 0 10px;
   padding: 12px 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   min-width: 0;
 }

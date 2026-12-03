@@ -36,7 +36,7 @@ const THEMES = ['light', 'dark'] as const;
 /** The surfaces any element without its own background can sit on. */
 const AMBIENT = ['--bg', '--surface', '--surface-2'];
 /** SVG text also sits on the chart surface. */
-const SVG_AMBIENT = [...AMBIENT, '--chart-surface'];
+const SVG_AMBIENT = [...AMBIENT, '--grid-surface'];
 
 /**
  * Token uses that are decoration, each with why. Everything else that draws
@@ -45,7 +45,7 @@ const SVG_AMBIENT = [...AMBIENT, '--chart-surface'];
 const DECORATIVE: { token: RegExp; why: string }[] = [
   {
     token: /^var\(--(border|line)\)$/,
-    why: 'Dividers and panel edges; no control relies on --border alone (asserted below).',
+    why: 'Dividers and panel edges; no control relies on --line alone (asserted below).',
   },
   {
     token: /^var\(--(grid|axis|grid-line|grid-axis)\)$/,
@@ -323,11 +323,11 @@ describe('NF-2 contrast of the token pairs in both themes', () => {
     });
   }
 
-  test('NF-2 no control is outlined only by the decorative --border token', () => {
+  test('NF-2 no control is outlined only by the decorative --line token', () => {
     const offenders = rules
       .filter((r) => r.selector.split(',').some((s) => CONTROL.test(s)))
       .filter((r) =>
-        [...r.decls].some(([p, v]) => borderColorValue(p, v)?.trim() === 'var(--border)'),
+        [...r.decls].some(([p, v]) => borderColorValue(p, v)?.trim() === 'var(--line)'),
       )
       .filter((r) => !/:(hover|disabled)|\[disabled\]/.test(r.selector))
       .map((r) => r.selector);

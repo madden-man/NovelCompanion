@@ -467,24 +467,6 @@
   --settle: linear;
 }
 
-/* The names stylesheets used before A59, as aliases of the new tokens until
-   wave 2 rewrites the last of them. Declared once, after the tokens, so they
-   follow every theme. */
-:root {
-  --fg: var(--ink);
-  --fg-2: var(--ink-2);
-  --fg-3: var(--ink-3);
-  --border: var(--line);
-  --border-strong: var(--line-strong);
-  --accent-ink: var(--on-accent);
-  --chart-surface: var(--grid-surface);
-  --grid: var(--grid-line);
-  --axis: var(--grid-axis);
-  --muted-axis: var(--ink-3);
-  --radius: var(--radius-sm);
-  --shadow: var(--shadow-1);
-}
-
 /* DS-15: the type scale, thirteen styles and cjk. */
 .display-xl {
   font-family: var(--font-display);

@@ -12,14 +12,14 @@
 }
 .year-era {
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
   padding-bottom: 2px;
 }
 .year-dialog .time-controls {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px 18px;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 .year-dialog h3 {
   margin: 0;
@@ -35,13 +35,13 @@
   gap: 12px;
 }
 .year-more {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding-top: 10px;
 }
 .year-more > summary {
   cursor: pointer;
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
   padding: 4px 0;
 }
 .year-more > summary:focus-visible {

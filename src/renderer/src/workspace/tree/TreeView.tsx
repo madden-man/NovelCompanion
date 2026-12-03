@@ -1036,7 +1036,7 @@ export function TreeView(props: {
       root.setAttribute('data-theme', 'light');
       let markup: string;
       try {
-        const bg = getComputedStyle(el).getPropertyValue('--chart-surface').trim() || '#ffffff';
+        const bg = getComputedStyle(el).getPropertyValue('--grid-surface').trim() || '#ffffff';
         markup = standaloneSvg(el, bbox, bg);
       } finally {
         if (before === null) root.removeAttribute('data-theme');

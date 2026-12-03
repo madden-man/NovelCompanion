@@ -21,9 +21,9 @@
   font-size: 1.05rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--fg);
+  color: var(--ink);
   background: var(--surface-2);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 12px;
   cursor: pointer;
   touch-action: manipulation;
@@ -51,13 +51,13 @@
   border: 2px solid var(--time);
   border-radius: 12px;
   background: var(--time-soft);
-  color: var(--fg);
+  color: var(--ink);
 }
 :root[data-phone] .ph-frame .ph-dial-era {
   margin: -6px 0 0;
   text-align: center;
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
 }
 :root[data-phone] .ph-frame .ph-dial input[type='range'] {
   width: 100%;
@@ -76,10 +76,10 @@
   height: var(--ph-target);
   min-height: var(--ph-target);
   padding: 0 10px;
-  color: var(--fg);
+  color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
 }
 :root[data-phone] .ph-frame .ph-dial-date,
 :root[data-phone] .ph-frame .ph-dial-age {
@@ -133,7 +133,7 @@
   font: inherit;
   font-size: 1.05rem;
   text-align: left;
-  color: var(--fg);
+  color: var(--ink);
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -165,11 +165,11 @@
   flex: none;
   max-width: 50%;
   text-align: right;
-  color: var(--fg);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 :root[data-phone] .ph-frame .ph-yp-sub {
-  color: var(--fg-2);
+  color: var(--ink-2);
   font-size: 0.85rem;
 }
 :root[data-phone] .ph-frame .ph-yp-none {
@@ -182,5 +182,5 @@
 :root[data-phone] .ph-frame .ph-yp-empty {
   margin: 0;
   padding: 6px 4px;
-  color: var(--fg-2);
+  color: var(--ink-2);
 }

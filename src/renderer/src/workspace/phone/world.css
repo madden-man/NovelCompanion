@@ -40,7 +40,7 @@
   padding: 4px 8px;
   gap: 12px;
   border-left: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 :root[data-phone] .ph-frame .wg-around .we-col:first-child {
   border-top: 0;
@@ -68,8 +68,8 @@
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 :root[data-phone] .ph-frame .ph-seg-btn {
@@ -79,18 +79,18 @@
   padding: 0 6px;
   font: inherit;
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
   background: transparent;
   border: 0;
   touch-action: manipulation;
   cursor: pointer;
 }
 :root[data-phone] .ph-frame .ph-seg-btn + .ph-seg-btn {
-  border-left: 1px solid var(--border-strong);
+  border-left: 1px solid var(--line-strong);
 }
 :root[data-phone] .ph-frame .ph-seg-btn[aria-pressed='true'] {
   background: var(--accent-soft);
-  color: var(--fg);
+  color: var(--ink);
 }
 :root[data-phone] .ph-frame .ph-seg-btn:focus-visible {
   outline: 2px solid var(--accent);
@@ -111,7 +111,7 @@
   font-weight: 700;
   line-height: 22px;
   text-align: center;
-  color: var(--accent-ink);
+  color: var(--on-accent);
   background: var(--accent);
 }
 :root[data-phone] .ph-frame .ph-world-filters {
@@ -132,10 +132,10 @@
   height: var(--ph-target);
   min-height: var(--ph-target);
   padding: 0 10px;
-  color: var(--fg);
+  color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
 }
 :root[data-phone] .ph-frame .ph-world-filters .wg-regions {
   display: flex;
@@ -257,11 +257,11 @@
   transform: translate(-50%, -50%);
 }
 :root[data-phone] .ph-frame .ph-grid .wg-marker:hover {
-  border-color: var(--chart-surface);
+  border-color: var(--grid-surface);
 }
 :root[data-phone] .ph-frame .ph-grid .wg-marker.dragging,
 :root[data-lifted] .ph-frame .ph-grid .wg-era.dragging {
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 /* Each row's add is its held first cell, a "+" no marker can cover; what a tap
    scrolls into view clears the fixed top and bottom bars. */

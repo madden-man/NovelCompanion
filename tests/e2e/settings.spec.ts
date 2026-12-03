@@ -709,7 +709,7 @@ test('IP-15 an instruction saves from its box, Reset to default puts the default
   // The footer is read-only text in the primary text colour.
   await expect(footer.locator('input, textarea, [contenteditable="true"]')).toHaveCount(0);
   const fg = await page.evaluate(() =>
-    getComputedStyle(document.documentElement).getPropertyValue('--fg').trim(),
+    getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(),
   );
   expect(fg).not.toBe('');
   const text = card.getByTestId(`instructions-${first.feature}-text`);

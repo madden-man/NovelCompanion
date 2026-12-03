@@ -10,10 +10,10 @@
   font-size: 1rem;
   font-weight: 400;
   line-height: 1.55;
-  color: var(--fg);
+  color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   padding: 8px 10px;
   max-height: 70vh;
   overflow-y: auto;
@@ -63,7 +63,7 @@
   font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.3;
-  color: var(--fg);
+  color: var(--ink);
   margin: 0.9em 0 0.35em;
 }
 .rich-text-input h3,
@@ -71,7 +71,7 @@
   font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.35;
-  color: var(--fg);
+  color: var(--ink);
   margin: 0.8em 0 0.3em;
 }
 .rich-text-input ul,
@@ -89,8 +89,8 @@
 .md-body blockquote {
   margin: 0 0 0.6em;
   padding-left: 0.9em;
-  border-left: 3px solid var(--border-strong);
-  color: var(--fg-2);
+  border-left: 3px solid var(--line-strong);
+  color: var(--ink-2);
 }
 .rich-text-input hr,
 .md-body hr {
@@ -101,7 +101,7 @@
 .rich-text-input hr::after,
 .md-body hr::after {
   content: '* * *';
-  color: var(--fg-2);
+  color: var(--ink-2);
   letter-spacing: 0.4em;
 }
 .rich-text-input hr.ProseMirror-selectednode {
@@ -110,7 +110,7 @@
 .rich-text.is-empty .rich-text-input[data-placeholder]::before {
   content: attr(data-placeholder);
   position: absolute;
-  color: var(--fg-2);
+  color: var(--ink-2);
   pointer-events: none;
 }
 .rich-bubble {
@@ -118,15 +118,15 @@
   gap: 2px;
   padding: 3px;
   background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-1);
   z-index: 50;
 }
 .rich-tool {
   font: inherit;
   font-size: 0.85rem;
-  color: var(--fg);
+  color: var(--ink);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -137,7 +137,7 @@
   background: var(--surface-2);
 }
 .rich-tool[aria-pressed='true'] {
-  color: var(--accent-ink);
+  color: var(--on-accent);
   background: var(--accent);
 }
 .md-body {

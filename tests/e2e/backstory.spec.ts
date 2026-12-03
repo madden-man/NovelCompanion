@@ -1746,7 +1746,7 @@ test('SM-9 A51 NF-2 markers take their kind’s colour in both themes, the legen
     await legendKeys()
       .first()
       .evaluate((el) => getComputedStyle(el).color),
-  ).toBe(await tokenRgb('fg-2'));
+  ).toBe(await tokenRgb('ink-2'));
   const swatch = legendKeys().first().locator('.bs-kind-sw');
   expect(await swatch.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
     await tokenRgb('kind-move'),
@@ -1758,19 +1758,19 @@ test('SM-9 A51 NF-2 markers take their kind’s colour in both themes, the legen
       .last()
       .locator('.bs-kind-sw')
       .evaluate((el) => getComputedStyle(el).backgroundColor),
-  ).toBe(await tokenRgb('fg'));
-  // A move draws in the kind's colour, its bar too; Voice has no colour and draws in --fg-2.
+  ).toBe(await tokenRgb('ink'));
+  // A move draws in the kind's colour, its bar too; Voice has no colour and draws in --ink-2.
   await expect(marker('Z3-lives-1')).toHaveAttribute('data-kind', 'move');
   expect(await fill('Z3-lives-1')).toBe(await tokenRgb('kind-move'));
   expect(await fill('Z3-lives-0')).toBe(await tokenRgb('kind-move'));
-  expect(await fill('H1-voice-0')).toBe(await tokenRgb('fg-2'));
+  expect(await fill('H1-voice-0')).toBe(await tokenRgb('ink-2'));
   // The 2px ring of the chart surface stays.
   expect(
     await marker('Z3-lives-1').evaluate((el) => [
       getComputedStyle(el).borderTopWidth,
       getComputedStyle(el).borderTopColor,
     ]),
-  ).toEqual(['2px', await tokenRgb('chart-surface')]);
+  ).toEqual(['2px', await tokenRgb('grid-surface')]);
   // The tooltip and the marker's label name the kind.
   await showRow('Z3');
   await showYear(2027);
@@ -1794,12 +1794,12 @@ test('SM-9 A51 NF-2 markers take their kind’s colour in both themes, the legen
     expect(await tokenRgb('kind-life')).toBe('rgb(230, 103, 103)');
     expect(await tokenRgb('kind-work')).toBe('rgb(144, 133, 233)');
     expect(await fill('Z3-lives-1')).toBe(await tokenRgb('kind-move'));
-    expect(await fill('H1-voice-0')).toBe(await tokenRgb('fg-2'));
+    expect(await fill('H1-voice-0')).toBe(await tokenRgb('ink-2'));
     expect(
       await legendKeys()
         .first()
         .evaluate((el) => getComputedStyle(el).color),
-    ).toBe(await tokenRgb('fg-2'));
+    ).toBe(await tokenRgb('ink-2'));
   } finally {
     await page.evaluate((t) => {
       if (t === null) document.documentElement.removeAttribute('data-theme');
@@ -1815,7 +1815,7 @@ test('SM-3 A51 ED-3 the dialog’s Kind saves as one step and the marker and the
   // The chip beside the person: the swatch and the label in the text colour.
   const chip = d.getByTestId('moment-kind');
   await expect(chip).toHaveText('Moves');
-  expect(await chip.evaluate((el) => getComputedStyle(el).color)).toBe(await tokenRgb('fg'));
+  expect(await chip.evaluate((el) => getComputedStyle(el).color)).toBe(await tokenRgb('ink'));
   await expect(cellText(id, 'kind')).toHaveText('Moves');
   const kind = cell(id, 'kind');
   await openEditable(kind);
@@ -1837,7 +1837,7 @@ test('SM-3 A51 ED-3 the dialog’s Kind saves as one step and the marker and the
   await expect(chip).toHaveCount(0);
   await expect(cellText(id, 'kind')).toHaveText('No kind');
   await expect.poll(() => marker(id).getAttribute('data-kind')).toBeNull();
-  await expect.poll(() => fill(id)).toBe(await tokenRgb('fg'));
+  await expect.poll(() => fill(id)).toBe(await tokenRgb('ink'));
   await blurAndUndo();
   await expect.poll(async () => (await getMoment(id)).kind).toBe('move');
   // Add new makes the kind and picks it; one undo takes both back.
@@ -1885,7 +1885,7 @@ test('SM-9 A51 IP-9 a kind renamed on the Lists screen renames its legend key; a
   expect(big.height).toBeCloseTo(16, 0);
   expect(await fill('Z3-lives-1')).toBe(await tokenRgb('kind-move'));
   expect(await marker('Z3-lives-1').evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(
-    await tokenRgb('chart-surface'),
+    await tokenRgb('grid-surface'),
   );
   // Voice stays plain.
   await expect(marker('H1-voice-0')).not.toHaveClass(/\bbig\b/);

@@ -120,13 +120,13 @@
   appearance: none;
   min-height: var(--ph-target);
   padding: 0 34px 0 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  color: var(--fg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
   background-color: var(--surface);
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--fg-2) 50%),
-    linear-gradient(135deg, var(--fg-2) 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--ink-2) 50%),
+    linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
   background-position:
     right 18px center,
     right 12px center;
@@ -273,7 +273,7 @@
   align-items: center;
   gap: 0 8px;
   padding: 4px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 :root[data-phone] .ph-frame .cu-place .place-name {
   flex: 1 1 auto;
@@ -288,7 +288,7 @@
 :root[data-phone] .ph-frame .cu-place.nested {
   margin-left: 0 !important;
   padding-left: 14px;
-  border-left: 2px solid var(--border);
+  border-left: 2px solid var(--line);
 }
 :root[data-phone] .ph-frame [data-testid='romanization-flagged'] .link-btn {
   min-height: var(--ph-target);
@@ -315,7 +315,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0 10px;
   padding: 6px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 :root[data-phone] .ph-frame .glossary-wrap td {
   display: block;
@@ -346,7 +346,7 @@
   padding: 0;
   border-radius: 0;
   border-width: 0 0 1px;
-  border-color: var(--border);
+  border-color: var(--line);
   background: var(--surface);
 }
 :root[data-phone] .ph-frame .vocab-row .vocab-name {
@@ -378,7 +378,7 @@
 :root[data-phone] .ph-frame .vocab-row.lifted {
   position: relative;
   z-index: 5;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
   border-color: var(--accent);
   opacity: 0.95;
 }

@@ -1084,7 +1084,7 @@ test('NF-2 IP-10 the stepper and a line work from the keyboard, and the labels a
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
     const read = await culture().evaluate((el) => {
       const probe = document.createElement('span');
-      probe.style.color = 'var(--fg)';
+      probe.style.color = 'var(--ink)';
       document.body.append(probe);
       const fg = getComputedStyle(probe).color;
       probe.remove();

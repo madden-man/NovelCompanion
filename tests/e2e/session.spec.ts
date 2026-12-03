@@ -1386,7 +1386,7 @@ test('IP-2 NF-2 every control of the desk works from the keyboard, in both theme
       await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
       const read = await s.evaluate((root) => {
         const probe = document.createElement('span');
-        probe.style.color = 'var(--fg)';
+        probe.style.color = 'var(--ink)';
         document.body.append(probe);
         const fg = getComputedStyle(probe).color;
         probe.remove();

@@ -142,7 +142,7 @@
 
 /* Markers sit over the lifespan bar in the primary text color, ringed so they read on any family color. */
 /* A51: a marker takes its kind's colour through --bs-kind (set on the marker): a kind with no
-   colour draws in --fg-2, no kind in the ink. A bar with no kind stays --fg-2, as before kinds.
+   colour draws in --ink-2, no kind in the ink. A bar with no kind stays --ink-2, as before kinds.
    The 2px ring of the chart surface stays, big or not, so the fill never has to contrast with
    the family bar under it. */
 .bs-marker,

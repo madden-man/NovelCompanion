@@ -115,17 +115,18 @@ describe('A51 NF-2 contrastRatio', () => {
   });
 
   test('NF-2 every seeded kind colour clears 3:1 on both chart surfaces, at the values the plan quotes', () => {
+    // A59: the chart surface is the saga surface, and Voice draws in --ink-2.
     const light: [string, number][] = [
-      ['#008300', 4.8],
-      ['#e34948', 3.9],
-      ['#4a3aa7', 8.3],
-      ['#3f4d5b', 8.4], // Voice in --fg-2
+      ['#008300', 4.7],
+      ['#e34948', 3.8],
+      ['#4a3aa7', 8.1],
+      ['#4d4437', 9.1], // Voice in --ink-2
     ];
     const dark: [string, number][] = [
-      ['#008300', 3.5],
-      ['#e66767', 5.4],
-      ['#9085e9', 5.6],
-      ['#b8c3ce', 9.7], // Voice in --fg-2
+      ['#008300', 3.3],
+      ['#e66767', 5.0],
+      ['#9085e9', 5.2],
+      ['#cbc1b2', 9.1], // Voice in --ink-2
     ];
     for (const [hex, want] of light) {
       expect(r(hex, CHART_SURFACE_LIGHT), hex).toBe(want);
@@ -157,7 +158,7 @@ describe('A51 NF-2 IP-9 the Lists screen contrast check of a kind colour', () =>
   test('NF-2 a seeded colour is checked on the dark grid by the hex its token draws there, not the stored one', () => {
     expect(kindDrawnHex('#4A3AA7')).toEqual({ light: '#4a3aa7', dark: '#9085e9' });
     const work = kindContrast('#4a3aa7')!;
-    expect([r(work.light), r(work.dark)]).toEqual([8.3, 5.6]);
+    expect([r(work.light), r(work.dark)]).toEqual([8.1, 5.2]);
     expect(work).toMatchObject({ hardOnLight: false, hardOnDark: false });
     // The stored hex on the dark surface would read as hard to see.
     expect(contrastRatio('#4a3aa7', CHART_SURFACE_DARK)).toBeLessThan(MIN_MARKER_CONTRAST);
@@ -180,6 +181,6 @@ describe('A51 NF-2 IP-9 the Lists screen contrast check of a kind colour', () =>
     expect(kindContrast(null)).toBeNull();
     expect(kindContrast(undefined)).toBeNull();
     expect(kindContrast('')).toBeNull();
-    expect(kindContrast('var(--fg)')).toBeNull();
+    expect(kindContrast('var(--ink)')).toBeNull();
   });
 });

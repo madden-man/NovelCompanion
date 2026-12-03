@@ -35,6 +35,21 @@ const THEME_CSS = readFileSync(THEME_FILE, 'utf8');
 const RULES = parseCss(THEME_CSS, THEME_FILE);
 
 const IMPRINTS = ['saga', 'fantasy', 'poetry'] as const;
+/** The names stylesheets used before A59, gone since every stylesheet took the new ones. */
+const OLD_NAMES = [
+  '--fg',
+  '--fg-2',
+  '--fg-3',
+  '--border',
+  '--border-strong',
+  '--accent-ink',
+  '--chart-surface',
+  '--grid',
+  '--axis',
+  '--muted-axis',
+  '--radius',
+  '--shadow',
+];
 const THEMES = TOKENS.color.themes.map((t) => t.id);
 const COLOURS = TOKENS.color.tokens.filter(
   (t): t is { name: string; value: PerTheme } => typeof t.value !== 'string',
@@ -123,33 +138,34 @@ describe('A59 DS-1 the six themes of tokens.json in theme.css', () => {
     }
   });
 
-  test('DS-1 the old names stay as aliases of the new ones, declared once', () => {
-    const want: Record<string, string> = {
-      '--fg': 'var(--ink)',
-      '--fg-2': 'var(--ink-2)',
-      '--fg-3': 'var(--ink-3)',
-      '--border': 'var(--line)',
-      '--border-strong': 'var(--line-strong)',
-      '--accent-ink': 'var(--on-accent)',
-      '--chart-surface': 'var(--grid-surface)',
-      '--grid': 'var(--grid-line)',
-      '--axis': 'var(--grid-axis)',
-      '--muted-axis': 'var(--ink-3)',
-      '--radius': 'var(--radius-sm)',
-      '--shadow': 'var(--shadow-1)',
-    };
-    for (const [name, value] of Object.entries(want)) {
-      const holders = RULES.filter((r) => r.decls.has(name));
+  test('DS-1 the old names are gone from theme.css; the status, series and kind names stay', () => {
+    for (const name of OLD_NAMES) {
       expect(
-        holders.map((r) => `${r.at} ${r.selector}`),
+        RULES.filter((r) => r.decls.has(name)).map((r) => r.selector),
         name,
-      ).toEqual([' :root']);
-      expect(holders[0]!.decls.get(name), name).toBe(value);
+      ).toEqual([]);
     }
-    // The status, series, kind, canon, planned, idea and scrim names keep their names.
     const root = block(':root', false);
     for (const n of ['good', 'critical-ink', 'series-1', 'kind-move', 'canon', 'planned', 'idea'])
       expect(root.has(`--${n}`), n).toBe(true);
+  });
+
+  test('DS-1 no stylesheet or .tsx under src/renderer/src names an old token', () => {
+    const old = new RegExp(`(${OLD_NAMES.join('|')})(?![\\w-])`);
+    const found: string[] = [];
+    const walk = (dir: string): string[] =>
+      readdirSync(dir).flatMap((n) => {
+        const p = join(dir, n);
+        return statSync(p).isDirectory() ? walk(p) : /\.(css|tsx)$/.test(n) ? [p] : [];
+      });
+    for (const f of walk(join(ROOT, 'src/renderer/src'))) {
+      readFileSync(f, 'utf8')
+        .split('\n')
+        .forEach((l, i) => {
+          if (old.test(l)) found.push(`${f.slice(ROOT.length + 1)}:${i + 1} ${l.trim()}`);
+        });
+    }
+    expect(found).toEqual([]);
   });
 
   for (const theme of THEMES) {

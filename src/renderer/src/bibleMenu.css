@@ -23,11 +23,11 @@
   height: 0;
   border-left: 5px solid transparent;
   border-right: 5px solid transparent;
-  border-top: 6px solid var(--fg-2);
+  border-top: 6px solid var(--ink-2);
 }
 .bible-menu-button[aria-expanded='true']::after {
   border-top: 0;
-  border-bottom: 6px solid var(--fg-2);
+  border-bottom: 6px solid var(--ink-2);
 }
 .bible-menu-list {
   position: absolute;
@@ -37,11 +37,11 @@
   min-width: 260px;
   max-height: 60vh;
   overflow-y: auto;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  color: var(--fg);
-  box-shadow: var(--shadow);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
   padding: 4px;
   display: flex;
   flex-direction: column;
@@ -52,9 +52,9 @@
   text-align: left;
   padding: 6px 8px 6px 26px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: none;
-  color: var(--fg);
+  color: var(--ink);
   cursor: pointer;
   overflow-wrap: anywhere;
 }
@@ -84,7 +84,7 @@
   display: flex;
   gap: 6px;
   align-items: center;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   margin-top: 4px;
   padding: 6px 4px 2px;
 }
@@ -93,8 +93,8 @@
   min-width: 0;
   font: inherit;
   padding: 4px 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  color: var(--fg);
+  color: var(--ink);
 }
