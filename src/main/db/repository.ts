@@ -2352,6 +2352,8 @@ export class Repository {
     const cur = this.bibleSettings();
     const next = {
       cultureUnit: p.cultureUnit ?? cur.cultureUnit,
+      imprint: p.imprint ?? cur.imprint,
+      plainNames: p.plainNames ?? cur.plainNames,
       numbers: { ...cur.numbers, ...p.numbers },
       templates: {
         ...cur.templates,

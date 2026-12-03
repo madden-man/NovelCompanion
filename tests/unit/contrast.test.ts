@@ -44,7 +44,7 @@ const SVG_AMBIENT = [...AMBIENT, '--chart-surface'];
  */
 const DECORATIVE: { token: RegExp; why: string }[] = [
   {
-    token: /^var\(--border\)$/,
+    token: /^var\(--(border|line)\)$/,
     why: 'Dividers and panel edges; no control relies on --border alone (asserted below).',
   },
   { token: /^var\(--(grid|axis)\)$/, why: 'Chart gridlines; the labels carry the values.' },

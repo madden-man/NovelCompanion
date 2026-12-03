@@ -66,7 +66,7 @@
   box-shadow: var(--shadow);
 }
 .claude-sheet::backdrop {
-  background: rgb(0 0 0 / 0.35);
+  background: var(--scrim);
 }
 .claude-sheet h3 {
   margin: 0;

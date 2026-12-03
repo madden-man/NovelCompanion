@@ -306,7 +306,7 @@ export function kindColorCss(
  * through its token, so in the dark theme it is this hex, not the stored one.
  */
 export const KIND_DARK_HEX: Record<string, string> = {
-  '#008300': '#008300',
+  '#008300': '#2fa52f',
   '#e34948': '#e66767',
   '#4a3aa7': '#9085e9',
 };

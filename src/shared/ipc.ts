@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { BibleName, BibleSlug } from './bible';
+import { IMPRINTS } from './imprints';
 import {
   BibleSettings,
   BibleSettingsPatch,
@@ -534,7 +535,11 @@ export const contract = {
   },
   /** Register a new, empty bible (ARCH-8). It does not open it. */
   'bible.create': {
-    request: z.strictObject({ slug: BibleSlug, name: BibleName }),
+    request: z.strictObject({
+      slug: BibleSlug,
+      name: BibleName,
+      imprint: z.enum(IMPRINTS).optional(),
+    }),
     response: z.strictObject({ bible: BibleSummary }),
   },
   /** Make a bible the current one; main loads its read model and search index. */

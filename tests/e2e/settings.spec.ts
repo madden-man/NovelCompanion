@@ -191,6 +191,115 @@ test('ST-1 appearance applies live, light, dark, or the system, without a reload
   }
 });
 
+/** A59: a token as the root element resolves it. */
+const rootToken = (name: string) =>
+  page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+/** True once the bundled face of this family has loaded. */
+const faceLoaded = (family: string) =>
+  page.evaluate(
+    (f) =>
+      [...document.fonts].some(
+        (face) => face.family.replace(/"/g, '') === f && face.status === 'loaded',
+      ) && document.fonts.check(`16px "${f}"`),
+    family,
+  );
+
+test("DS-3 the Appearance settings change the bible's imprint, the root element wears it, and Undo takes it back", async () => {
+  const view = await openSettings();
+  await view.getByTestId('appearance-light').check();
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
+  const imprints = view.getByTestId('imprint-settings');
+  // Each imprint shows its name, and its room as the description.
+  await expect(imprints.getByRole('radio', { name: 'Family saga' })).toBeChecked();
+  await expect(imprints.getByRole('radio', { name: 'Fantasy' })).toBeVisible();
+  await expect(imprints.getByRole('radio', { name: 'Poetry' })).toBeVisible();
+  await expect(imprints.getByRole('radio', { name: 'Fantasy' })).toHaveAccessibleDescription(
+    /^The map room of an old library/,
+  );
+  expect(await rootToken('--surface')).toBe('#fcf9f3');
+
+  await imprints.getByTestId('imprint-fantasy').check();
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'fantasy');
+  await expect.poll(async () => (await invoke('settings.get', {})).imprint).toBe('fantasy');
+  expect(await rootToken('--surface')).toBe('#f7f3e6');
+  await view.getByTestId('appearance-dark').check();
+  await expect.poll(() => rootToken('--surface')).toBe('#1a1e31');
+  await view.getByTestId('appearance-light').check();
+
+  await undoStep();
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
+  await expect.poll(async () => (await invoke('settings.get', {})).imprint).toBe('saga');
+  await expect(imprints.getByTestId('imprint-saga')).toBeChecked();
+
+  // Plain names is one step too.
+  const plain = imprints.getByRole('checkbox', { name: 'Plain names' });
+  await expect(plain).not.toBeChecked();
+  await plain.check();
+  await expect.poll(async () => (await invoke('settings.get', {})).plainNames).toBe(true);
+  await undoStep();
+  await expect.poll(async () => (await invoke('settings.get', {})).plainNames).toBe(false);
+  await expect(plain).not.toBeChecked();
+
+  // A change made elsewhere (the phone, another window) dresses the app at once.
+  await invoke('settings.set', { imprint: 'poetry' });
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'poetry');
+  await invoke('settings.set', { imprint: 'saga' });
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
+  await view.getByTestId('appearance-system').check();
+});
+
+test('DS-3 New bible takes an imprint and opens wearing it', async () => {
+  await openSettings();
+  await rail(page, 'Bibles').click();
+  const form = page.getByTestId('new-bible-imprint');
+  await expect(form.getByTestId('new-bible-imprint-saga')).toBeChecked();
+  await page.getByLabel('Name', { exact: true }).fill('Lantern Rows');
+  await form.getByRole('radio', { name: 'Poetry' }).check();
+  await page.getByRole('button', { name: 'Create bible' }).click();
+  await expect(page.getByTestId('bible-list')).toContainText('Lantern Rows');
+  // The form is ready for the next bible, back on the default.
+  await expect(form.getByTestId('new-bible-imprint-saga')).toBeChecked();
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
+
+  await page.getByRole('button', { name: 'Open Lantern Rows' }).click();
+  await expect(page.getByTestId('current-bible')).toHaveText('Lantern Rows');
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'poetry');
+  expect((await invoke('settings.get', {})).imprint).toBe('poetry');
+
+  // A bible switch changes it back.
+  await invoke('bible.open', { slug: SLUG });
+  await expect(page.getByTestId('current-bible')).toHaveText('Settings');
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
+});
+
+test('DS-2 the display face is the bundled one', async () => {
+  await openSettings();
+  const h1 = page.locator('h1').first();
+  await expect(h1).toBeVisible();
+  await expect.poll(() => faceLoaded('Young Serif')).toBe(true);
+  expect(await h1.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?Young Serif"?,/);
+  // The body face is bundled too.
+  await expect.poll(() => faceLoaded('Source Sans 3')).toBe(true);
+
+  await page.getByTestId('imprint-fantasy').check();
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'fantasy');
+  await expect.poll(() => faceLoaded('Grenze')).toBe(true);
+  expect(await h1.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?Grenze"?,/);
+  // Every face comes from a file the app ships: no data: url, nothing remote (ARCH-1, the CSP).
+  const sources = await page.evaluate(() =>
+    [...document.styleSheets].flatMap((sheet) =>
+      [...sheet.cssRules]
+        .filter((r): r is CSSFontFaceRule => r instanceof CSSFontFaceRule)
+        .map((r) => r.style.getPropertyValue('src')),
+    ),
+  );
+  expect(sources).toHaveLength(5);
+  for (const src of sources)
+    expect(src, src).toMatch(/^url\("?[^":]+\.woff2"?\) format\("woff2"\)$/);
+  await invoke('settings.set', { imprint: 'saga' });
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
+});
+
 test('ST-1 the API key and the MongoDB connection string are shown masked, never in full', async () => {
   const view = await openSettings();
   await paste(view.getByTestId('claude-key-input'), KEY);

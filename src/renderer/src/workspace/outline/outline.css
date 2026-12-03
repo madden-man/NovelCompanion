@@ -90,7 +90,7 @@
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+  box-shadow: var(--shadow-1);
 }
 .ol-name-form {
   flex-wrap: wrap;
@@ -402,7 +402,7 @@
 .cbar.moving {
   z-index: 5;
   cursor: grabbing;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow-2);
 }
 .cbar-main {
   position: relative;
