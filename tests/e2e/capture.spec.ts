@@ -417,7 +417,7 @@ test('A57 CR-6 a clear cultural line shows its chips and diff while typing, befo
   await expect(chip(card, 'end')).toContainText('Open (2100)');
   // The cue labels that placed it, in small text.
   await expect(card.getByTestId('capture-route')).toContainText(
-    'Files here, without Claude. Placed by: a group starts to say or do something',
+    'Files here, without Claude. Placed by its cues (a group starts to say or do something',
   );
   // The drafts as the ED-7 table: only the fields the line holds, no status or source note.
   const diff = card.getByTestId('draft-diff');

@@ -35,6 +35,8 @@ async function expectEmpty(
   scope: Locator,
   sentence: string,
   action: string | null,
+  /** The 240px entry list has no room beside the sentence: the button wraps under it. */
+  narrow = false,
 ): Promise<Locator | null> {
   const line = scope.locator('.empty-state-sentence', { hasText: sentence }).first();
   await expect(line).toHaveText(sentence);
@@ -56,8 +58,13 @@ async function expectEmpty(
   await expect(buttons).toHaveCount(1);
   await expect(buttons).toHaveText(action);
   await expect(buttons).toHaveClass(/\bprimary\b/);
-  // Beside the sentence: on its line, to its right.
+  // Beside the sentence: on its line, to its right (in a narrow list, just under it).
   const [a, b] = [await line.boundingBox(), await buttons.boundingBox()];
+  if (narrow) {
+    expect(b!.y).toBeGreaterThanOrEqual(a!.y + a!.height - 1);
+    expect(b!.y - (a!.y + a!.height)).toBeLessThan(24);
+    return buttons;
+  }
   expect(Math.abs(a!.y + a!.height / 2 - (b!.y + b!.height / 2))).toBeLessThan(12);
   expect(b!.x).toBeGreaterThan(a!.x + a!.width - 1);
   return buttons;
@@ -70,9 +77,11 @@ test('EX-8 every empty screen says what is missing and offers its one action', a
   await expectEmpty(pop, 'Nothing changed yet.', null);
   await page.keyboard.press('Escape');
 
-  // Characters: the head's New character is the add; the list says it is empty.
+  // Characters: the empty state carries the one New character; the head's waits.
   await rail(page, 'Characters').click();
-  await expectEmpty(page.locator('.ws-list'), 'No characters yet.', null);
+  const list = page.locator('.ws-list');
+  await expectEmpty(list, 'No characters yet.', 'New character', true);
+  await expect(list.getByRole('button', { name: 'New character' })).toHaveCount(1);
 
   // Continuity, Manuscript: chapters are made on the Outline, so the button opens it.
   await screenTab(page, 'Continuity', 'Manuscript');
@@ -88,14 +97,18 @@ test('EX-8 every empty screen says what is missing and offers its one action', a
   const parts = page.getByTestId('outline-parts');
   await parts.locator('summary').click();
   const addPart = await expectEmpty(parts, 'No parts yet.', 'Add a part');
+  await expect(parts.getByRole('button', { name: 'New part' })).toHaveCount(0);
   await addPart!.click();
   await expect(parts.getByTestId('bp-part')).toHaveCount(1);
   await expect(parts.locator('.empty-state')).toHaveCount(0);
+  await expect(parts.getByRole('button', { name: 'New part' })).toHaveCount(1);
 
   // Questions: New question beside the sentence opens the new question's form, and it saves.
   await rail(page, 'Questions').click();
   const view = page.getByTestId('questions-view');
   const ask = await expectEmpty(view, 'No questions yet.', 'New question');
+  // One New question on the empty screen: the head's waits until there is a question.
+  await expect(view.getByRole('button', { name: 'New question' })).toHaveCount(1);
   await ask!.click();
   const form = view.getByTestId('question-new').getByTestId('new-entry');
   await form.locator('[data-field="title"] > input').fill('Who keeps the key?');
@@ -169,17 +182,15 @@ test('EX-8 every empty screen says what is missing and offers its one action', a
   const snapshots = (await invoke('snapshot.list', {})).snapshots.length;
   if (snapshots === 0) {
     const take = await expectEmpty(backups, 'No snapshots yet.', 'Take a snapshot');
+    await expect(backups.getByRole('button', { name: 'Snapshot now' })).toHaveCount(0);
     await take!.click();
     await expect(backups.getByTestId('snapshot-row')).toHaveCount(1);
   }
   await rail(page, 'Lists').click();
   const lists = page.getByTestId('lists-view');
   const families = lists.locator('[data-list="families"]');
-  const addFamily = await expectEmpty(families, 'No families yet.', 'Add a family');
-  await addFamily!.click();
-  await expect(families.getByTestId('item-name').locator('input')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(families.getByTestId('item-name')).toHaveCount(1);
+  // Lists has no add of its own for families or eras: the sentence alone.
+  await expectEmpty(families, 'No families yet.', null);
   // A new bible has its default eras; with them in the trash the list is empty.
   for (const { entry } of (
     await invoke('entry.list', { collection: 'eraStates', trash: 'exclude' })
@@ -187,8 +198,5 @@ test('EX-8 every empty screen says what is missing and offers its one action', a
     await invoke('entry.delete', { collection: 'eraStates', id: entry._id });
   }
   const eras = lists.locator('[data-list="eraRanges"]');
-  const addEra = await expectEmpty(eras, 'No eras yet.', 'Add an era');
-  await addEra!.click();
-  await expect(eras.getByTestId('era-start')).toHaveCount(1);
-  await page.keyboard.press('Escape');
+  await expectEmpty(eras, 'No eras yet.', null);
 });

@@ -51,6 +51,7 @@ export function Parts(props: { writes: OutlineWrites }) {
             onClick: newPart,
             disabled: off,
             title: writes.ro.tip.title,
+            testId: 'bp-new-part',
           }}
         />
       )}
@@ -84,16 +85,19 @@ export function Parts(props: { writes: OutlineWrites }) {
           </li>
         ))}
       </ul>
-      <button
-        type="button"
-        className="btn small"
-        disabled={off}
-        {...writes.ro.tip}
-        data-testid="bp-new-part"
-        onClick={newPart}
-      >
-        New part
-      </button>
+      {/* EX-8: with no part the empty state carries the one add. */}
+      {parts.length > 0 && (
+        <button
+          type="button"
+          className="btn small"
+          disabled={off}
+          {...writes.ro.tip}
+          data-testid="bp-new-part"
+          onClick={newPart}
+        >
+          New part
+        </button>
+      )}
     </details>
   );
 }

@@ -244,8 +244,9 @@ function BibleSwitcher(props: {
                   aria-label={isOpen ? 'Open now' : `Open ${b.name}`}
                   aria-pressed={isOpen}
                   aria-busy={opening && !isOpen}
-                  disabled={isOpen || opening}
-                  onClick={() => void onOpen(b.id)}
+                  disabled={opening}
+                  // The open bible's card is the current item: a click on it does nothing.
+                  onClick={isOpen ? undefined : () => void onOpen(b.id)}
                 />
               </li>
             );

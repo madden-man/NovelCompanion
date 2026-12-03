@@ -37,11 +37,6 @@ import { typedNumber } from './editable/model';
 import { ListSelect } from './listSelect';
 import { ColourBox } from './colourBox';
 import { usePhone } from '../phone';
-import { createCommand } from '../../../shared/domain/undoRunner';
-import { entryTitle, manifests } from '../../../shared/schema';
-import { blankEntry } from '../../../shared/domain/blank';
-import { useBibleSettings } from './bibleSettings';
-import { useStoryTime } from './storyTime';
 import { EmptyState } from './emptyState';
 import { useHoldLift } from './phone/holdLift';
 import './vocab.css';
@@ -594,37 +589,12 @@ function FamiliesPanel({ list }: { list: WireList }) {
   const undo = useUndo();
   const ro = useWriteGuard();
   const [message, setMessage] = useState<Note>(null);
-  const [fresh, setFresh] = useState<string | null>(null);
-  /** EX-8: a family named New family, its name open to type over. */
-  const addFamily = async () => {
-    setMessage(null);
-    try {
-      const name = 'New family';
-      const { entry } = await call('entry.create', {
-        collection: 'families',
-        data: { ...blankEntry(manifests.families), name, title: name },
-      });
-      undo.record(createCommand('families', entry._id, entryTitle(entry)));
-      setFresh(entry._id);
-    } catch (e) {
-      setMessage({ text: plainError(e), bad: true });
-    }
-  };
   return (
     <div className="panel stack" data-list={list._id}>
       <h3>{list.label}</h3>
       <WriteFieldset className="stack tight">
         {list.items.length === 0 ? (
-          <EmptyState
-            sentence="No families yet."
-            testId="list-families-empty"
-            action={{
-              label: 'Add a family',
-              onClick: () => void addFamily(),
-              disabled: ro.off,
-              title: ro.tip.title,
-            }}
-          />
+          <EmptyState sentence="No families yet." testId="list-families-empty" />
         ) : (
           <ul className="list-items vocab-items">
             {list.items.map((item) => (
@@ -651,8 +621,6 @@ function FamiliesPanel({ list }: { list: WireList }) {
                     value={item.label}
                     allowEmpty={false}
                     testId="item-name"
-                    autoOpen={item.id === fresh}
-                    onClose={() => setFresh(null)}
                     onSave={async (next) => {
                       setMessage({ text: await renameItem(undo, list, item.id, next), bad: false });
                     }}
@@ -676,46 +644,13 @@ function FamiliesPanel({ list }: { list: WireList }) {
 /** WE-2, IP-12: era names with their first and last years, each a field. */
 function ErasPanel({ list }: { list: WireList }) {
   const undo = useUndo();
-  const ro = useWriteGuard();
-  const { templates } = useBibleSettings();
-  const { year } = useStoryTime();
   const [message, setMessage] = useState<Note>(null);
-  const [fresh, setFresh] = useState<string | null>(null);
-  /** EX-8: an era of ten years from the story year, named from the bible's template. */
-  const addEra = async () => {
-    setMessage(null);
-    try {
-      const { entry } = await call('entry.create', {
-        collection: 'eraStates',
-        data: {
-          ...blankEntry(manifests.eraStates),
-          title: templates.eraName,
-          name: templates.eraName,
-          startYear: year,
-          endYear: year + 9,
-        },
-      });
-      undo.record(createCommand('eraStates', entry._id, entryTitle(entry)));
-      setFresh(entry._id);
-    } catch (e) {
-      setMessage({ text: plainError(e), bad: true });
-    }
-  };
   return (
     <div className="panel stack" data-list={list._id}>
       <h3>{list.label}</h3>
       <WriteFieldset className="stack tight">
         {list.items.length === 0 ? (
-          <EmptyState
-            sentence="No eras yet."
-            testId="list-eras-empty"
-            action={{
-              label: 'Add an era',
-              onClick: () => void addEra(),
-              disabled: ro.off,
-              title: ro.tip.title,
-            }}
-          />
+          <EmptyState sentence="No eras yet." testId="list-eras-empty" />
         ) : (
           <ul className="list-items vocab-items">
             {list.items.map((item) => (
@@ -727,8 +662,6 @@ function ErasPanel({ list }: { list: WireList }) {
                     value={item.label}
                     allowEmpty={false}
                     testId="item-name"
-                    autoOpen={item.id === fresh}
-                    onClose={() => setFresh(null)}
                     onSave={async (next) => {
                       setMessage({ text: await renameItem(undo, list, item.id, next), bad: false });
                     }}

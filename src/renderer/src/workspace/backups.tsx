@@ -87,16 +87,19 @@ export function BackupsView() {
       <div className="row backups-head">
         <h2 id="backups-title">Backups</h2>
         <div className="row tight">
-          <button
-            type="button"
-            className="btn primary"
-            disabled={busy || ro.off}
-            {...ro.tip}
-            data-testid="snapshot-take"
-            onClick={take}
-          >
-            Snapshot now
-          </button>
+          {/* EX-8: with no snapshot the empty state carries the one add; this one waits. */}
+          {data?.snapshots.length !== 0 && (
+            <button
+              type="button"
+              className="btn primary"
+              disabled={busy || ro.off}
+              {...ro.tip}
+              data-testid="snapshot-take"
+              onClick={take}
+            >
+              Snapshot now
+            </button>
+          )}
           <button
             type="button"
             className="btn"
@@ -154,6 +157,7 @@ export function BackupsView() {
             onClick: take,
             disabled: busy || ro.off,
             title: ro.tip.title,
+            testId: 'snapshot-take',
           }}
         />
       ) : (

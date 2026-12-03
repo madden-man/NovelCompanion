@@ -66,12 +66,6 @@
 .shelf-card-open[disabled] {
   cursor: default;
 }
-/* EX-11: the open bible's card is off only because it is open: it stays at full strength, so its
-   name and room keep their contrast; the selected state says it is the open one. */
-/* Under :root and the card, to outweigh the app's disabled rule (:root:not([data-phone]) ...). */
-:root .shelf-card > .shelf-card-open[aria-pressed='true']:disabled {
-  opacity: 1;
-}
 .shelf-card-name {
   color: var(--ink);
   max-width: 100%;

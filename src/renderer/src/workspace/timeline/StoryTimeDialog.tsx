@@ -633,7 +633,7 @@ export function StoryTimeDialog(props: {
                       />
                     </td>
                     <td>
-                      <StateText state={r.state} />
+                      <StateText state={r.state} ageless />
                     </td>
                     <td className="num" data-testid="year-age">
                       {ageText(r.state)}

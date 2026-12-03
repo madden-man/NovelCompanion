@@ -214,6 +214,10 @@ export function EntryList(props: {
     : undefined;
   const offerNew = typed !== '' && !exact && !ro.off && entries !== null;
 
+  const startNew = inPlace ? () => setNaming(true) : () => props.onNew();
+  /** EX-8: the section holds nothing and nothing is being added: the empty state shows. */
+  const empty = entries !== null && entries.length === 0 && !offerNew && !naming;
+
   const addTyped = async () => {
     if (!offerNew || adding) return;
     setAddError(null);
@@ -242,15 +246,18 @@ export function EntryList(props: {
     <section className="ws-list" aria-labelledby="list-title">
       <div className="list-head">
         <h2 id="list-title">{heading}</h2>
-        <button
-          type="button"
-          className="btn primary small"
-          onClick={inPlace ? () => setNaming(true) : () => props.onNew()}
-          disabled={ro.off}
-          {...ro.tip}
-        >
-          New {singular}
-        </button>
+        {/* EX-8: with nothing in the section the empty state carries the one add. */}
+        {!empty && (
+          <button
+            type="button"
+            className="btn primary small"
+            onClick={startNew}
+            disabled={ro.off}
+            {...ro.tip}
+          >
+            New {singular}
+          </button>
+        )}
       </div>
       {inPlace && naming && (
         <NewCharacterRow
@@ -320,9 +327,18 @@ export function EntryList(props: {
       {entries === null ? (
         <p aria-live="polite">Loading.</p>
       ) : shown.length === 0 ? (
-        entries.length === 0 && !offerNew ? (
-          <EmptyState sentence={`No ${info.plural.toLowerCase()} yet.`} testId="list-empty" />
-        ) : !offerNew ? (
+        empty ? (
+          <EmptyState
+            sentence={`No ${info.plural.toLowerCase()} yet.`}
+            testId="list-empty"
+            action={{
+              label: `New ${singular}`,
+              onClick: startNew,
+              disabled: ro.off,
+              title: ro.tip.title,
+            }}
+          />
+        ) : !offerNew && entries.length > 0 ? (
           <p className="example-note">Nothing matches.</p>
         ) : null
       ) : (

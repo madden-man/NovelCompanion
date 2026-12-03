@@ -295,8 +295,9 @@ test('KB-2 the top bar year button opens the dialog: everyone first, then the er
   await dialog().getByRole('button', { name: 'Back 1 year' }).click();
   await dialog().getByRole('button', { name: 'Back 1 year' }).click();
   await expect(dialog().getByTestId('time-now')).toHaveText('2041');
+  // EX-11: the age is said once, in its own column.
   await expect(states.locator('tr[data-person="H1"] [data-state]')).toHaveText(
-    'alive, age 83, dies this year',
+    'alive, dies this year',
   );
   await expect(states.locator('tr[data-person="H1"] [data-testid="year-age"]')).toHaveText('83');
   await dialog().getByTestId('time-year').fill('2045');

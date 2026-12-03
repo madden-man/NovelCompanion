@@ -460,7 +460,7 @@ export function FactCard(props: {
       />
       <p className="capture-cues" data-testid="capture-route">
         {where}
-        {cues.length ? ` Placed by: ${cues.join(', ')}.` : ''}
+        {cues.length ? ` Placed by its cues (${cues.join(', ')}).` : ''}
       </p>
       {stand === 'local' && <DraftDiff drafts={drafts} lists={props.lists} index={props.index} />}
       {(stand === 'local' || stand === 'unsent') && (

@@ -602,7 +602,7 @@ function BibleMenuBody({ chooser }: { chooser?: PhoneChooser }) {
 /** ED-3: this session's steps, newest first, undone ones on top. */
 function ChangesSheet() {
   return (
-    <PhoneSheet name="changes" label="Changes this session" title testId="changes-sheet">
+    <PhoneSheet name="changes" label="This sitting" title testId="changes-sheet">
       <ChangesList />
     </PhoneSheet>
   );

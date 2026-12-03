@@ -28,6 +28,8 @@ export function QuestionsView() {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [newQuestion, setNewQuestion] = useState(false);
   const ro = useWriteGuard();
+  // EX-8: with no question the empty state carries the one New question; the head's waits.
+  const none = useEntries('openQuestions').length === 0 && !newQuestion;
 
   const startNew = () => {
     setPicked(null);
@@ -45,16 +47,18 @@ export function QuestionsView() {
       <div className="ws-wide stack sessions q-screen">
         <div className="q-title-row">
           <h2 id="sessions-questions">Questions</h2>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={startNew}
-            disabled={ro.off}
-            aria-expanded={newQuestion}
-            {...ro.tip}
-          >
-            New question
-          </button>
+          {!none && (
+            <button
+              type="button"
+              className="btn primary"
+              onClick={startNew}
+              disabled={ro.off}
+              aria-expanded={newQuestion}
+              {...ro.tip}
+            >
+              New question
+            </button>
+          )}
         </div>
         <Questions
           open={picked}

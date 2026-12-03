@@ -570,7 +570,7 @@ function CommunityNote(props: {
         labelledBy={id}
         value={draft}
         disabled={props.disabled}
-        placeholder="What this community is like overall: who belongs, what they value, how it changes."
+        placeholder="What this community is like."
         testId="community-note"
         onChange={(md) => {
           setDirty(true);

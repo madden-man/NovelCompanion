@@ -655,7 +655,14 @@ test("EX-10 the chooser is a shelf of cards, each dressed in its bible's imprint
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('button', { name: 'Open now' })).toBeDisabled();
+  // The open card is the current item, not a disabled control: full strength, and a click is a no-op.
+  const now = page.getByRole('button', { name: 'Open now' });
+  await expect(now).toBeEnabled();
+  await expect(now).toHaveCSS('opacity', '1');
+  const before = await page.evaluate(() => window.api.invoke('bible.current', {}));
+  await now.click();
+  await expect(page.getByTestId('bible-list')).toBeVisible();
+  expect(await page.evaluate(() => window.api.invoke('bible.current', {}))).toEqual(before);
 });
 
 test('EX-10 two clicks on a chooser card in one tick open the bible once', async () => {
