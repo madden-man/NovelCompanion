@@ -51,8 +51,10 @@ describe('EX-7 the shortcuts table', () => {
       F2: 'Rename',
       'Cmd ]': 'Indent a scene',
       'Cmd [': 'Outdent a scene',
-      'Alt Up': 'Move the chapter up',
-      'Alt Down': 'Move the chapter down',
+      Up: 'Move the chapter up',
+      Down: 'Move the chapter down',
+      'Alt Up': 'Move the list item up',
+      'Alt Down': 'Move the list item down',
       Esc: 'Close',
     });
     expect(keys('capture')).toBe('Cmd K');
@@ -118,6 +120,25 @@ describe('EX-7 the shortcuts table', () => {
       /if \(!\(e\.metaKey \|\| e\.ctrlKey\) \|\| !e\.shiftKey \|\| e\.altKey\) return;\s*if \(e\.key\.toLowerCase\(\) !== 'l'\) return;/,
     );
     expect(keys('lectern')).toBe('Cmd Shift L');
+  });
+
+  test('EX-7 the table and the key handling agree on the chapter keys and the list item keys', () => {
+    // A focused chapter bar moves with plain Up and Down (and Delete trashes it), no modifier.
+    const scenes = read('src/renderer/src/workspace/outline/Scenes.tsx');
+    expect(scenes).toMatch(
+      /if \(e\.metaKey \|\| e\.ctrlKey \|\| e\.altKey \|\| e\.shiftKey\) return;\s*if \(e\.key === 'ArrowUp' \|\| e\.key === 'ArrowDown'\) \{\s*e\.preventDefault\(\);\s*p\.onSwap\(e\.key === 'ArrowUp' \? -1 : 1\);/,
+    );
+    expect(scenes).toContain(
+      `aria-keyshortcuts="${ariaKeys('chapterUp')} ${ariaKeys('chapterDown')} Delete"`,
+    );
+    expect([keys('chapterUp'), keys('chapterDown')]).toEqual(['Up', 'Down']);
+    // A list item's grip moves with Alt Up and Alt Down (IP-8).
+    const lists = read('src/renderer/src/workspace/listsScreen.tsx');
+    expect(lists).toMatch(
+      /if \(!e\.altKey \|\| e\.metaKey \|\| e\.ctrlKey \|\| ro\.off\) return;\s*if \(e\.key !== 'ArrowUp' && e\.key !== 'ArrowDown'\) return;/,
+    );
+    expect(lists).toContain(`aria-keyshortcuts="${ariaKeys('listUp')} ${ariaKeys('listDown')}"`);
+    expect([keys('listUp'), keys('listDown')]).toEqual(['Alt Up', 'Alt Down']);
   });
 
   test('EX-7 every kbd site under src/renderer/src prints a key the table knows or a bare Enter', () => {

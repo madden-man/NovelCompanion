@@ -156,7 +156,7 @@ test('NF-4 T-4 the packaged app launches on a test database, a bible opens, and 
   await page.waitForLoadState('domcontentloaded');
   expect(await app.evaluate(({ app: electron }) => electron.isPackaged)).toBe(true);
   await expect(page).toHaveTitle('Novel Companion');
-  await expect(page.getByTestId('no-bibles')).toHaveText('No bibles yet');
+  await expect(page.getByTestId('no-bibles')).toHaveText('No bibles yet.');
 
   await page.getByLabel('Name').fill('Smoke Test');
   await page.getByRole('button', { name: 'Create bible' }).click();
