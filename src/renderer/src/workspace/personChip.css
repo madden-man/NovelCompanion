@@ -1,0 +1,37 @@
+/* EX-1: the person chip. Name in ink, the age in time-ink, never a family colour. */
+.person-chip {
+  gap: var(--space-1);
+  color: var(--ink);
+}
+.person-chip-name {
+  color: var(--ink);
+}
+button.person-chip-name {
+  all: unset;
+  cursor: pointer;
+  color: var(--ink);
+  border-radius: var(--radius-xs);
+}
+button.person-chip-name:hover {
+  color: var(--accent);
+}
+button.person-chip-name:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.person-chip-zh {
+  color: var(--ink);
+}
+.person-chip-age {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--time-ink);
+  font-variant-numeric: tabular-nums;
+}
+.person-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--warning);
+}
