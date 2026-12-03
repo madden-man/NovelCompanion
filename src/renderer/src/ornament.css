@@ -158,4 +158,33 @@
     font-size: 56px;
     line-height: 40px;
   }
+
+  /*
+   * Poetry: an asterism (U+2042) in ornament at body size centred between the desk's sections
+   * and the lectern's, with space-4 of room above and below it. The section after another
+   * takes the asterism's line and space-4 under it at its top, and gives back what the
+   * column's space-5 gap holds over space-4.
+   */
+  :root[data-imprint='poetry']:not([data-phone])
+    :is(.rel-strand > section ~ section, .lectern-sec + .lectern-sec) {
+    position: relative;
+    margin-top: calc(var(--space-4) - var(--space-5));
+    padding-top: calc(22px + var(--space-4));
+  }
+  :root[data-imprint='poetry']:not([data-phone])
+    :is(.rel-strand > section ~ section, .lectern-sec + .lectern-sec)::before {
+    content: '\2042';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 22px;
+    font-weight: 400;
+    font-style: normal;
+    color: var(--ornament);
+    pointer-events: none;
+  }
 }
