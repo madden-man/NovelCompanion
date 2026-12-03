@@ -14,6 +14,7 @@ import { numberedLines } from '../../../../shared/domain/continuity/lines';
 import { updateWithUndo } from './common';
 import { RichText } from '../richText/RichText';
 import type { OpenEntry } from './common';
+import { EmptyState } from '../emptyState';
 import './alignment.css';
 
 type Read = Response<'manuscript.read'>;
@@ -29,8 +30,11 @@ export function ManuscriptView({
   onOpen,
   chapterId,
   openFlow,
+  onOpenOutline,
 }: {
   onOpen: OpenEntry;
+  /** EX-8: chapters are made on the Outline, so an empty manuscript opens it. */
+  onOpenOutline?: () => void;
   /** MS-2: the chapter just ticked Written in its editor, opened with the flow showing. */
   chapterId?: string;
   openFlow?: boolean;
@@ -76,7 +80,11 @@ export function ManuscriptView({
             openFlow={openFlow && chapter._id === chapterId}
           />
         ) : (
-          <p className="example-note">No chapters yet.</p>
+          <EmptyState
+            sentence="No chapters yet."
+            testId="ms-empty"
+            action={onOpenOutline && { label: 'Open the outline', onClick: onOpenOutline }}
+          />
         )}
       </div>
     </div>
@@ -189,7 +197,7 @@ function ChapterManuscript({
         kind="rich"
         label="Approved summary"
         showLabel
-        placeholder="No approved summary yet. Write one here."
+        placeholder="No approved summary yet."
         testId="ms-summary"
         extraPatch={(_next, e) => (e.summaryOutOfDate === true ? { summaryOutOfDate: false } : {})}
       />

@@ -56,6 +56,12 @@ export interface EditableCommonProps {
   /** Read-only: the text shows, the field never opens, and `reason` is its title. */
   disabled?: boolean;
   reason?: string;
+  /**
+   * EX-9: a value that is never edited here (derived, or kept elsewhere). It is plain text,
+   * not a control, and where a hover would show the underline it shows this reason in
+   * `caption` `ink-3` instead (DESIGN States).
+   */
+  readOnlyReason?: string;
   /** `inline` sits in a line of text; `block` takes its own box. Rich text and chips default to block. */
   layout?: 'inline' | 'block';
   /** Draw `label` before the value, for a line of labelled values such as Birth and Death. */
@@ -705,6 +711,29 @@ export function Editable(props: EditableProps) {
     });
   } else {
     body = closedText(layout === 'block');
+  }
+
+  if (props.readOnlyReason !== undefined) {
+    const Plain = layout === 'block' ? 'div' : 'span';
+    return (
+      <Plain
+        className={['editable', 'editable-readonly', `editable-${layout}`, props.className ?? '']
+          .filter(Boolean)
+          .join(' ')}
+        data-field={props['data-field']}
+        data-testid={props.testId}
+      >
+        {/* The reason is drawn from the attribute, so the value's text stays its own. */}
+        <span
+          className="editable-text is-readonly"
+          data-reason={props.readOnlyReason}
+          aria-description={props.readOnlyReason}
+          data-testid={props.testId ? `${props.testId}-text` : undefined}
+        >
+          {props.display ? props.display(shown) : shown}
+        </span>
+      </Plain>
+    );
   }
 
   const addError = addNew.step === 'naming' ? addNew.error : null;

@@ -8,7 +8,7 @@
  * one undo step.
  */
 import { useEffect, useId, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, RefObject } from 'react';
 import type { WireList } from '../../../shared/ipc';
 import { renameCommand } from '../../../shared/domain/undoRunner';
 import {
@@ -37,6 +37,7 @@ import { typedNumber } from './editable/model';
 import { ListSelect } from './listSelect';
 import { ColourBox } from './colourBox';
 import { usePhone } from '../phone';
+import { EmptyState } from './emptyState';
 import { useHoldLift } from './phone/holdLift';
 import './vocab.css';
 import './entries.css';
@@ -154,6 +155,8 @@ function ListPanel({ list }: { list: WireList }) {
   const asDoc = { _id: list._id, label: list.label, items: list.items };
   const addParent = useListAddNew(list._id);
   const listRef = useRef<HTMLUListElement>(null);
+  /** EX-8: the add row's name box, which an empty list's Add an item opens. */
+  const addBox = useRef<HTMLInputElement>(null);
   /** After a move from the keyboard, the focus stays on the moved item's grip (A57). */
   const [moved, setMoved] = useState<{ id: string; dir: 'up' | 'down' } | null>(null);
   useEffect(() => {
@@ -269,7 +272,16 @@ function ListPanel({ list }: { list: WireList }) {
       <h3>{list.label}</h3>
       <WriteFieldset className="stack tight">
         {list.items.length === 0 ? (
-          <p className="example-note">No items yet.</p>
+          <EmptyState
+            sentence="No items yet."
+            testId="list-items-empty"
+            action={{
+              label: 'Add an item',
+              onClick: () => addBox.current?.focus(),
+              disabled: ro.off,
+              title: ro.tip.title,
+            }}
+          />
         ) : (
           <ul className="list-items vocab-items" ref={listRef}>
             {list.items.map((item, index) => (
@@ -455,7 +467,7 @@ function ListPanel({ list }: { list: WireList }) {
             ))}
           </ul>
         )}
-        <AddRow list={list} onMessage={setMessage} />
+        <AddRow list={list} onMessage={setMessage} boxRef={addBox} />
       </WriteFieldset>
       {message && (
         <p className={message.bad ? 'callout crit' : 'callout'} role="status">
@@ -467,7 +479,12 @@ function ListPanel({ list }: { list: WireList }) {
 }
 
 /** The foot of a list: a name, and for some lists a parent or ages. */
-function AddRow(props: { list: WireList; onMessage: (n: Note) => void }) {
+function AddRow(props: {
+  list: WireList;
+  onMessage: (n: Note) => void;
+  boxRef?: RefObject<HTMLInputElement | null>;
+}) {
+  const { boxRef } = props;
   const { list } = props;
   const undo = useUndo();
   const [label, setLabel] = useState('');
@@ -508,6 +525,7 @@ function AddRow(props: { list: WireList; onMessage: (n: Note) => void }) {
         New item for {list.label}
       </label>
       <input
+        ref={boxRef}
         id={ids.add}
         value={label}
         placeholder={`Add to ${list.label}`}
@@ -576,7 +594,7 @@ function FamiliesPanel({ list }: { list: WireList }) {
       <h3>{list.label}</h3>
       <WriteFieldset className="stack tight">
         {list.items.length === 0 ? (
-          <p className="example-note">No families yet.</p>
+          <EmptyState sentence="No families yet." testId="list-families-empty" />
         ) : (
           <ul className="list-items vocab-items">
             {list.items.map((item) => (
@@ -632,7 +650,7 @@ function ErasPanel({ list }: { list: WireList }) {
       <h3>{list.label}</h3>
       <WriteFieldset className="stack tight">
         {list.items.length === 0 ? (
-          <p className="example-note">No eras yet.</p>
+          <EmptyState sentence="No eras yet." testId="list-eras-empty" />
         ) : (
           <ul className="list-items vocab-items">
             {list.items.map((item) => (

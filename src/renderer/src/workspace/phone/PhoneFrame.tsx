@@ -33,6 +33,7 @@ import { PhoneSheet } from './Sheet';
 import { PhoneCaptureBridge, PhoneCaptureScreen, openPhoneCapture } from './PhoneCapture';
 import { YearDial } from './YearDial';
 import { YearPage } from './YearPage';
+import { EmptyState } from '../emptyState';
 import './phone.css';
 
 interface BibleRef {
@@ -601,7 +602,7 @@ function BibleMenuBody({ chooser }: { chooser?: PhoneChooser }) {
 /** ED-3: this session's steps, newest first, undone ones on top. */
 function ChangesSheet() {
   return (
-    <PhoneSheet name="changes" label="Changes this session" title testId="changes-sheet">
+    <PhoneSheet name="changes" label="This sitting" title testId="changes-sheet">
       <ChangesList />
     </PhoneSheet>
   );
@@ -616,7 +617,9 @@ function ChangesList() {
   return (
     <ul className="ph-list ph-changes" data-testid="undo-history">
       {items.length === 0 ? (
-        <li className="empty">No changes yet</li>
+        <li className="empty">
+          <EmptyState sentence="Nothing changed yet." />
+        </li>
       ) : (
         items.map((it, i) => (
           <li key={i} className={it.redo ? 'redo' : undefined}>

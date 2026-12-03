@@ -544,12 +544,13 @@ legend.ed-label {
 }
 .diff-table del {
   text-decoration: line-through;
-  color: var(--ink);
-  text-decoration-color: var(--critical);
+  color: var(--ink-2);
+  text-decoration-color: var(--ink-2);
 }
+/* EX-11: a status colour is never set on a value; the new value is ink, the old one struck in ink-2. */
 .diff-table ins {
   text-decoration: none;
-  color: var(--good-ink);
+  color: var(--ink);
   font-weight: 600;
 }
 .diff-table td {

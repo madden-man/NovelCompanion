@@ -422,6 +422,7 @@ function Frame({ bibles }: { bibles: ReactNode }) {
                 openFlow={view.openFlow}
                 onTab={(tab) => setView({ kind: 'continuity', tab, chapterId: view.chapterId })}
                 onOpen={open}
+                onOpenOutline={() => setView({ kind: 'outline' })}
               />
             )}
           </div>

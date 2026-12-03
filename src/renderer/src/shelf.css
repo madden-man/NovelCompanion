@@ -74,6 +74,10 @@
 .shelf-card-room {
   color: var(--ink-3);
 }
+/* EX-11: on accent-soft ink-3 falls under 4.5:1 (Poetry light 4.36:1), so the open card's room is ink-2. */
+.shelf-card-open[aria-pressed='true'] .shelf-card-room {
+  color: var(--ink-2);
+}
 
 /* The switcher's smaller cards: the name only. */
 .shelf-card.compact {
@@ -82,15 +86,4 @@
 }
 .shelf-card.compact .shelf-card-open {
   padding: var(--space-2) var(--space-3);
-}
-
-/* EX-8: the empty shelf says so, with the control that makes a bible beside it. */
-.shelf-empty {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-.shelf-empty > p {
-  color: var(--ink-2);
 }

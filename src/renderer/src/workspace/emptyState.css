@@ -1,0 +1,19 @@
+/* EX-8: an empty screen's sentence in body ink-2, its one primary button beside it (32px). */
+.empty-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.empty-state-sentence {
+  margin: 0;
+  color: var(--ink-2);
+}
+.empty-state-action {
+  min-height: 32px;
+}
+/* PH-35: on the phone the button is a 44px target. */
+:root[data-phone] .empty-state-action {
+  min-height: var(--ph-target);
+}

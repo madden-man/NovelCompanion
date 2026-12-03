@@ -5,6 +5,7 @@ import type { WordKind, WordResult } from '../../../shared/domain/words';
 import { call, plainError } from '../api';
 import { Sound } from './words/Sound';
 import { YourWords } from './words/YourWords';
+import { EmptyState } from './emptyState';
 import './words.css';
 
 type Shown = { kind: WordKind; word: string; results: WordResult[] };
@@ -107,9 +108,10 @@ export function WritingToolsView() {
               {shownInfo.label} for <span className="words-term">{shown.word}</span>
             </h3>
             {shown.results.length === 0 ? (
-              <p className="example-note" data-testid="words-empty">
-                Datamuse has nothing for {shown.word} under {shownInfo.label.toLowerCase()}.
-              </p>
+              <EmptyState
+                testId="words-empty"
+                sentence={`Datamuse has nothing for ${shown.word} under ${shownInfo.label.toLowerCase()}.`}
+              />
             ) : shown.kind === 'definition' ? (
               <Definitions results={shown.results} />
             ) : (
@@ -152,11 +154,7 @@ function Results(props: { shown: Shown; syllables: boolean; onFollow: (word: str
 function Definitions(props: { results: WordResult[] }) {
   const entries = props.results.filter((r) => (r.definitions?.length ?? 0) > 0);
   if (entries.length === 0) {
-    return (
-      <p className="example-note" data-testid="words-empty">
-        Datamuse has no definition for this word.
-      </p>
-    );
+    return <EmptyState testId="words-empty" sentence="Datamuse has no definition for this word." />;
   }
   return (
     <div className="stack tight" data-testid="words-results">

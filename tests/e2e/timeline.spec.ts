@@ -121,9 +121,11 @@ test('TM-2 the dialog shows everyone in the year, the era, the events, and the s
   await openDialog();
   await dialog().getByTestId('time-year').fill('2041');
   const states = dialog().getByTestId('time-states');
+  // EX-11: the age is said once, in its own column.
   await expect(states.locator('tr[data-person="H1"] [data-state]')).toHaveText(
-    'alive, age 83, dies this year',
+    'alive, dies this year',
   );
+  await expect(states.locator('tr[data-person="H1"] [data-testid="year-age"]')).toHaveText('83');
   await expect(states.locator('tr[data-person="H2"] [data-state]')).toHaveText('dead since 2030');
   await expect(states.locator('tr[data-person="Z5"] [data-state]')).toHaveText(
     'not yet born (born 2058)',

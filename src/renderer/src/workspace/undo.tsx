@@ -20,7 +20,7 @@ import type { SittingCounts } from '../../../shared/domain/sitting';
 import { call, callIn, setWorkspaceBible, writesSettled } from '../api';
 import { entryChainsSettled } from './editable/chains';
 import { useCapabilities } from '../capabilities';
-import { useReadOnly } from '../connection';
+import { useConnection, useReadOnly } from '../connection';
 import { keys } from '../../../shared/shortcuts';
 
 export type { Op, UndoCommand };
@@ -209,9 +209,11 @@ export function UndoProvider({ children, bible }: { children: ReactNode; bible?:
   // A58 U6: the phone never asks for the desk's claimed steps (a desk channel).
   const mayClaim = useCapabilities()('notebook.claimSteps');
   // EX-2: only the desk notes a sitting (a desk channel); the phone keeps its own undo. A
-  // snapshot open read-only (ARCH-6) is not written.
+  // snapshot open read-only (ARCH-6) is not written, and nothing is noted while MongoDB
+  // cannot be reached: the note would wait on it, and so would the switch to the snapshot.
   const readOnly = useReadOnly() !== null;
-  const mayNote = useCapabilities()('sitting.note') && !readOnly;
+  const reachable = useConnection().status?.state !== 'unavailable';
+  const mayNote = useCapabilities()('sitting.note') && !readOnly && reachable;
   /** A57: this workspace's writes are the window's while it is mounted. */
   const alive = useRef(false);
   useLayoutEffect(() => {
@@ -309,7 +311,10 @@ export function UndoProvider({ children, bible }: { children: ReactNode; bible?:
       const done = s.history().undo;
       const oldest = done.length >= s.limit ? done[done.length - 1] : undefined;
       if (oldest) dropped.current.push({ ...oldest, undo: [], redo: [] });
-      manager.current.record(cmd.at === undefined ? { ...cmd, at: Date.now() } : cmd);
+      // The time goes on the step itself, not a copy: the tree's and the outline's notices
+      // know their step by identity (`history.undo[0] === cmd`) to keep their Undo.
+      if (cmd.at === undefined) cmd.at = Date.now();
+      manager.current.record(cmd);
       // A toast's Undo names the step before this one; it goes, the words stay.
       setNoticeText((n) => (n?.undo ? { text: n.text, undo: false } : n));
       refresh();

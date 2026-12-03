@@ -5,6 +5,7 @@ import type { Response } from '../../../shared/ipc';
 import { call, plainError } from '../api';
 import { formatTime } from './format';
 import { ConfirmLine } from './housekeeping';
+import { EmptyState } from './emptyState';
 import { saveBeforeSwitch } from './undo';
 import './backups.css';
 
@@ -75,26 +76,30 @@ export function BackupsView() {
     setLoads((n) => n + 1);
   };
 
+  const take = () =>
+    void act(async () => {
+      const r = await call('snapshot.take', {});
+      return `Snapshot taken at ${formatTime(r.snapshot.takenAt)}.`;
+    });
+
   return (
     <section className="ws-wide stack" aria-labelledby="backups-title" data-testid="backups-view">
       <div className="row backups-head">
         <h2 id="backups-title">Backups</h2>
         <div className="row tight">
-          <button
-            type="button"
-            className="btn primary"
-            disabled={busy || ro.off}
-            {...ro.tip}
-            data-testid="snapshot-take"
-            onClick={() =>
-              void act(async () => {
-                const r = await call('snapshot.take', {});
-                return `Snapshot taken at ${formatTime(r.snapshot.takenAt)}.`;
-              })
-            }
-          >
-            Snapshot now
-          </button>
+          {/* EX-8: with no snapshot the empty state carries the one add; this one waits. */}
+          {data?.snapshots.length !== 0 && (
+            <button
+              type="button"
+              className="btn primary"
+              disabled={busy || ro.off}
+              {...ro.tip}
+              data-testid="snapshot-take"
+              onClick={take}
+            >
+              Snapshot now
+            </button>
+          )}
           <button
             type="button"
             className="btn"
@@ -144,7 +149,17 @@ export function BackupsView() {
       {data === null ? (
         <p>Loading.</p>
       ) : data.snapshots.length === 0 ? (
-        <p>No snapshots yet.</p>
+        <EmptyState
+          sentence="No snapshots yet."
+          testId="snapshots-empty"
+          action={{
+            label: 'Take a snapshot',
+            onClick: take,
+            disabled: busy || ro.off,
+            title: ro.tip.title,
+            testId: 'snapshot-take',
+          }}
+        />
       ) : (
         <div className="table-scroll">
           <table className="snapshot-table" data-testid="snapshot-list">
