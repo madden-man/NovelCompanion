@@ -1361,16 +1361,6 @@ td {
   overflow-x: auto;
   max-width: 100%;
 }
-kbd {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  border: 1px solid var(--line-strong);
-  border-bottom-width: 2px;
-  border-radius: var(--radius-xs);
-  padding: 0 5px;
-  background: var(--surface-2);
-  color: var(--ink);
-}
 
 /* Hover meaning for Chinese characters (GL-3) */
 .zh {
