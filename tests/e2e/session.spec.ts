@@ -951,36 +951,49 @@ test('EX-1 EX-9 the tile age counts to its new value when the dial moves and jum
   }
 });
 
-test('EX-1 the In this scene chips carry the age at the story year and follow the dial', async () => {
+test("EX-1 the In this scene chips carry the age at the strand's year, the same as the tiles, and follow it", async () => {
   await writing().selectOption({ label: 'Chapter 6: The Letter, present (2045)' });
   await page.getByTestId('top-relevant').click();
-  const row = strand('CH6-present').getByTestId('scene-characters');
-  const chip = (id: string) => row.locator(`[data-testid="person-chip"][data-id="${id}"]`);
-  const age = (id: string) => chip(id).getByTestId('person-chip-age');
+  const s = strand('CH6-present');
+  const row = s.getByTestId('scene-characters');
+  const age = (id: string) =>
+    row.locator(`[data-testid="person-chip"][data-id="${id}"]`).getByTestId('person-chip-age');
+  const tileAge = (id: string) =>
+    s
+      .locator('[data-kind="characters"] [data-testid="sel-item"]')
+      .and(page.locator(`[data-id="${id}"]`))
+      .getByTestId('tile-age');
+  /** The chip and the tile beside it show the same age for each person. */
+  const same = async (iris: string, daniel: string) => {
+    await expect(age('H5')).toHaveText(iris);
+    await expect(tileAge('H5')).toHaveText(iris);
+    await expect(age('H3')).toHaveText(daniel);
+    await expect(tileAge('H3')).toHaveText(daniel);
+  };
   await expect(row.getByTestId('person-chip')).toHaveCount(2);
-  await expect(chip('H5').locator('.person-chip-name')).toHaveText('Iris Hale-Zhou');
-  await expect(age('H5')).toHaveText('14');
-  await expect(age('H3')).toHaveText('60');
-  // DS-6: Shift Right on the dial moves the year by ten; the ages count to ten more.
-  const dial = page.getByTestId('top-year');
-  await dial.focus();
-  await page.keyboard.press('Shift+ArrowRight');
-  await expect(dial).toHaveValue('2055');
-  await expect(age('H5')).toHaveText('24');
-  await expect(age('H3')).toHaveText('70');
-  // Before her birth Iris reads born and the year.
-  for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+ArrowLeft');
-  await expect(dial).toHaveValue('2025');
+  await expect(
+    row.locator('[data-testid="person-chip"][data-id="H5"] .person-chip-name'),
+  ).toHaveText('Iris Hale-Zhou');
+  await same('14', '60');
+  // The desk follows the strand being written: its year moves through the strand's year field.
+  const strandYear = async (year: string) => {
+    await fillEditable(s.getByTestId('relevant-year'), year);
+    await expect(page.getByTestId('top-year')).toHaveValue(year);
+    await page.keyboard.press('Escape');
+  };
+  await strandYear('2055');
+  await same('24', '70');
+  // Before her birth Iris reads born and the year on the chip.
+  await strandYear('2025');
   await expect(age('H5')).toHaveText('born 2031');
+  await expect(tileAge('H3')).toHaveText('40');
   await expect(age('H3')).toHaveText('40');
   // The remove control is still the chip row's.
   await expect(
     row.getByRole('button', { name: 'Remove Iris Hale-Zhou from In this scene' }),
   ).toBeVisible();
-  await page.keyboard.press('Shift+ArrowRight');
-  await page.keyboard.press('Shift+ArrowRight');
-  await expect(dial).toHaveValue('2045');
-  await expect(age('H5')).toHaveText('14');
+  await strandYear('2045');
+  await same('14', '60');
 });
 
 test('EX-6 the title bar shows the ribbon mark at 20px beside the app name', async () => {
