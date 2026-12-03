@@ -37,7 +37,7 @@
   }
 }
 
-.ribbon-number {
+.ribbon .ribbon-number {
   display: block;
   padding-top: var(--space-1);
   color: var(--on-time);

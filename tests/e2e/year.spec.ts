@@ -707,7 +707,7 @@ test('DS-6 the dial drags, wheels, steps and types the year, and the era button 
   // The year is display-xl in the time colour, at a fixed width.
   await expect(year).toHaveCSS('font-size', '56px');
   await expect(year).toHaveCSS('color', await timeColour());
-  await expect(year).toHaveCSS('font-variant-numeric', 'tabular-nums');
+  await expect(year).toHaveCSS('font-variant-numeric', 'lining-nums tabular-nums');
   await expect(year).not.toBeEditable();
   const width = (await year.boundingBox())!.width;
 
@@ -774,11 +774,20 @@ test('DS-6 the dial drags, wheels, steps and types the year, and the era button 
   await expect(year).not.toBeEditable();
   await expect(statusTime()).toContainText('Story time 2045');
 
+  // Digits typed on the dial open it with what is typed.
+  await page.keyboard.type('2047');
+  await expect(year).toBeEditable();
+  await expect(year).toHaveValue('2047');
+  await expect(statusTime()).toContainText('Story time 2045');
+  await page.keyboard.press('Enter');
+  await expect(statusTime()).toContainText('Story time 2047');
+  await expect(year).not.toBeEditable();
+
   // A click without a drag opens it too, and leaving the box commits.
   await year.click();
   await expect(year).toBeEditable();
   await year.fill('2032');
-  await expect(statusTime()).toContainText('Story time 2045');
+  await expect(statusTime()).toContainText('Story time 2047');
   await bar.getByTestId('top-writing').focus();
   await expect(statusTime()).toContainText('Story time 2032');
   await expect(year).toHaveValue('2032');
