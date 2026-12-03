@@ -75,6 +75,10 @@ export function editCommand(
     label,
     undo: [{ kind: 'update', collection, id, patch: backward, expect: forward }],
     redo: [{ kind: 'update', collection, id, patch: forward, expect: backward }],
+    // EX-2: a field edit changes one entry, now.
+    at: Date.now(),
+    touched: { collection, id },
+    verb: 'changed',
   };
 }
 

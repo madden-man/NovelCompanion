@@ -18,6 +18,7 @@ import { SnapshotManifest } from './domain/snapshots';
 import { continuityContract } from './ipcContinuity';
 import { appContract, appEvents } from './ipcApp';
 import { wordsContract } from './ipcWords';
+import { sittingContract } from './ipcSitting';
 import { notebookContract } from './ipcNotebook';
 import { captureContract } from './ipcCapture';
 import type { EntryCollection } from './schema';
@@ -1146,6 +1147,8 @@ export const contract = {
   ...appContract,
   /** WT-1 writing tools over Datamuse (src/shared/ipcWords.ts). */
   ...wordsContract,
+  // A60 (EX-2): the sitting's counts (src/shared/ipcSitting.ts).
+  ...sittingContract,
   // A55
   ...notebookContract,
   // A58 U5: sentences that wait for the desk (src/shared/ipcCapture.ts).

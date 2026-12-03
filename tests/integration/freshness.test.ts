@@ -653,6 +653,15 @@ describe('PH-6 every write channel moves rev, through the handler table main ser
       },
       run: () => call('capture.takeBack', { ids: [state.waiting!] }),
     },
+    // A60 (EX-2): the last sitting's counts.
+    'sitting.note': {
+      run: () =>
+        call('sitting.note', {
+          startedAt: '2026-12-02T13:05:00.000Z',
+          endedAt: '2026-12-02T15:40:00.000Z',
+          counts: { 'added moments': 3 },
+        }),
+    },
     'bible.create': {
       run: () => call('bible.create', { slug: state.newBible!, name: 'Made in the walk' }),
       get bible() {

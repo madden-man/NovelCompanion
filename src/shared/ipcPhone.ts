@@ -98,6 +98,9 @@ export const CHANNEL_REACH = {
   // The function keeps settings only while an instance lives; the phone follows its own.
   'appearance.set': 'desk',
   'words.lookup': 'phone',
+  // A60 (EX-2): the phone keeps its own undo (PH-35), so only the desk notes a sitting.
+  'sitting.note': 'desk',
+  'sitting.last': 'phone',
   'notebook.list': 'phone',
   'notebook.get': 'phone',
   'notebook.voice': 'phone',

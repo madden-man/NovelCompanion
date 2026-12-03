@@ -14,9 +14,10 @@ afterAll(async () => {
 });
 
 describe('PH-20 DS-3 migration 18 marks the imprint in the bible settings', () => {
-  test('PH-20 the schema version is 18, the imprint migration last', () => {
-    expect(LATEST_SCHEMA_VERSION).toBe(18);
-    expect(migrations.at(-1)!.version).toBe(18);
+  test('PH-20 the imprint migration is version 18', () => {
+    expect(LATEST_SCHEMA_VERSION).toBe(19);
+    expect(migrations[17]!.version).toBe(18);
+    expect(migrations[17]!.name).toMatch(/^imprint/);
   });
 
   test('DS-3 opening a version 17 bible writes nothing, it reads Family saga, and a pick is stored', async () => {
@@ -27,7 +28,7 @@ describe('PH-20 DS-3 migration 18 marks the imprint in the bible settings', () =
       .updateOne({ _id: slug as never }, { $set: { schemaVersion: 17 } });
     const metaBefore = await bible.collection('meta').find({}).sort({ _id: 1 }).toArray();
     const open = await openBibleSession(store, slug);
-    expect(await schemaVersion(open.handle)).toBe(18);
+    expect(await schemaVersion(open.handle)).toBe(19);
     expect(await bible.collection('meta').find({}).sort({ _id: 1 }).toArray()).toEqual(metaBefore);
     expect(open.repo.bibleSettings()).toMatchObject({ imprint: 'saga', plainNames: false });
     await open.repo.setBibleSettings({ imprint: 'poetry', plainNames: true });
