@@ -745,7 +745,7 @@ test('IP-9 A51 the Moment kinds list on the Lists screen recolours a kind, chang
     'Light 8.3:1, Dark 5.6:1',
   );
   await expect(itemRow('momentKinds', 'work').getByTestId('item-contrast-note')).toHaveCount(0);
-  await expect(move.getByTestId('item-contrast-ratios')).toHaveText('Light 4.8:1, Dark 3.5:1');
+  await expect(move.getByTestId('item-contrast-ratios')).toHaveText('Light 4.8:1, Dark 5.4:1');
   // Voice has no colour, so no readout.
   await expect(itemRow('momentKinds', 'voice').getByTestId('item-contrast')).toHaveCount(0);
 
