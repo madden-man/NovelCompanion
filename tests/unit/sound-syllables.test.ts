@@ -62,6 +62,10 @@ const KNOWN: [string, number][] = [
   ['lion', 2],
   ['prism', 2],
   ['heaven', 2],
+  ['sometime', 2],
+  ['something', 2],
+  ['fireside', 2],
+  ['therefore', 2],
   ['area', 3],
   ['idea', 3],
   ['glorious', 3],
@@ -82,7 +86,7 @@ const KNOWN: [string, number][] = [
 ];
 
 describe('EX-3 the syllable estimate', () => {
-  test('EX-3 the estimate matches the dictionary count for seventy common words', () => {
+  test('EX-3 the estimate matches the dictionary count for over seventy common words', () => {
     expect(KNOWN.length).toBeGreaterThanOrEqual(40);
     const wrong = KNOWN.filter(([w, n]) => estimateSyllables(w) !== n).map(
       ([w, n]) => `${w}: ${estimateSyllables(w)} for ${n}`,

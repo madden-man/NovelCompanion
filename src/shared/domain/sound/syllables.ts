@@ -54,6 +54,61 @@ const EXCEPTIONS: Readonly<Record<string, number>> = {
   fuel: 2,
 };
 
+/**
+ * Compounds whose first part ends in a silent e (sometime, fireside,
+ * therefore): the rules would sound that e, so each part is counted alone.
+ */
+const COMPOUND_HEADS = [
+  'some',
+  'home',
+  'life',
+  'love',
+  'fire',
+  'care',
+  'there',
+  'where',
+  'here',
+  'none',
+  'whole',
+  'side',
+  'more',
+  'wise',
+  'like',
+  'name',
+  'time',
+  'fore',
+] as const;
+const COMPOUND_TAILS = new Set([
+  'time',
+  'times',
+  'thing',
+  'things',
+  'one',
+  'where',
+  'how',
+  'body',
+  'what',
+  'day',
+  'days',
+  'place',
+  'way',
+  'ways',
+  'side',
+  'ward',
+  'wards',
+  'less',
+  'fore',
+  'work',
+  'land',
+  'light',
+  'sick',
+  'born',
+  'made',
+  'room',
+  'town',
+  'while',
+]);
+
 const VOWELS = 'aeiou';
 const SIBILANT_BEFORE_ES = /(?:[szxcg]|ch|sh)$/;
 
@@ -151,6 +206,11 @@ export function estimateSyllables(word: string): number {
   if (!w) return /\p{L}/u.test(word) ? 1 : 0;
   const known = EXCEPTIONS[w];
   if (known !== undefined) return known;
+  for (const head of COMPOUND_HEADS) {
+    if (w.startsWith(head) && COMPOUND_TAILS.has(w.slice(head.length))) {
+      return estimateSyllables(head) + estimateSyllables(w.slice(head.length));
+    }
+  }
   const groups = vowelGroups(w);
   let n = groups.length;
 
