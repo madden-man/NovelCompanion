@@ -129,7 +129,7 @@
 .wg-line {
   display: flex;
   box-sizing: border-box;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--grid-line);
 }
 .wg-label {
   all: unset;
@@ -395,7 +395,7 @@
   min-width: 150px;
   max-width: 260px;
   padding: 0 8px;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--grid-line);
   display: flex;
   flex-direction: column;
   gap: 4px;

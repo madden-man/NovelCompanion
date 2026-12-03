@@ -140,9 +140,8 @@
 .bs-marker,
 .bs-marker.big {
   background: var(--bs-kind, var(--ink));
-  /* DS-11: the 2px surface ring. Named --chart-surface (= --surface) because the NF-2 contrast
-     check knows that name as a halo, not an edge. */
-  border: 2px solid var(--chart-surface);
+  /* DS-11: the 2px ring in the grid surface: a halo, which the NF-2 check reads as decorative. */
+  border: 2px solid var(--grid-surface);
 }
 .bs-marker.bar {
   background: var(--bs-kind, var(--ink-2));

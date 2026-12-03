@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
@@ -47,10 +47,13 @@ const DECORATIVE: { token: RegExp; why: string }[] = [
     token: /^var\(--(border|line)\)$/,
     why: 'Dividers and panel edges; no control relies on --border alone (asserted below).',
   },
-  { token: /^var\(--(grid|axis)\)$/, why: 'Chart gridlines; the labels carry the values.' },
   {
-    token: /^var\(--chart-surface\)$/,
-    why: 'A halo around timeline dots in the chart surface colour.',
+    token: /^var\(--(grid|axis|grid-line|grid-axis)\)$/,
+    why: 'Chart gridlines and the axis rule; the labels carry the values.',
+  },
+  {
+    token: /^var\(--(chart-surface|grid-surface)\)$/,
+    why: 'A halo around grid markers and handles in the grid surface colour.',
   },
   {
     token: /^var\(--series-[1-4]\)$/,
@@ -77,7 +80,49 @@ function sizePx(v: string | undefined): number | null {
   return m[2] === 'px' ? Number(m[1]) : Number(m[1]) * (m[2] === 'rem' ? 16 : 15);
 }
 
-function isLarge(r: Rule): boolean {
+/** DS-15: the type classes whose size is large text (24px and up). */
+const LARGE_TYPE = ['display-xl', 'display-lg', 'title'];
+
+/** Every `.tsx` file under src/renderer. */
+function tsxFiles(dir: string): string[] {
+  return readdirSync(dir)
+    .sort()
+    .flatMap((n) => {
+      const p = join(dir, n);
+      return statSync(p).isDirectory() ? tsxFiles(p) : n.endsWith('.tsx') ? [p] : [];
+    });
+}
+
+/**
+ * The classes that always sit beside a large type class on an element: a class
+ * written only in `className`s that also carry `display-xl`, `display-lg` or
+ * `title` takes that size, so a rule naming it colours large text. A class
+ * also written without one (`num`) does not count.
+ */
+const LARGE_CLASSES = (() => {
+  const beside = new Set<string>();
+  const alone = new Set<string>();
+  for (const f of tsxFiles(R)) {
+    for (const m of readFileSync(f, 'utf8').matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\})/g)) {
+      const names = (m[1] ?? m[2] ?? '')
+        .replace(/\$\{[^}]*\}/g, ' ')
+        .split(/\s+/)
+        .filter((n) => /^[a-z][\w-]*$/.test(n));
+      const into = names.some((n) => LARGE_TYPE.includes(n)) ? beside : alone;
+      for (const n of names) into.add(n);
+    }
+  }
+  return new Set([...LARGE_TYPE, ...[...beside].filter((n) => !alone.has(n))]);
+})();
+
+/** True when the selector's own element wears a large type class. */
+function largeByClass(selector: string): boolean {
+  const last = selector.split(/\s*[\s>+~]\s*/).at(-1) ?? '';
+  return (last.match(/\.[\w-]+/g) ?? []).some((c) => LARGE_CLASSES.has(c.slice(1)));
+}
+
+function isLarge(r: Rule, selector = ''): boolean {
+  if (largeByClass(selector)) return true;
   const px = sizePx(r.decls.get('font-size'));
   if (px === null) return false;
   const weight = Number(r.decls.get('font-weight') ?? 400);
@@ -180,7 +225,7 @@ function pairs(theme: (typeof THEMES)[number]): { pairs: Pair[]; unresolved: str
           unresolved.push(`${sel} ${prop}: ${v}`);
           continue;
         }
-        const min = isLarge(r) ? 3 : 4.5;
+        const min = isLarge(r, sel) ? 3 : 4.5;
         for (const b of backgrounds(sel, tokens, prop === 'fill' ? SVG_AMBIENT : AMBIENT)) {
           out.push({
             theme,
@@ -235,6 +280,14 @@ describe('NF-2 contrast of the token pairs in both themes', () => {
         'src/workspace/sessions/alignment.css',
       ]),
     );
+  });
+
+  test('DS-15 the large type classes and the classes written beside them count as large text', () => {
+    expect([...LARGE_CLASSES]).toEqual(expect.arrayContaining([...LARGE_TYPE, 'dial-year']));
+    // Layout classes never ride along: only the element's own classes count.
+    for (const generic of ['num', 'row', 'stack', 'btn', 'chip', 'panel', 'field']) {
+      expect(LARGE_CLASSES.has(generic), generic).toBe(false);
+    }
   });
 
   test('NF-2 the system dark preference and the dark setting use the same tokens', () => {
