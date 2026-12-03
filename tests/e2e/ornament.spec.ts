@@ -134,6 +134,9 @@ async function drawn(loc: Locator, which: 'before' | 'after'): Promise<string | 
   }
 }
 
+/** The asterism as the page lays it out: one asterisk, a line break, two with an en space. */
+const ASTERISM = '*\n*\u2002*';
+
 const tokenColour = (name: string) =>
   page.evaluate((n) => {
     const probe = document.createElement('span');
@@ -217,9 +220,20 @@ test("EX-5 poetry puts an asterism between the desk's sections", async () => {
   const ornament = await tokenColour('--ornament');
   for (let i = 1; i < (await sections.count()); i++) {
     const mark = await pseudo(sections.nth(i), '::before');
-    expect(mark.content).toBe('"⁂"');
+    // Three asterisks set as an asterism, two under one, in the display face at the title size.
+    expect(await drawn(sections.nth(i), 'before')).toBe(ASTERISM);
     expect(mark.color).toBe(ornament);
-    expect(mark.fontSize).toBe('15px');
+    expect(mark.fontSize).toBe('24px');
+    expect(mark.fontFamily).toBe(
+      await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.fontFamily = 'var(--font-display)';
+        document.body.append(probe);
+        const f = getComputedStyle(probe).fontFamily;
+        probe.remove();
+        return f;
+      }),
+    );
     expect(mark.pointerEvents).toBe('none');
   }
   // The asterism sits in its own room, above the section's heading, never over it.
@@ -229,7 +243,7 @@ test("EX-5 poetry puts an asterism between the desk's sections", async () => {
     const heading = el.querySelector('h4')!.getBoundingClientRect().top;
     return heading - top;
   });
-  expect(gap).toBeGreaterThanOrEqual(22 + 16);
+  expect(gap).toBeGreaterThanOrEqual(24 + 16);
 
   // The lectern's sections take it too.
   await view.getByTestId('open-lectern').click();
@@ -239,7 +253,7 @@ test("EX-5 poetry puts an asterism between the desk's sections", async () => {
   const secs = lectern.locator('.lectern-sec');
   expect(await secs.count()).toBeGreaterThan(1);
   expect((await pseudo(secs.nth(0), '::before')).content).toBe('none');
-  expect((await pseudo(secs.nth(1), '::before')).content).toBe('"⁂"');
+  expect(await drawn(secs.nth(1), 'before')).toBe(ASTERISM);
   // Its verse blocks hang their numbers too.
   const people = lectern.getByTestId('lectern-people').locator('li');
   expect(await drawn(people.nth(1), 'before')).toBe('2');
@@ -263,8 +277,23 @@ test('EX-5 fantasy rules the screen title and sets the drop initial one size up;
   expect(await title.evaluate((el) => getComputedStyle(el).fontSize)).toBe('36px');
   expect(initial.fontFamily).toBe(await title.evaluate((el) => getComputedStyle(el).fontFamily));
   expect(initial.color).toBe(await title.evaluate((el) => getComputedStyle(el).color));
-  // The ornament sits below the text: the title keeps space-2 between its line and the rule.
-  expect(await title.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))).toBe(18);
+  // The ornament hangs below the text, space-2 under its line, in room the title row holds.
+  expect(await title.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))).toBe(0);
+  expect(
+    await title.evaluate((el) => parseFloat(getComputedStyle(el.parentElement!).paddingBottom)),
+  ).toBe(18);
+  const ruleTop = await title.evaluate((el) => {
+    const s = getComputedStyle(el, '::after');
+    return el.getBoundingClientRect().bottom - parseFloat(s.bottom) - parseFloat(s.height);
+  });
+  expect(ruleTop).toBe(await title.evaluate((el) => el.getBoundingClientRect().bottom + 8));
+  // Nothing beside the title moves: the chip, the lectern button and the title sit where saga has them.
+  const row = async () => ({
+    title: (await title.boundingBox())!.y,
+    chip: (await view.getByTestId('desk-writing-now').boundingBox())!.y,
+    lectern: (await view.getByTestId('open-lectern').boundingBox())!.y,
+  });
+  const fantasyRow = await row();
   // No rule under a section heading in fantasy.
   const heading = view.locator('[data-testid="sel-group"][data-kind="characters"] > h4');
   expect((await pseudo(heading, '::after')).content).toBe('none');
@@ -278,6 +307,7 @@ test('EX-5 fantasy rules the screen title and sets the drop initial one size up;
   // Family saga: a 1px rule in ornament under each section heading, none under the title.
   await imprint('saga');
   await desk();
+  expect(await row()).toEqual(fantasyRow);
   const under = await pseudo(heading, '::after');
   expect(under.content).toBe('""');
   expect(under.height).toBe('1px');
@@ -289,21 +319,44 @@ test('EX-5 fantasy rules the screen title and sets the drop initial one size up;
 });
 
 test('EX-5 under prefers-contrast more no ornament shows', async () => {
-  const view = await desk();
-  const strand = view.getByTestId('relevant-strand');
-  const title = view.locator('.desk-title > h2');
-  const heading = strand.locator('[data-testid="sel-group"][data-kind="characters"] > h4');
-  const later = strand.locator(':scope > section').nth(1);
-  const para = strand.getByTestId('scene-note').locator('.rich-text-input > p').nth(1);
-  const places: [Locator, '::before' | '::after'][] = [
-    [title, '::after'],
-    [heading, '::after'],
-    [later, '::before'],
-    [para, '::before'],
-  ];
-  const shown = async () => {
+  type Which = '::before' | '::after';
+  /** Every place the layer draws, on every screen that has one; how many show a mark. */
+  const shown = async (): Promise<number> => {
     let n = 0;
-    for (const [loc, which] of places) if ((await pseudo(loc, which)).content !== 'none') n++;
+    const count = async (loc: Locator, which: Which) => {
+      if ((await pseudo(loc, which)).content !== 'none') n++;
+    };
+    const view = await desk();
+    const strand = view.getByTestId('relevant-strand');
+    await count(view.locator('.desk-title > h2'), '::after');
+    await count(
+      strand.locator('[data-testid="sel-group"][data-kind="characters"] > h4'),
+      '::after',
+    );
+    await count(strand.locator(':scope > section').nth(1), '::before');
+    await count(
+      strand.getByTestId('scene-note').locator('.rich-text-input > p').nth(1),
+      '::before',
+    );
+    // The lectern: the asterism between its sections and the numbers on its verse.
+    await view.getByTestId('open-lectern').click();
+    const lectern = page.getByTestId('lectern');
+    await expect(lectern.getByTestId('lectern-people')).toBeVisible();
+    await count(lectern.locator('.lectern-sec').nth(1), '::before');
+    await count(lectern.getByTestId('lectern-people').locator('li').nth(1), '::before');
+    await page.keyboard.press('Escape');
+    await expect(lectern).toHaveCount(0);
+    // The manuscript pane's line numbers.
+    await screenTab(page, 'Continuity checker', 'Manuscript');
+    const ms = page.getByTestId('manuscript-view');
+    await ms.locator('[data-chapter="CH9"]').click();
+    await count(ms.getByTestId('ms-text').locator('li').nth(1), '::before');
+    // A list screen's title.
+    await rail(page, 'Characters').click();
+    const list = page.locator('.list-head > h2').first();
+    await expect(list).toBeVisible();
+    await count(list, '::after');
+    expect((await pseudo(list, '::first-letter')).fontSize).toBe('36px');
     return n;
   };
   await page.emulateMedia({ forcedColors: 'none', contrast: 'more' });
@@ -311,16 +364,15 @@ test('EX-5 under prefers-contrast more no ornament shows', async () => {
     for (const name of ['saga', 'fantasy', 'poetry'] as const) {
       await imprint(name);
       expect(await shown(), name).toBe(0);
-      expect((await pseudo(title, '::first-letter')).fontSize).toBe('36px');
     }
     // The room kept for the margin goes with the numbers.
-    const box = strand.getByTestId('scene-note').locator('.rich-text-input');
+    const box = (await desk()).getByTestId('scene-note').locator('.rich-text-input');
     expect(await box.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('10px');
   } finally {
     await page.emulateMedia({ forcedColors: 'none', contrast: 'no-preference' });
   }
-  // Back at ordinary contrast poetry draws them again.
-  expect(await shown()).toBe(2);
+  // Back at ordinary contrast poetry draws its five again: two asterisms and three numbers.
+  expect(await shown()).toBe(5);
   await imprint('saga');
 });
 
@@ -355,6 +407,7 @@ test('EX-9 a disabled button keeps its colour at 45% and a pressed button darken
       const s = getComputedStyle(el);
       return `${s.backgroundColor} ${s.backgroundImage}`;
     });
+  const theme0 = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
   for (const theme of ['light', 'dark'] as const) {
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
     const rest = await fill(btn);
@@ -382,5 +435,8 @@ test('EX-9 a disabled button keeps its colour at 45% and a pressed button darken
     expect(image, theme).toContain(inkAt6);
   }
   await expect(page.getByTestId('lectern')).toHaveCount(0);
-  await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+  await page.evaluate((v) => {
+    if (v === null) document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', v);
+  }, theme0);
 });
