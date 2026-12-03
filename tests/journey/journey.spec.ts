@@ -672,11 +672,9 @@ test('OQ-1 SM-11 an open question on Questions is marked decided with a decision
   await rail(page, 'Questions').click();
   const view = page.getByTestId('questions-view');
   const questions = view.getByTestId('questions-list');
-  const card = questions
-    .getByTestId('question-card')
-    .filter({
-      has: page.getByTestId('question-title-text').filter({ hasText: /Where does Jun live/ }),
-    });
+  const card = questions.getByTestId('question-card').filter({
+    has: page.getByTestId('question-title-text').filter({ hasText: /Where does Jun live/ }),
+  });
   await card.getByRole('button', { name: 'More' }).click();
   const editor = view.getByTestId('session-row-editor').getByTestId('editor');
   await expect(editor).toContainText('Where does Jun live');
