@@ -35,6 +35,7 @@ const PARAMS: Record<WordKind, string> = {
   nounsFor: 'rel_jja',
   homophones: 'rel_hom',
   definition: 'sp',
+  syllables: 'sp',
 };
 
 describe('WT-1 the Datamuse query for each lookup', () => {
@@ -50,6 +51,9 @@ describe('WT-1 the Datamuse query for each lookup', () => {
       if (kind === 'definition') {
         expect(q.get('md')).toBe('dp');
         expect(q.get('max')).toBe('1');
+      } else if (kind === 'syllables') {
+        expect(q.get('md')).toBe('s');
+        expect(q.get('max')).toBe('1');
       } else {
         expect(q.get('md')).toBe('ps');
         expect(q.get('max')).toBe(String(WORD_MAX));
@@ -59,6 +63,7 @@ describe('WT-1 the Datamuse query for each lookup', () => {
       'rhymes',
       'nearRhymes',
       'soundsLike',
+      'syllables',
     ]);
   });
 
@@ -70,6 +75,45 @@ describe('WT-1 the Datamuse query for each lookup', () => {
       'https://api.datamuse.com/words?rel_rhy=rain&md=ps&max=40',
     );
     expect(() => kindInfo('verbs' as WordKind)).toThrow('Unknown word lookup');
+  });
+});
+
+describe('EX-3 the syllables lookup for one word', () => {
+  test('EX-3 the syllables lookup asks Datamuse for one word with md=s', () => {
+    expect(kindInfo('syllables')).toEqual({
+      id: 'syllables',
+      label: 'Syllables',
+      hint: 'The syllable count of one word.',
+      syllables: true,
+    });
+    expect(wordQuery('syllables', ' quiet ')).toEqual([
+      ['sp', 'quiet'],
+      ['md', 's'],
+      ['max', '1'],
+    ]);
+    expect(wordUrl('syllables', 'quiet')).toBe(
+      'https://api.datamuse.com/words?sp=quiet&md=s&max=1',
+    );
+    expect(parseRequest('words.lookup', { kind: 'syllables', word: 'quiet' })).toEqual({
+      kind: 'syllables',
+      word: 'quiet',
+    });
+  });
+
+  test('EX-3 a syllables answer from Datamuse parses to its count', async () => {
+    const answer = [{ word: 'quiet', score: 1, numSyllables: 2 }];
+    expect(parseWords(answer)).toEqual([
+      { word: 'quiet', score: 1, partsOfSpeech: [], syllables: 2 },
+    ]);
+    const seen: string[] = [];
+    const fake: Fetch = async (url) => {
+      seen.push(String(url));
+      return jsonResponse(answer);
+    };
+    const r = await lookupWords({ kind: 'syllables', word: 'quiet' }, fake);
+    expect(seen).toEqual(['https://api.datamuse.com/words?sp=quiet&md=s&max=1']);
+    expect(r.results[0]?.syllables).toBe(2);
+    expect(parseResponse('words.lookup', r)).toEqual(r);
   });
 });
 
