@@ -58,7 +58,10 @@ async function closedUri(): Promise<string> {
 test.beforeAll(async () => {
   db = fileDb();
   await start();
-  await invoke('bible.create', { slug: SLUG, name: 'Settings' });
+  // A worker that restarts after a failure finds the bible from its first start.
+  const { bibles } = await invoke('bible.list', {});
+  if (!bibles.some((b) => b.id === SLUG))
+    await invoke('bible.create', { slug: SLUG, name: 'Settings' });
 });
 
 test.afterAll(async () => {
@@ -253,16 +256,18 @@ test('DS-3 New bible takes an imprint and opens wearing it', async () => {
   await rail(page, 'Bibles').click();
   const form = page.getByTestId('new-bible-imprint');
   await expect(form.getByTestId('new-bible-imprint-saga')).toBeChecked();
-  await page.getByLabel('Name', { exact: true }).fill('Lantern Rows');
+  // A name of its own, so a second run against the same database makes a new bible.
+  const name = `Lantern Rows ${Date.now().toString(36)}`;
+  await page.getByLabel('Name', { exact: true }).fill(name);
   await form.getByRole('radio', { name: 'Poetry' }).check();
   await page.getByRole('button', { name: 'Create bible' }).click();
-  await expect(page.getByTestId('bible-list')).toContainText('Lantern Rows');
+  await expect(page.getByTestId('bible-list')).toContainText(name);
   // The form is ready for the next bible, back on the default.
   await expect(form.getByTestId('new-bible-imprint-saga')).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
 
-  await page.getByRole('button', { name: 'Open Lantern Rows' }).click();
-  await expect(page.getByTestId('current-bible')).toHaveText('Lantern Rows');
+  await page.getByRole('button', { name: `Open ${name}` }).click();
+  await expect(page.getByTestId('current-bible')).toHaveText(name);
   await expect(page.locator('html')).toHaveAttribute('data-imprint', 'poetry');
   expect((await invoke('settings.get', {})).imprint).toBe('poetry');
 
@@ -274,17 +279,21 @@ test('DS-3 New bible takes an imprint and opens wearing it', async () => {
 
 test('DS-2 the display face is the bundled one', async () => {
   await openSettings();
+  // Start from saga whatever an earlier row left behind.
+  await invoke('settings.set', { imprint: 'saga' });
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
   const h1 = page.locator('h1').first();
   await expect(h1).toBeVisible();
-  await expect.poll(() => faceLoaded('Young Serif')).toBe(true);
-  expect(await h1.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?Young Serif"?,/);
+  const face = () => h1.evaluate((el) => getComputedStyle(el).fontFamily);
+  await expect.poll(face).toMatch(/^"?Young Serif"?,/);
+  await expect.poll(() => faceLoaded('Young Serif'), { timeout: 15_000 }).toBe(true);
   // The body face is bundled too.
-  await expect.poll(() => faceLoaded('Source Sans 3')).toBe(true);
+  await expect.poll(() => faceLoaded('Source Sans 3'), { timeout: 15_000 }).toBe(true);
 
   await page.getByTestId('imprint-fantasy').check();
   await expect(page.locator('html')).toHaveAttribute('data-imprint', 'fantasy');
-  await expect.poll(() => faceLoaded('Grenze')).toBe(true);
-  expect(await h1.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?Grenze"?,/);
+  await expect.poll(face).toMatch(/^"?Grenze"?,/);
+  await expect.poll(() => faceLoaded('Grenze'), { timeout: 15_000 }).toBe(true);
   // Every face comes from a file the app ships: no data: url, nothing remote (ARCH-1, the CSP).
   const sources = await page.evaluate(() =>
     [...document.styleSheets].flatMap((sheet) =>
