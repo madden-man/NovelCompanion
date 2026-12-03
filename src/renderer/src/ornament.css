@@ -1,0 +1,69 @@
+/*
+ * EX-5: the ornament layer. Each imprint's ornament as DESIGN.md's Imprints table has it, in
+ * --ornament (ink-3 for the line numbers), one pseudo-element per place, never over text, and
+ * none of it on the phone (DS-17). The photo corners (DS-9, relevant.css) and the compass rose
+ * (DS-11) stand where they are. The whole layer sits inside one media block, so under
+ * prefers-contrast: more there is no ornament and no room kept for one.
+ */
+@media not (prefers-contrast: more) {
+  /*
+   * Family saga: a 1px rule under every section heading set in heading, space-2 below the
+   * text, the full width of the heading's box. Never under a screen title.
+   */
+  :root[data-imprint='saga']:not([data-phone])
+    :is(
+      .heading,
+      .rel-strand > .sel-group > h4,
+      .rel-strand > .nb-section > h3,
+      .rel-strand > .rel-scene > .row:first-child,
+      .nb-section h3,
+      .nb-research h3,
+      .nb-links h3,
+      .words-title,
+      .claude-sheet h3,
+      .panel > h3,
+      .year-dialog h3,
+      .wg-around h3,
+      [data-testid='settings-view'] h3,
+      [data-testid='review-queue'] h3,
+      [data-testid='backups-view'] h3,
+      [data-testid='lists-view'] h3,
+      [data-testid='trash-view'] h3,
+      [data-testid='cultural-data'] h3,
+      [data-testid='romanization-view'] h3
+    ) {
+    position: relative;
+    padding-bottom: calc(var(--space-2) + 1px);
+  }
+  :root[data-imprint='saga']:not([data-phone])
+    :is(
+      .heading,
+      .rel-strand > .sel-group > h4,
+      .rel-strand > .nb-section > h3,
+      .rel-strand > .rel-scene > .row:first-child,
+      .nb-section h3,
+      .nb-research h3,
+      .nb-links h3,
+      .words-title,
+      .claude-sheet h3,
+      .panel > h3,
+      .year-dialog h3,
+      .wg-around h3,
+      [data-testid='settings-view'] h3,
+      [data-testid='review-queue'] h3,
+      [data-testid='backups-view'] h3,
+      [data-testid='lists-view'] h3,
+      [data-testid='trash-view'] h3,
+      [data-testid='cultural-data'] h3,
+      [data-testid='romanization-view'] h3
+    )::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--ornament);
+    pointer-events: none;
+  }
+}
