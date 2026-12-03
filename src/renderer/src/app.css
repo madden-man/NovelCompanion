@@ -1817,9 +1817,6 @@ fieldset.write-group {
   margin: 0;
   min-width: 0;
 }
-fieldset.write-group[disabled] {
-  opacity: 0.85;
-}
 
 /* ST-1: the appearance choices sit in a panel, not a bordered fieldset. */
 [data-testid='appearance-settings'] > fieldset {
@@ -1913,4 +1910,46 @@ fieldset.write-group[disabled] {
 }
 .sessions-list:has(.row-editor) {
   max-height: none;
+}
+
+/*
+ * EX-9: press. A control's fill darkens 6% in light and lightens 6% in dark: ink at 6% over
+ * whatever fill it rests on (ink is the dark one in light and the light one in dark), one rule
+ * for every button, control chip, menu row and rail item, whatever its resting fill. Under
+ * :root, so it outweighs a hover that sets the background shorthand. The phone keeps its own
+ * press and disabled states (DS-17).
+ */
+:root:not([data-phone])
+  :is(
+    .btn,
+    button.chip,
+    .rail button,
+    .picker button,
+    .bible-menu-row,
+    [role='menuitem']
+  ):active:not(:disabled, [aria-disabled='true']) {
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--ink) 6%, transparent),
+    color-mix(in oklab, var(--ink) 6%, transparent)
+  );
+}
+
+/* EX-9: disabled is 45% opacity, the colours unchanged, and the plain cursor. */
+:root:not([data-phone])
+  :is(
+    button,
+    .btn,
+    .chip,
+    .rail button,
+    .picker button,
+    .bible-menu-row,
+    .rich-tool,
+    [role='menuitem'],
+    [role='tab'],
+    input,
+    select,
+    textarea
+  ):is(:disabled, [aria-disabled='true']) {
+  opacity: 0.45;
+  cursor: default;
 }

@@ -1,0 +1,273 @@
+/*
+ * EX-5: the ornament layer. Each imprint's ornament as DESIGN.md's Imprints table has it, in
+ * --ornament (ink-3 for the line numbers), one pseudo-element per place, never over text, and
+ * none of it on the phone (DS-17). The photo corners (DS-9, relevant.css) and the compass rose
+ * (DS-11) stand where they are. The whole layer sits inside one media block, so under
+ * prefers-contrast: more there is no ornament and no room kept for one.
+ */
+@media not (prefers-contrast: more) {
+  /*
+   * Family saga: a 1px rule under every section heading set in heading, space-2 below the
+   * text, the full width of the heading's box. Never under a screen title.
+   */
+  :root[data-imprint='saga']:not([data-phone])
+    :is(
+      .heading,
+      .rel-strand > .sel-group > h4,
+      .rel-strand > .nb-section > h3,
+      .rel-strand > .rel-scene > .row:first-child,
+      .nb-section h3,
+      .nb-research h3,
+      .nb-links h3,
+      .words-title,
+      .claude-sheet h3,
+      .panel > h3,
+      .year-dialog h3,
+      .wg-around h3,
+      [data-testid='settings-view'] h3,
+      [data-testid='review-queue'] h3,
+      [data-testid='backups-view'] h3,
+      [data-testid='lists-view'] h3,
+      [data-testid='trash-view'] h3,
+      [data-testid='cultural-data'] h3,
+      [data-testid='romanization-view'] h3
+    ) {
+    position: relative;
+    padding-bottom: calc(var(--space-2) + 1px);
+  }
+  :root[data-imprint='saga']:not([data-phone])
+    :is(
+      .heading,
+      .rel-strand > .sel-group > h4,
+      .rel-strand > .nb-section > h3,
+      .rel-strand > .rel-scene > .row:first-child,
+      .nb-section h3,
+      .nb-research h3,
+      .nb-links h3,
+      .words-title,
+      .claude-sheet h3,
+      .panel > h3,
+      .year-dialog h3,
+      .wg-around h3,
+      [data-testid='settings-view'] h3,
+      [data-testid='review-queue'] h3,
+      [data-testid='backups-view'] h3,
+      [data-testid='lists-view'] h3,
+      [data-testid='trash-view'] h3,
+      [data-testid='cultural-data'] h3,
+      [data-testid='romanization-view'] h3
+    )::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--ornament);
+    pointer-events: none;
+  }
+
+  /*
+   * Fantasy: under every screen title (display-lg) a double hairline, two 1px lines space-1
+   * apart, with a lozenge (a 6px square turned 45 degrees) at the centre. One ::after draws
+   * all three: a fill in ornament cut to their outline. The title keeps space-2 of room
+   * between its text and the ornament. The first letter is set one size up (display-xl's
+   * size) as a drop initial in the same face and colour, never more.
+   */
+  /* A title in a row: the row holds the room, so nothing beside the title moves, and a
+     wrapped line keeps clear of the ornament too. */
+  :root[data-imprint='fantasy']:not([data-phone])
+    :is(.list-head, .desk-title, .q-title-row, .backups-head):has(> h2) {
+    padding-bottom: calc(var(--space-2) + 10px);
+    row-gap: calc(var(--space-2) * 2 + 10px);
+  }
+  :root[data-imprint='fantasy']:not([data-phone])
+    :is(.list-head, .desk-title, .q-title-row, .backups-head)
+    > h2 {
+    position: relative;
+    /* The ornament hangs below the title, in the room its row holds. */
+    --title-ornament-drop: calc(-1 * (var(--space-2) + 10px));
+  }
+  /* A title on its own line holds the room itself. */
+  :root[data-imprint='fantasy']:not([data-phone])
+    :is(
+      .nb-page-head h2,
+      [data-testid='settings-view'] > h2,
+      [data-testid='review-queue'] > h2,
+      [data-testid='lists-view'] > h2,
+      [data-testid='trash-view'] > h2,
+      [data-testid='romanization-view'] > h2,
+      [data-testid='cultural-data'] .ws-wide > h2,
+      [data-testid='writing-tools-screen'] .ws-wide > h2
+    ) {
+    position: relative;
+    padding-bottom: calc(var(--space-2) + 10px);
+  }
+  :root[data-imprint='fantasy']:not([data-phone])
+    :is(
+      .list-head > h2,
+      .desk-title > h2,
+      .q-title-row > h2,
+      .backups-head > h2,
+      .nb-page-head h2,
+      [data-testid='settings-view'] > h2,
+      [data-testid='review-queue'] > h2,
+      [data-testid='lists-view'] > h2,
+      [data-testid='trash-view'] > h2,
+      [data-testid='romanization-view'] > h2,
+      [data-testid='cultural-data'] .ws-wide > h2,
+      [data-testid='writing-tools-screen'] .ws-wide > h2
+    )::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--title-ornament-drop, 0px);
+    /* The lines run at 2 to 3px and 7 to 8px; the lozenge's points reach 0.76px and 9.24px. */
+    height: 10px;
+    background: var(--ornament);
+    clip-path: polygon(
+      0 2px,
+      calc(50% - 1.24px) 2px,
+      50% 0.76px,
+      calc(50% + 1.24px) 2px,
+      100% 2px,
+      100% 3px,
+      calc(50% + 2.24px) 3px,
+      calc(50% + 4.24px) 5px,
+      calc(50% + 2.24px) 7px,
+      100% 7px,
+      100% 8px,
+      calc(50% + 1.24px) 8px,
+      50% 9.24px,
+      calc(50% - 1.24px) 8px,
+      0 8px,
+      0 7px,
+      calc(50% - 2.24px) 7px,
+      calc(50% - 4.24px) 5px,
+      calc(50% - 2.24px) 3px,
+      0 3px
+    );
+    pointer-events: none;
+  }
+  :root[data-imprint='fantasy']:not([data-phone])
+    :is(
+      .list-head > h2,
+      .desk-title > h2,
+      .q-title-row > h2,
+      .backups-head > h2,
+      .nb-page-head h2,
+      [data-testid='settings-view'] > h2,
+      [data-testid='review-queue'] > h2,
+      [data-testid='lists-view'] > h2,
+      [data-testid='trash-view'] > h2,
+      [data-testid='romanization-view'] > h2,
+      [data-testid='cultural-data'] .ws-wide > h2,
+      [data-testid='writing-tools-screen'] .ws-wide > h2
+    )::first-letter {
+    /* display-xl's size. A zero line height keeps the title's own 40px line, so the title
+       and everything beside it keep their height and place. */
+    font-size: 56px;
+    line-height: 0;
+  }
+
+  /*
+   * Poetry: an asterism in ornament at the title size centred between the desk's sections
+   * and the lectern's, with space-4 of room above and below it. The section after another
+   * takes the asterism's line and space-4 under it at its top, and gives back what the
+   * column's space-5 gap holds over space-4.
+   */
+  :root[data-imprint='poetry']:not([data-phone])
+    :is(.rel-strand > section ~ section, .lectern-sec + .lectern-sec) {
+    position: relative;
+    margin-top: calc(var(--space-4) - var(--space-5));
+    padding-top: calc(24px + var(--space-4));
+  }
+  :root[data-imprint='poetry']:not([data-phone])
+    :is(.rel-strand > section ~ section, .lectern-sec + .lectern-sec)::before {
+    /* Three asterisks set as one, two under one: no bundled face has U+2042. */
+    content: '*\A*\2002*';
+    white-space: pre;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 12px;
+    font-weight: 400;
+    font-style: normal;
+    color: var(--ornament);
+    pointer-events: none;
+  }
+
+  /*
+   * Poetry: every verse box (the manuscript pane on Continuity, each rich text box, the
+   * lectern's verse blocks) takes a left margin of space-7 inside the box, outside its 62ch
+   * text column, and hangs a line number in ink-3 at caption size in it, right-aligned, one
+   * per block. The number's top is its block's own first line (an absolute box with no top
+   * keeps its place in the flow); its left is the box's margin. The scene outline keeps its
+   * own scene numbers: it has no rich text box.
+   */
+  :root[data-imprint='poetry']:not([data-phone]) .rich-text {
+    max-width: calc(75ch + var(--space-7));
+  }
+  :root[data-imprint='poetry']:not([data-phone]) .rich-text-input {
+    position: relative;
+    counter-reset: verse-line;
+    padding-left: var(--space-7);
+    /* 62ch of text, the margin, the 10px padding on the right and the two 1px edges. */
+    max-width: calc(62ch + var(--space-7) + 12px);
+  }
+  :root[data-imprint='poetry']:not([data-phone]) .ms-text {
+    position: relative;
+    counter-reset: verse-line;
+    /* The numbers in the margin take the list markers' place; the lines are numbered from 1. */
+    list-style: none;
+    padding-left: var(--space-7);
+    max-width: calc(62ch + var(--space-7) + 12px);
+  }
+  :root[data-imprint='poetry']:not([data-phone]) .lectern-sec {
+    counter-reset: verse-line;
+  }
+  :root[data-imprint='poetry']:not([data-phone]) .lectern-sec > .verse {
+    position: relative;
+    padding-left: var(--space-7);
+    max-width: calc(62ch + var(--space-7));
+  }
+  :root[data-imprint='poetry']:not([data-phone])
+    :is(
+      .rich-text-input > :is(p, h1, h2, h3, h4, blockquote),
+      .rich-text-input li,
+      .lectern-sec > p.verse,
+      .lectern-list > li,
+      .ms-text > li
+    ) {
+    counter-increment: verse-line;
+  }
+  :root[data-imprint='poetry']:not([data-phone])
+    :is(
+      .rich-text-input > :is(p, h1, h2, h3, h4, blockquote),
+      .rich-text-input li,
+      .lectern-sec > p.verse,
+      .lectern-list > li,
+      .ms-text > li
+    )::before {
+    content: counter(verse-line);
+    position: absolute;
+    left: 0;
+    width: calc(var(--space-7) - var(--space-3));
+    text-align: right;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 400;
+    font-style: normal;
+    letter-spacing: normal;
+    line-height: inherit;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+    pointer-events: none;
+    user-select: none;
+  }
+}
