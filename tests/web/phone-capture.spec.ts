@@ -333,6 +333,33 @@ test('PH-27 chips open pickers as sheets and change the draft; a needed chip hol
   await expect(facts(page)).toHaveCount(0);
 });
 
+test("EX-1 PH-32 the phone's Character chip carries the age at the fact's year in 16 px, and stays a 44 px target", async ({
+  page,
+}) => {
+  await openFixture(page, server.url);
+  await openCapture(page);
+  await type(page, 'Zhou Lan gets a bike in 2040.', 1);
+  const card = facts(page).first();
+  const who = card.getByTestId('chip-character');
+  // Zhou Lan (Z3), born 1988, is 52 in the fact's year.
+  await expect(who).toContainText('Zhou Lan');
+  await expect(who.getByTestId('person-chip-age')).toHaveText('52');
+  await expect(who).toHaveAttribute('aria-label', 'Character: Zhou Lan, 52');
+  const size = await who
+    .getByTestId('person-chip-age')
+    .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(size).toBeGreaterThanOrEqual(16);
+  expect(await smallTargets(card.getByRole('group', { name: 'Where it goes' }))).toEqual([]);
+  // The Year chip moves the age.
+  await card.getByTestId('chip-year').tap();
+  const sheet = page.getByTestId('capture-pick-sheet');
+  await sheet.getByTestId('capture-pick-year').fill('2050');
+  await sheet.getByTestId('capture-pick-set').tap();
+  await expect(who.getByTestId('person-chip-age')).toHaveText('62');
+  await input(page).fill('');
+  await expect(facts(page)).toHaveCount(0);
+});
+
 test('PH-28 sentences for Routes B and C are kept for the desk, never sent; they survive a reload and one is taken back', async ({
   page,
 }) => {

@@ -35,3 +35,17 @@ button.person-chip-name:focus-visible {
   border-radius: var(--radius-pill);
   background: var(--warning);
 }
+/* PH-32, PH-35: on the phone the chip's text is 16px and its name, when it opens the person, is a
+   thumb's target. */
+:root[data-phone] .ph-frame .person-chip-name,
+:root[data-phone] .ph-frame .person-chip-zh,
+:root[data-phone] .ph-frame .person-chip-age {
+  font-size: 16px;
+  line-height: 22px;
+}
+:root[data-phone] .ph-frame button.person-chip-name {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--ph-target);
+  min-height: var(--ph-target);
+}

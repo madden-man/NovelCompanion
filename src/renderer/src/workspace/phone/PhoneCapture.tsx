@@ -32,7 +32,10 @@ import {
   openAsks,
 } from '../captureLocal';
 import type { CaptureBible, FactChoice } from '../captureLocal';
-import { useStore } from '../data';
+import { useEntries, useStore } from '../data';
+import { PersonAge } from '../personChip';
+import { chipAge } from '../../../../shared/domain/bookmark';
+import { stateIn } from '../../../../shared/domain/timeline';
 import { RichText } from '../richText/RichText';
 import { useStoryTime } from '../storyTime';
 import { useUndo } from '../undo';
@@ -669,6 +672,12 @@ function PhoneFactCard(props: {
   const drafts = draftsWith(fact, choice);
   const open = openAsks(fact, choice);
   const local = fact.route === 'local';
+  // EX-1: the Character chip carries the age at the fact's year, else the story year.
+  const characters = useEntries('characters');
+  const story = useStoryTime();
+  const who = characters.find((c) => c._id === draftValue(drafts, 'characterId'));
+  const whoYear = open.includes('Year') ? story.year : fact.years.start;
+  const whoAge = who ? chipAge(stateIn(who, whoYear)).text : null;
   const waiting = local && open.length > 0;
   return (
     <article
@@ -706,7 +715,7 @@ function PhoneFactCard(props: {
               type="button"
               className={`ph-capture-chip${v.needed ? ' is-needed' : ''}`}
               aria-haspopup="dialog"
-              aria-label={`${label}: ${v.value ?? 'Not set'}${v.needed ? ', needed' : ''}`}
+              aria-label={`${label}: ${v.value ?? 'Not set'}${chip === 'character' && whoAge ? `, ${whoAge}` : ''}${v.needed ? ', needed' : ''}`}
               disabled={props.busy}
               onClick={() => props.onPick(chip)}
               data-testid={`chip-${chip.startsWith('name:') ? 'name' : chip}`}
@@ -714,6 +723,7 @@ function PhoneFactCard(props: {
             >
               <span className="ph-capture-chip-label">{label}</span>
               <span className="ph-capture-chip-value">{v.value ?? 'Not set'}</span>
+              {chip === 'character' && who && <PersonAge character={who} year={whoYear} />}
             </button>
           );
         })}
