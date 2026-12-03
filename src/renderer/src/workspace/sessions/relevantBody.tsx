@@ -495,7 +495,10 @@ function SceneNote({ chapterId }: { chapterId: string }) {
         <label id={id}>What happens in this scene</label>
         <SaveState status={ed.status} error={ed.error} />
       </div>
+      {/* Mounted again once the chapter loads: a value set on a mounted box leaves its empty
+          placeholder drawn over the text (RichText's outside-value path). */}
       <RichText
+        key={ed.draft ? 'loaded' : 'loading'}
         labelledBy={id}
         size="notes"
         value={value}

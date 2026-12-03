@@ -763,11 +763,11 @@ test('IP-2 SB-9 removals are forgotten when the section changes', async () => {
   await expect(left()).toHaveCount(0);
 });
 
-/** The computed colour of a token, read through a probe on the page. */
+/** The computed colour of a token (or a colour made of tokens), read through a probe on the page. */
 const tokenColour = (name: string) =>
   page.evaluate((n) => {
     const probe = document.createElement('span');
-    probe.style.color = `var(${n})`;
+    probe.style.color = n.startsWith('--') ? `var(${n})` : n;
     document.body.append(probe);
     const c = getComputedStyle(probe).color;
     probe.remove();
@@ -814,7 +814,8 @@ test('DS-9 the desk opens with the bookmark sentence for the chapter being writt
   const tiles = strand('CH6-present').locator('[data-kind="characters"] [data-testid="sel-item"]');
   const iris = tiles.and(page.locator('[data-id="H5"]'));
   const daniel = tiles.and(page.locator('[data-id="H3"]'));
-  const time = await tokenColour('--time');
+  // Story time, deepened toward ink so 15px text reads at 4.5:1 (NF-2).
+  const time = await tokenColour('color-mix(in oklab, var(--time) 70%, var(--ink))');
   for (const age of await tiles.getByTestId('tile-age').all()) {
     await expect(age).toHaveCSS('color', time);
     await expect(age).toHaveCSS('font-variant-numeric', 'tabular-nums');
@@ -1150,26 +1151,31 @@ test('DB-4 AI-1 AI-6 MS-2 with an API key, summaries run through the Claude runt
   });
 });
 
-test('A27 TM-3 the top bar year slider and typed year move the story time, the era label, and the status bar; typing commits on Enter, one control per name', async () => {
+test('A27 TM-3 DS-6 the top bar year box moves the story time, the era label, and the status bar; typing commits on Enter or on leaving, one control per name', async () => {
   await rail(page, 'Characters').click();
   const bar = page.getByTestId('top-bar');
   await expect(bar.getByLabel('Story year', { exact: true })).toHaveCount(1);
-  await bar.getByTestId('top-year-slider').fill('2032');
-  await expect(page.getByTestId('status-time')).toContainText('Story time 2032');
-  await expect(bar.getByTestId('top-year')).toHaveValue('2032');
-  // Typing 2045 must not set 2, 20, and 204 on the way.
   const box = bar.getByTestId('top-year');
+  const status = page.getByTestId('status-time');
+  // DS-6: a click opens the year for typing; Enter commits it.
+  await box.click();
+  await box.fill('2032');
+  await box.press('Enter');
+  await expect(status).toContainText('Story time 2032');
+  await expect(box).toHaveValue('2032');
+  // Typing 2045 must not set 2, 20, and 204 on the way.
   await box.click();
   await box.press('ControlOrMeta+a');
   await box.pressSequentially('2045');
-  await expect(page.getByTestId('status-time')).toContainText('Story time 2032');
+  await expect(status).toContainText('Story time 2032');
   await box.press('Enter');
-  await expect(page.getByTestId('status-time')).toContainText('Story time 2045');
+  await expect(status).toContainText('Story time 2045');
   await expect(bar).toContainText('The forties');
   // Leaving the box commits too.
+  await box.click();
   await box.fill('2041');
   await page.getByTestId('top-writing').focus();
-  await expect(page.getByTestId('status-time')).toContainText('Story time 2041');
+  await expect(status).toContainText('Story time 2041');
 });
 
 test('SM-3 A35 Relevant to Session lists the moments of the years before the scene', async () => {
