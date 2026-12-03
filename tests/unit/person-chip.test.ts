@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { chipAge } from '../../src/shared/domain/bookmark';
+import { stateIn } from '../../src/shared/domain/timeline';
 import { countAt, reducedMotion, startCount } from '../../src/shared/domain/counting';
 import type { FrameClock } from '../../src/shared/domain/counting';
 
@@ -29,6 +30,15 @@ function fakeClock() {
 // The fixture's Margaret Hale (H1, 1958 to 2041) and The Archivist (U1, no birth year), as LifeState.
 
 describe('EX-1 chipAge', () => {
+  test('EX-1 chipAge words the states stateIn builds for the fixture Margaret Hale and The Archivist', () => {
+    const h1 = { _id: 'H1', birth: { year: 1958 }, death: { year: 2041 } };
+    const u1 = { _id: 'U1', birth: { unknown: true as const }, death: null };
+    expect(chipAge(stateIn(h1, 2040))).toEqual({ text: '82', warn: false });
+    expect(chipAge(stateIn(h1, 1950))).toEqual({ text: 'born 1958', warn: false });
+    expect(chipAge(stateIn(h1, 2050))).toEqual({ text: 'died 2041', warn: false });
+    expect(chipAge(stateIn(u1, 2040))).toEqual({ text: 'age unknown', warn: true });
+  });
+
   test('EX-1 chipAge gives the number while alive', () => {
     expect(chipAge({ state: 'alive', age: 82, dyingThisYear: false })).toEqual({
       text: '82',

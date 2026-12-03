@@ -63,7 +63,7 @@ describe('ARCH-1 IPC contract', () => {
     expect(() =>
       parseResponse('bible.list', {
         connection: 'connected',
-        bibles: [{ id: 'eastwinds', name: '' }],
+        bibles: [{ id: 'eastwinds', name: '', imprint: 'saga' }],
       }),
     ).toThrow(IpcValidationError);
     expect(() => parseResponse('bible.list', { connection: 'connected' })).toThrow(
