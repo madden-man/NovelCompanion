@@ -1,34 +1,64 @@
-/* Capture box (KB-6, KB-7): Cmd+K or Add in the status bar, over every screen. Theme tokens only. */
+/* Capture box (KB-6, KB-7): Cmd+K or Add in the status bar, over every screen. Theme tokens only.
+   DS-14: the box is a slip of surface over the scrim, the field in verse on surface-2. */
 .capture-box {
-  width: min(720px, 100%);
+  width: min(560px, 100%);
   margin-top: 8vh;
+  padding: var(--space-5);
+  gap: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+  animation: capture-slip 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes capture-slip {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.capture-box .dialog-head h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 400;
 }
 .capture-time {
   margin: 0;
-  color: var(--fg-2);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-2);
 }
 .capture-input {
   width: 100%;
-  min-height: 3.2em;
+}
+.capture-input .rich-text-input {
+  min-height: calc(28px * 2 + 18px);
   max-height: 50vh;
-  resize: none;
   overflow-y: auto;
-  font-size: 1.05rem;
-  line-height: 1.45;
+  font-size: 17px;
+  line-height: 28px;
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+  border-radius: var(--radius-sm);
 }
 .capture-sent {
   margin: 0;
   padding: 8px 12px;
   border-left: 3px solid var(--accent);
   background: var(--surface-2);
-  color: var(--fg);
+  color: var(--ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .capture-answer {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--fg);
+  color: var(--ink);
 }
 .capture-cards {
   list-style: none;
@@ -39,8 +69,8 @@
   gap: 10px;
 }
 .capture-card {
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -52,7 +82,7 @@
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
   cursor: pointer;
 }
 .capture-card-head input:focus-visible {
@@ -61,7 +91,7 @@
 }
 .capture-reason {
   margin: 0;
-  color: var(--fg);
+  color: var(--ink);
 }
 .capture-card .diff-table {
   width: 100%;
@@ -74,7 +104,7 @@
   padding-left: 20px;
 }
 .capture-kind {
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 .capture-box h3:focus-visible,
 .capture-box strong:focus-visible {
@@ -93,8 +123,8 @@
   gap: 10px;
 }
 .capture-fact {
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -121,17 +151,44 @@
   align-items: baseline;
   gap: 6px;
   padding: 2px 8px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
-  color: var(--fg);
-  font-size: 0.92rem;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 18px;
   max-width: 100%;
   min-width: 0;
 }
 .capture-chip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
+}
+/* The Section chip carries its kind's dot; the section's name says the same in words. */
+.capture-chip .capture-kind-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--ink-2);
+}
+.capture-kind-dot[data-section='moments'] {
+  background: var(--kind-life);
+}
+.capture-kind-dot[data-section='worldEvents'] {
+  background: var(--series-1);
+}
+.capture-kind-dot[data-section='culturalEntries'] {
+  background: var(--series-2);
+}
+.capture-kind-dot[data-section='places'] {
+  background: var(--series-3);
+}
+.capture-kind-dot[data-section='glossaryTerms'] {
+  background: var(--series-4);
 }
 .capture-chip.is-needed {
   /* An inset ring over the 1px border, so the chip keeps its size when it is filled. */
@@ -146,12 +203,13 @@
 }
 .capture-cues {
   margin: 0;
-  color: var(--fg-2);
-  font-size: 0.86rem;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 16px;
 }
 .capture-note {
   margin: 0;
-  color: var(--fg);
+  color: var(--ink);
 }
 .capture-edit {
   display: flex;
@@ -160,9 +218,9 @@
 }
 /* A57: the Anthropic key field in place, opened by Add a Claude key. */
 .capture-key {
-  padding: 10px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 .capture-key input {
@@ -174,7 +232,7 @@
   flex-wrap: wrap;
 }
 .capture-run {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding-top: 8px;
 }
 .capture-fact .diff-table {

@@ -43,6 +43,7 @@ import { useUndo } from '../undo';
 import { span } from './common';
 import { isPhone } from '../../phone';
 import { installHoldGuard, useHold } from '../phone/hold';
+import { decadeLines, storyLineX, useAxisSlide, writingExtent } from './yearAxis';
 import './grid.css';
 
 /**
@@ -1033,8 +1034,8 @@ export function GridHeader(props: {
 }) {
   const { layout, storyYear, edits } = props;
   const scale = layout.scale;
-  const storyX =
-    storyYear >= scale.from && storyYear <= scale.to ? yearMid(scale, storyYear) : null;
+  const storyX = storyLineX(scale, storyYear);
+  const slide = useAxisSlide(scale, storyYear);
   const canEdit = edits !== undefined && !edits.readOnly;
   const drag = useEdgeDrag(scale.ppy, !canEdit, (id, side, delta) => {
     void edits?.moveEdge(id, side, delta);
@@ -1099,7 +1100,7 @@ export function GridHeader(props: {
         ))}
         {storyX !== null && (
           <span
-            className={`wg-story-tag num${storyX + 24 > layout.width ? ' end' : ''}`}
+            className={`wg-story-tag num${storyX + 24 > layout.width ? ' end' : ''}${slide ? ' ya-slide' : ''}`}
             style={{ left: storyX }}
           >
             {storyYear}
@@ -1323,7 +1324,11 @@ export function GroupLine(props: {
   );
 }
 
-/** The story year line and the chapter being written, over every row. */
+/**
+ * DS-11: the axis over the rows. Under the lifespans and markers: the decade lines and the
+ * chapter being written's band. Over them, under the markers: the story year line, which slides
+ * to a new year and lands at once on a new scale (`yearAxis.ts`).
+ */
 export function GridOverlay(props: {
   layout: GridLayout;
   storyYear: number;
@@ -1331,38 +1336,42 @@ export function GridOverlay(props: {
 }) {
   const { layout, storyYear, writing } = props;
   const scale = layout.scale;
-  const storyX =
-    storyYear >= scale.from && storyYear <= scale.to ? yearMid(scale, storyYear) : null;
-  const band = writing ? spanExtent(scale, writing.from, writing.to) : null;
+  const storyX = storyLineX(scale, storyYear);
+  const band = writingExtent(scale, writing);
+  const slide = useAxisSlide(scale, storyYear);
+  const box = {
+    left: labelW(),
+    top: layout.metrics.header,
+    height: layout.height - layout.metrics.header,
+  };
   return (
-    <div
-      className="wg-overlay"
-      style={{
-        left: labelW(),
-        top: layout.metrics.header,
-        height: layout.height - layout.metrics.header,
-      }}
-      aria-hidden="true"
-    >
-      {band && writing && (
-        <div
-          className="wg-writing"
-          style={{ left: band.x, width: band.width }}
-          data-testid="grid-writing"
-          data-from={writing.from}
-          data-to={writing.to}
-          title={writing.label}
-        />
-      )}
-      {storyX !== null && (
-        <div
-          className="wg-story"
-          style={{ left: storyX - 1 }}
-          data-testid="grid-story-year"
-          data-year={storyYear}
-        />
-      )}
-    </div>
+    <>
+      <div className="wg-overlay ya-under" style={box} aria-hidden="true">
+        {decadeLines(scale).map((d) => (
+          <div key={d.year} className="ya-decade" style={{ left: d.x }} data-year={d.year} />
+        ))}
+        {band && writing && (
+          <div
+            className="wg-writing"
+            style={{ left: band.x, width: band.width }}
+            data-testid="grid-writing"
+            data-from={writing.from}
+            data-to={writing.to}
+            title={writing.label}
+          />
+        )}
+      </div>
+      <div className="wg-overlay" style={box} aria-hidden="true">
+        {storyX !== null && (
+          <div
+            className={`wg-story${slide ? ' ya-slide' : ''}`}
+            style={{ left: storyX - 1 }}
+            data-testid="grid-story-year"
+            data-year={storyYear}
+          />
+        )}
+      </div>
+    </>
   );
 }
 

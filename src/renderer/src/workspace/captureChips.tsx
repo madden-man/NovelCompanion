@@ -148,7 +148,14 @@ export function DraftDiff(props: {
 }
 
 /** One chip: its label, and the field that changes it. Highlighted while it is needed. */
-function Chip(props: { label: string; needed?: boolean; testId: string; children: ReactNode }) {
+function Chip(props: {
+  label: string;
+  needed?: boolean;
+  testId: string;
+  /** DS-14: the Section chip wears its kind's dot. */
+  section?: string;
+  children: ReactNode;
+}) {
   return (
     <span
       className={`capture-chip${props.needed ? ' is-needed' : ''}`}
@@ -156,6 +163,9 @@ function Chip(props: { label: string; needed?: boolean; testId: string; children
       data-needed={props.needed ? 'true' : undefined}
     >
       <span className="capture-chip-label">
+        {props.section && (
+          <span className="capture-kind-dot" data-section={props.section} aria-hidden="true" />
+        )}
         {props.label}
         {props.needed ? ' (needed)' : ''}
       </span>
@@ -208,7 +218,7 @@ function Chips(props: {
   );
   const s = fact.section;
   const chips: ReactNode[] = [
-    <Chip key="section" label="Section" testId="chip-section">
+    <Chip key="section" label="Section" testId="chip-section" section={s}>
       <Editable
         {...common}
         kind="select"

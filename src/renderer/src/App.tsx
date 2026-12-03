@@ -9,7 +9,9 @@ import { ConnectionBanner, ConnectionProvider, useConnection } from './connectio
 import { useAppearance } from './appearance';
 import { useCapabilities } from './capabilities';
 import { usePhone } from './phone';
-import { MongoSettings } from './workspace/settings';
+import { ImprintChoices, MongoSettings } from './workspace/settings';
+import { DEFAULT_IMPRINT } from '../../shared/imprints';
+import type { Imprint } from '../../shared/imprints';
 import { saveBeforeSwitch } from './workspace/undo';
 
 type BibleList = Response<'bible.list'>;
@@ -93,7 +95,7 @@ function Shell() {
   };
 
   // A57: a new bible made from the header switcher opens at once; its ID comes from its name.
-  const create = async (name: string): Promise<boolean> => {
+  const create = async (name: string, imprint?: Imprint): Promise<boolean> => {
     setError(null);
     try {
       await saveBeforeSwitch();
@@ -101,7 +103,11 @@ function Shell() {
         name,
         (list?.bibles ?? []).map((b) => b.id),
       );
-      const { bible } = await window.api.invoke('bible.create', { slug, name });
+      const { bible } = await window.api.invoke('bible.create', {
+        slug,
+        name,
+        ...(imprint ? { imprint } : {}),
+      });
       await open(bible.id);
       return true;
     } catch (e) {
@@ -230,6 +236,7 @@ function BibleSwitcher(props: {
 function NewBible(props: { taken: readonly string[]; onError: (message: string | null) => void }) {
   const { taken, onError } = props;
   const [name, setName] = useState('');
+  const [imprint, setImprint] = useState<Imprint>(DEFAULT_IMPRINT);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: FormEvent) => {
@@ -237,8 +244,9 @@ function NewBible(props: { taken: readonly string[]; onError: (message: string |
     onError(null);
     setBusy(true);
     try {
-      await window.api.invoke('bible.create', { slug: uniqueSlug(name, taken), name });
+      await window.api.invoke('bible.create', { slug: uniqueSlug(name, taken), name, imprint });
       setName('');
+      setImprint(DEFAULT_IMPRINT);
     } catch (err) {
       onError(plainError(err));
     } finally {
@@ -259,6 +267,10 @@ function NewBible(props: { taken: readonly string[]; onError: (message: string |
             required
           />
         </label>
+        <fieldset className="panel stack tight" data-testid="new-bible-imprint">
+          <legend className="label">Imprint</legend>
+          <ImprintChoices value={imprint} testId="new-bible-imprint" onPick={setImprint} />
+        </fieldset>
         <div className="row">
           <button type="submit" className="btn primary" disabled={busy || !name.trim()}>
             Create bible

@@ -51,7 +51,7 @@ const ZOOMS: { zoom: Zoom; label: string }[] = [
  * new events and moves go through the write path with one undo step each
  * (ED-3). A gap in the era coverage shows above the grid.
  */
-export function TimelineView() {
+export function TimelineView(props: { title?: string } = {}) {
   const story = useStoryTime();
   const year = story.year;
   const undo = useUndo();
@@ -309,7 +309,7 @@ export function TimelineView() {
     <div className="ws-tree-area wg-area" data-testid="timeline-view">
       <section className="tree-main stack wg-main" aria-labelledby="timeline-title">
         <div className="list-head">
-          <h2 id="timeline-title">World events</h2>
+          <h2 id="timeline-title">{props.title ?? 'World events'}</h2>
           {/* A58 U3: the phone's top bar holds the story year already. */}
           {!phone && (
             <span className="row tight">
@@ -412,7 +412,7 @@ export function TimelineView() {
         ) : (
           <p aria-live="polite">Loading the categories.</p>
         )}
-        <div className="legend" aria-label="Grid legend">
+        <div className="legend ya-legend" aria-label="Grid legend">
           <span>
             <span className="wg-key dot" aria-hidden="true" />
             World event

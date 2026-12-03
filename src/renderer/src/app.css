@@ -9,11 +9,11 @@
 .bible-list {
   margin: 0;
   padding-left: 20px;
-  color: var(--fg);
+  color: var(--ink);
 }
 .bible-list li {
   padding-block: 6px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 .bible-name {
   font-weight: 600;
@@ -21,13 +21,13 @@
   overflow-wrap: anywhere;
 }
 .bible-list .id {
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 
 /* Workspace (M1, A43): rail, list, editor; no inspector column outside the tree. Colors come only from theme tokens. */
 body {
   background: var(--bg);
-  color: var(--fg);
+  color: var(--ink);
 }
 .shell.wide {
   max-width: none;
@@ -42,7 +42,6 @@ body {
   justify-content: space-between;
 }
 .app-head h1 {
-  font-size: 1.4rem;
   margin: 0;
 }
 .sr-only {
@@ -54,24 +53,23 @@ body {
   white-space: nowrap;
 }
 .ws-frame {
-  /* The app header, the top bar, and the status bar: panels between scroll within the rest of the window. */
-  --ws-chrome: 186px;
+  /*
+   * DS-4: the window is the room. The shell is a 100vh column (shell.css); the frame
+   * takes what the app header leaves, and the panels between the top bar and the
+   * status bar scroll inside the middle row.
+   */
   display: grid;
-  grid-template-columns: 190px 230px minmax(0, 1fr);
+  grid-template-columns: 200px 230px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     'top top top'
     'rail list editor';
-  border: 1px solid var(--border);
-  border-radius: 10px;
   background: var(--surface);
-  box-shadow: var(--shadow);
-  min-height: 620px;
   overflow: hidden;
 }
 .ws-rail {
   grid-area: rail;
   overflow-y: auto;
-  max-height: calc(100vh - var(--ws-chrome));
 }
 .rail-group {
   display: flex;
@@ -81,14 +79,13 @@ body {
 }
 .ws-list {
   grid-area: list;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--line);
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
   overflow-y: auto;
-  max-height: calc(100vh - var(--ws-chrome));
 }
 .list-head {
   display: flex;
@@ -98,7 +95,15 @@ body {
   justify-content: space-between;
 }
 .list-head h2 {
-  font-size: 1.1rem;
+  margin: 0;
+}
+/* display-lg: a screen title on the desk. The phone keeps its own heading size (DS-17). */
+:root:not([data-phone]) .list-head h2 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 .entry-list {
@@ -111,6 +116,7 @@ body {
 }
 .entry-row {
   all: unset;
+  position: relative;
   box-sizing: border-box;
   width: 100%;
   cursor: pointer;
@@ -118,14 +124,28 @@ body {
   flex-direction: column;
   gap: 3px;
   padding: 6px 8px;
-  border-radius: var(--radius);
-  color: var(--fg);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
 }
 .entry-row:hover {
   background: var(--surface-2);
 }
 .entry-row[aria-current='true'] {
   background: var(--accent-soft);
+}
+/* Selected: a 2px accent edge on the left, so selection is not colour alone. Drawn apart from
+   the family thread (an inset shadow), and just inside it, so both show. */
+.entry-row[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  width: 2px;
+  background: var(--accent);
+}
+.entry-row.thread[aria-current='true']::before {
+  left: 3px;
 }
 .entry-row:focus-visible {
   outline: 2px solid var(--accent);
@@ -149,7 +169,6 @@ body {
   padding: 14px 18px;
   min-width: 0;
   overflow-y: auto;
-  max-height: calc(100vh - var(--ws-chrome));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -165,7 +184,7 @@ body {
   justify-content: space-between;
 }
 .editor-head h2 {
-  font-size: 1.35rem;
+  font-size: 24px;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -182,14 +201,14 @@ body {
   margin: 0;
 }
 fieldset.ed-field {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px 12px 12px;
 }
 .ed-label {
   font-weight: 600;
-  font-size: 0.88rem;
-  color: var(--fg);
+  font-size: 13px;
+  color: var(--ink);
 }
 legend.ed-label {
   padding: 0 4px;
@@ -198,9 +217,9 @@ legend.ed-label {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 0.8rem;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
 }
 .check-label {
   display: flex;
@@ -209,14 +228,14 @@ legend.ed-label {
 }
 .ed-hint {
   margin: 0;
-  font-size: 0.8rem;
-  color: var(--fg-2);
+  font-size: 12px;
+  color: var(--ink-2);
 }
 .ed-warning,
 .ed-error {
   margin: 0;
-  font-size: 0.85rem;
-  color: var(--fg);
+  font-size: 13px;
+  color: var(--ink);
   padding: 4px 8px;
   border-left: 3px solid var(--warning-ink);
   background: color-mix(in oklab, var(--warning) 14%, var(--surface));
@@ -269,11 +288,11 @@ legend.ed-label {
   font-weight: 700;
   padding: 0 3px;
   border-radius: 4px;
-  color: var(--fg);
+  color: var(--ink);
 }
 .chip-remove:hover,
 .chip-remove:focus-visible {
-  background: var(--border);
+  background: var(--line);
 }
 /* NF-2: a background change alone is too faint to show focus. */
 .chip-remove:focus-visible {
@@ -281,9 +300,9 @@ legend.ed-label {
   outline-offset: 1px;
 }
 .link-kind {
-  font-size: 0.72rem;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--fg-2);
+  color: var(--ink-2);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -302,7 +321,7 @@ legend.ed-label {
   gap: 8px;
 }
 .item-card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 6px;
   padding: 8px 10px;
   background: var(--surface-2);
@@ -333,13 +352,13 @@ legend.ed-label {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 6px;
   background: var(--surface);
   padding: 4px;
   max-height: 200px;
   overflow: auto;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 .picker button {
   all: unset;
@@ -349,7 +368,7 @@ legend.ed-label {
   align-items: baseline;
   padding: 4px 8px;
   border-radius: 4px;
-  color: var(--fg);
+  color: var(--ink);
 }
 .picker button:hover,
 .picker button.active,
@@ -363,17 +382,17 @@ legend.ed-label {
   outline-offset: -2px;
 }
 .picker-kind {
-  font-size: 0.72rem;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--fg-2);
+  color: var(--ink-2);
   min-width: 84px;
 }
 .autosave {
-  font-size: 0.82rem;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -399,7 +418,7 @@ legend.ed-label {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 0.82rem;
+  font-size: 13px;
   max-height: 180px;
   overflow: auto;
 }
@@ -408,16 +427,16 @@ legend.ed-label {
   border-left: 3px solid var(--accent);
   background: var(--surface-2);
   border-radius: 0 4px 4px 0;
-  color: var(--fg);
+  color: var(--ink);
 }
 .stack-list li.redo {
-  border-left-color: var(--border-strong);
-  color: var(--fg-2);
+  border-left-color: var(--line-strong);
+  color: var(--ink-2);
 }
 .stack-list li.empty {
   border: 0;
   background: none;
-  color: var(--fg-2);
+  color: var(--ink-2);
   padding-left: 0;
 }
 .link-btn {
@@ -435,16 +454,16 @@ legend.ed-label {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 2px 10px;
-  font-size: 0.85rem;
+  font-size: 13px;
   margin: 0;
 }
 .kv dt {
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
 }
 .kv dd {
   margin: 0;
-  color: var(--fg);
+  color: var(--ink);
 }
 .confirm {
   border-color: var(--critical);
@@ -453,7 +472,6 @@ legend.ed-label {
   grid-column: 2 / -1;
   padding: 14px 18px;
   overflow-y: auto;
-  max-height: calc(100vh - var(--ws-chrome));
   min-width: 0;
 }
 .ws-wide {
@@ -474,7 +492,7 @@ legend.ed-label {
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 6px;
 }
 .lists-grid {
@@ -500,12 +518,12 @@ legend.ed-label {
 }
 .drawer {
   background: var(--surface);
-  color: var(--fg);
+  color: var(--ink);
   width: min(860px, 100%);
   height: 100%;
   overflow-y: auto;
-  border-left: 1px solid var(--border-strong);
-  box-shadow: var(--shadow);
+  border-left: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-1);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -520,17 +538,17 @@ legend.ed-label {
 }
 .drawer-head h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 24px;
 }
 .diff-table th[scope='row'] {
   font-weight: 600;
-  color: var(--fg);
-  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
   white-space: normal;
 }
 .diff-table del {
   text-decoration: line-through;
-  color: var(--fg);
+  color: var(--ink);
   text-decoration-color: var(--critical);
 }
 .diff-table ins {
@@ -543,7 +561,8 @@ legend.ed-label {
 }
 @media (max-width: 1100px) {
   .ws-frame {
-    grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: 200px minmax(0, 1fr);
     grid-template-areas:
       'top top'
       'rail list'
@@ -551,7 +570,7 @@ legend.ed-label {
   }
   .ws-list {
     border-right: 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--line);
     max-height: 260px;
   }
   .ws-wide-area {
@@ -562,6 +581,7 @@ legend.ed-label {
 @media (max-width: 760px) {
   .ws-frame {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     grid-template-areas: 'top' 'rail' 'list' 'editor';
   }
   .ws-rail {
@@ -569,16 +589,11 @@ legend.ed-label {
     flex-wrap: wrap;
     max-height: none;
     border-right: 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--line);
   }
   .ws-wide-area {
     grid-column: auto;
     grid-row: auto;
-  }
-  .ws-editor,
-  .ws-list,
-  .ws-wide-area {
-    max-height: none;
   }
 }
 @media (max-width: 400px) {
@@ -602,10 +617,10 @@ legend.ed-label {
   padding: 14px 18px;
   min-width: 0;
   overflow-y: auto;
-  max-height: calc(100vh - var(--ws-chrome));
 }
 .tree-main.fill {
-  height: calc(100vh - var(--ws-chrome));
+  height: 100%;
+  box-sizing: border-box;
 }
 /*
  * A45: the family tree screen is one toolbar row and the tree, which takes the
@@ -636,13 +651,12 @@ legend.ed-label {
 .tree-inspector {
   /* A45: the containing block for its screen-reader labels, so they scroll with it, not the page. */
   position: relative;
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--line);
   padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
-  max-height: calc(100vh - var(--ws-chrome));
   min-width: 0;
 }
 .tree-inspector h3 {
@@ -655,10 +669,10 @@ legend.ed-label {
   justify-content: space-between;
 }
 .tree-family-head .eyebrow {
-  color: var(--fg);
+  color: var(--ink);
 }
 .tree-family {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding-top: 10px;
 }
 .tree-backstory {
@@ -679,9 +693,9 @@ legend.ed-label {
 }
 .tree-wrap {
   position: relative;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--chart-surface);
+  background: var(--grid-surface);
   /* The tree takes what the toolbar leaves of the middle column (A45). */
   flex: 1 1 auto;
   min-height: 160px;
@@ -740,7 +754,7 @@ legend.ed-label {
   max-height: 60vh;
   overflow-y: auto;
   padding: 10px 12px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 .tnode {
   cursor: pointer;
@@ -750,7 +764,7 @@ legend.ed-label {
 }
 .tnode-box {
   fill: var(--surface);
-  stroke: var(--border-strong);
+  stroke: var(--line-strong);
   stroke-width: 1.5;
 }
 .tnode:hover .tnode-box,
@@ -769,7 +783,7 @@ legend.ed-label {
   stroke-dasharray: 6 4;
 }
 .tnode.dead .tnode-box {
-  stroke: var(--fg);
+  stroke: var(--ink);
   stroke-width: 2.5;
 }
 .tnode.unknown .tnode-box {
@@ -780,21 +794,21 @@ legend.ed-label {
   stroke-width: 2.5;
 }
 .tnode-name {
-  fill: var(--fg);
+  fill: var(--ink);
   font-size: 13px;
   font-weight: 700;
 }
 .tnode-years {
-  fill: var(--fg-2);
+  fill: var(--ink-2);
   font-size: 12px;
 }
 .tnode-state {
-  fill: var(--fg);
+  fill: var(--ink);
   font-size: 12px;
   font-weight: 600;
 }
 .tnode.dying .tnode-state {
-  fill: var(--fg);
+  fill: var(--ink);
   font-weight: 700;
 }
 .tnode-toggle circle {
@@ -802,7 +816,7 @@ legend.ed-label {
   stroke: var(--accent);
 }
 .tnode-toggle text {
-  fill: var(--fg);
+  fill: var(--ink);
   font-size: 12px;
   font-weight: 700;
 }
@@ -828,12 +842,12 @@ legend.ed-label {
 }
 .tnode-fam.fam-none,
 .sw.fam-none {
-  fill: var(--border-strong);
-  background: var(--border-strong);
+  fill: var(--line-strong);
+  background: var(--line-strong);
 }
 .tlink {
   fill: none;
-  stroke: var(--fg-2);
+  stroke: var(--ink-2);
   stroke-width: 2;
 }
 .tlink.adoptive {
@@ -850,7 +864,7 @@ legend.ed-label {
 }
 .tunion {
   fill: none;
-  stroke: var(--fg);
+  stroke: var(--ink);
   stroke-width: 2.5;
 }
 .tunion.partnered {
@@ -860,24 +874,24 @@ legend.ed-label {
   stroke-dasharray: 2 3;
 }
 .tunion.ended {
-  stroke: var(--fg-3);
+  stroke: var(--ink-3);
 }
 .tunion.future {
-  stroke: var(--fg-3);
+  stroke: var(--ink-3);
   stroke-dasharray: 1 4;
 }
 .tunion-end {
-  fill: var(--fg-2);
-  font-size: 11px;
+  fill: var(--ink-2);
+  font-size: 12px;
   font-weight: 600;
 }
 .legend {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  font-size: 0.85rem;
+  font-size: 13px;
   align-items: center;
-  color: var(--fg);
+  color: var(--ink);
 }
 .legend .sw {
   display: inline-block;
@@ -905,7 +919,7 @@ legend.ed-label {
   padding: 6px 8px;
   border-radius: 6px;
   background: color-mix(in oklab, var(--warning) 16%, var(--surface));
-  color: var(--fg);
+  color: var(--ink);
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -918,15 +932,15 @@ legend.ed-label {
   gap: 6px;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
   padding-bottom: 6px;
 }
 .embedded-editor {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding-top: 10px;
 }
 .char-page {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 12px 14px;
   background: var(--surface);
@@ -934,8 +948,8 @@ legend.ed-label {
 }
 .char-page h4 {
   margin: 6px 0 2px;
-  font-size: 0.95rem;
-  color: var(--fg);
+  font-size: 15px;
+  color: var(--ink);
 }
 .char-head {
   display: flex;
@@ -946,15 +960,15 @@ legend.ed-label {
 }
 .char-name {
   font-family: var(--font-display);
-  font-size: 1.3rem;
-  color: var(--fg);
+  font-size: 36px;
+  color: var(--ink);
 }
 .char-years {
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 .char-age {
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
   margin: 0;
 }
 .char-grid {
@@ -975,7 +989,7 @@ legend.ed-label {
   gap: 12px;
 }
 .char-section {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding: 6px 0;
 }
 .char-section > summary {
@@ -986,7 +1000,7 @@ legend.ed-label {
   gap: 4px 10px;
   align-items: baseline;
   padding: 6px 0;
-  color: var(--fg);
+  color: var(--ink);
 }
 .char-section > summary::-webkit-details-marker {
   display: none;
@@ -997,8 +1011,8 @@ legend.ed-label {
   width: 0.5em;
   height: 0.5em;
   margin-right: 2px;
-  border-right: 2px solid var(--fg);
-  border-bottom: 2px solid var(--fg);
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
   transform: translateY(-0.15em) rotate(-45deg);
   transition: transform 120ms ease;
 }
@@ -1012,11 +1026,11 @@ legend.ed-label {
 }
 .char-section-title {
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 15px;
 }
 .char-section-hint {
-  color: var(--fg-2);
-  font-size: 0.85rem;
+  color: var(--ink-2);
+  font-size: 12px;
 }
 .char-section-body {
   padding: 4px 0 8px 1.1em;
@@ -1078,15 +1092,15 @@ table.compact th {
   gap: 4px;
   min-width: 8em;
   max-width: 280px;
-  background: var(--fg);
+  background: var(--ink);
   color: var(--bg);
   font-family: var(--font-body);
-  font-size: 0.8rem;
+  font-size: 12px;
   font-weight: 500;
   padding: 6px 8px;
   border-radius: 6px;
   white-space: normal;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 .zh-linked {
   cursor: pointer;
@@ -1107,7 +1121,7 @@ table.compact th {
   }
   .tree-inspector {
     border-left: 0;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--line);
     max-height: none;
   }
 }
@@ -1132,8 +1146,8 @@ div.field {
   flex-direction: column;
   gap: 4px;
   font-weight: 600;
-  font-size: 0.85rem;
-  color: var(--fg);
+  font-size: 13px;
+  color: var(--ink);
 }
 .tree-svg:focus-visible {
   outline: 3px solid var(--accent);
@@ -1157,25 +1171,21 @@ div.field {
   fill: var(--series-4);
 }
 .tl-life.fam-none {
-  fill: var(--fg-3);
+  fill: var(--ink-3);
 }
 .chip.fam.fam-none {
   background: var(--surface-2);
-  border-color: var(--border-strong);
-}
-.ws-status {
-  grid-column: 1 / -1;
-  justify-content: space-between;
-  color: var(--fg);
+  border-color: var(--line-strong);
 }
 .ws-status strong {
-  color: var(--fg);
+  color: var(--ink);
 }
 .overlay {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: color-mix(in oklab, var(--fg) 30%, transparent);
+  /* Every scrim is scrim. */
+  background: var(--scrim);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -1184,10 +1194,10 @@ div.field {
 }
 .dialog {
   background: var(--surface);
-  color: var(--fg);
-  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
   border-radius: 10px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
   width: min(980px, 100%);
   padding: 16px;
 }
@@ -1200,7 +1210,7 @@ div.field {
 }
 .dialog-head h2 {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: 24px;
 }
 .time-controls {
   display: grid;
@@ -1209,7 +1219,7 @@ div.field {
 }
 .time-now {
   font-family: var(--font-display);
-  font-size: 2.4rem;
+  font-size: 28px;
   font-weight: 500;
   color: var(--time);
   line-height: 1;
@@ -1233,7 +1243,7 @@ div.field {
   align-items: center;
   gap: 6px;
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
 }
 .st::before {
   content: '';
@@ -1241,7 +1251,7 @@ div.field {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--sc, var(--fg-3));
+  background: var(--sc, var(--ink-3));
 }
 .st.alive {
   --sc: var(--good);
@@ -1250,7 +1260,7 @@ div.field {
   --sc: var(--serious);
 }
 .st.dead {
-  --sc: var(--fg-3);
+  --sc: var(--ink-3);
 }
 .st.unborn {
   --sc: var(--series-4);
@@ -1278,19 +1288,19 @@ tr.is-story-year td {
   position: absolute;
   left: 4px;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--fg);
-  background: color-mix(in oklab, var(--chart-surface) 85%, transparent);
+  color: var(--ink);
+  background: color-mix(in oklab, var(--grid-surface) 85%, transparent);
   padding: 0 4px;
   border-radius: 3px;
 }
 .tl-wrap {
   position: relative;
   flex: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--chart-surface);
+  background: var(--grid-surface);
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -1299,46 +1309,46 @@ tr.is-story-year td {
   font-family: var(--font-body);
 }
 .tl-text {
-  font-size: 11px;
-  fill: var(--fg);
+  font-size: 12px;
+  fill: var(--ink);
 }
 .tl-text.sec {
-  fill: var(--fg-2);
+  fill: var(--ink-2);
 }
 .tl-lane {
   font-weight: 700;
 }
 .tl-grid {
-  stroke: var(--grid);
+  stroke: var(--grid-line);
   stroke-width: 1;
 }
 .tl-axis {
-  stroke: var(--axis);
+  stroke: var(--grid-axis);
   stroke-width: 1;
 }
 .tl-era {
   fill: var(--surface-2);
-  stroke: var(--border-strong);
+  stroke: var(--line-strong);
   stroke-width: 1;
 }
 .tl-ev-dot {
-  fill: var(--fg-2);
-  stroke: var(--chart-surface);
+  fill: var(--ink-2);
+  stroke: var(--grid-surface);
   stroke-width: 1;
 }
 .tl-ev-dot.formative {
-  stroke: var(--fg);
+  stroke: var(--ink);
   stroke-width: 2;
 }
 .tl-ev-range {
-  stroke: var(--fg-2);
+  stroke: var(--ink-2);
   stroke-width: 2;
 }
 .tl-chap-p {
   fill: var(--planned);
 }
 .tl-chap-b {
-  fill: var(--chart-surface);
+  fill: var(--grid-surface);
   stroke: var(--planned);
   stroke-width: 2;
 }
@@ -1352,7 +1362,7 @@ tr.is-story-year td {
   stroke-width: 2;
 }
 .tl-cursor-label {
-  fill: var(--fg);
+  fill: var(--ink);
   font-weight: 700;
 }
 .tl-mark {
@@ -1361,7 +1371,7 @@ tr.is-story-year td {
 }
 .tl-mark:hover .tl-ev-dot,
 .tl-mark:focus-visible .tl-ev-dot {
-  stroke: var(--fg);
+  stroke: var(--ink);
   stroke-width: 2;
 }
 .tl-mark:focus-visible .tl-era,
@@ -1381,15 +1391,15 @@ tr.is-story-year td {
 .tooltip {
   position: absolute;
   pointer-events: none;
-  background: var(--fg);
+  background: var(--ink);
   color: var(--bg);
   padding: 6px 9px;
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: 12px;
   width: max-content;
   max-width: 280px;
   z-index: 10;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 .tooltip strong {
   color: var(--bg);
@@ -1401,13 +1411,13 @@ tr.is-story-year td {
 /* M4: outline grid, place tree, glossary cards. Colors come only from theme tokens. */
 .zh-tip .btn {
   background: var(--surface);
-  color: var(--fg);
-  border-color: var(--border-strong);
+  color: var(--ink);
+  border-color: var(--line-strong);
 }
 .ol-scroll {
   overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   max-height: 60vh;
   /* A flex child of the scrolling panel: keep its height rather than shrink to fit. */
@@ -1425,7 +1435,7 @@ tr.is-story-year td {
 .ol-row {
   display: grid;
   grid-template-columns: 220px auto;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
   align-items: stretch;
 }
 .ol-row.selected {
@@ -1464,8 +1474,8 @@ tr.is-story-year td {
   width: 220px;
   background: inherit;
   background-color: var(--surface);
-  border-right: 1px solid var(--border);
-  color: var(--fg);
+  border-right: 1px solid var(--line);
+  color: var(--ink);
   font-weight: 600;
 }
 .ol-head .ol-label {
@@ -1479,7 +1489,7 @@ tr.is-story-year td {
   cursor: grab;
 }
 .ol-no {
-  color: var(--fg-2);
+  color: var(--ink-2);
   min-width: 1.6em;
 }
 .ol-title {
@@ -1503,12 +1513,12 @@ tr.is-story-year td {
   justify-content: center;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-size: 0.72rem;
-  color: var(--fg-2);
+  font-size: 12px;
+  color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 .ol-year.now {
-  color: var(--fg);
+  color: var(--ink);
   font-weight: 700;
 }
 .ol-group {
@@ -1517,7 +1527,7 @@ tr.is-story-year td {
   padding: 4px 8px;
   font-weight: 700;
   background: var(--surface-2);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
   width: 100%;
 }
 .ol-group.part {
@@ -1546,12 +1556,12 @@ tr.is-story-year td {
   box-sizing: border-box;
 }
 .ol-mark.primary {
-  background: var(--fg);
-  border: 2px solid var(--fg);
+  background: var(--ink);
+  border: 2px solid var(--ink);
 }
 .ol-mark.backstory {
   background: transparent;
-  border: 2px solid var(--fg);
+  border: 2px solid var(--ink);
 }
 .ol-mark.swatch {
   position: static;
@@ -1588,7 +1598,7 @@ tr.is-story-year td {
 .ol-legend {
   flex-wrap: wrap;
   gap: 4px 16px;
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 .beat-list {
   list-style: none;
@@ -1604,8 +1614,8 @@ tr.is-story-year td {
   align-items: center;
   gap: 8px;
   padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   cursor: grab;
 }
@@ -1637,10 +1647,10 @@ tr.is-story-year td {
   gap: 4px;
   margin-top: 6px;
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface);
-  color: var(--fg);
+  color: var(--ink);
 }
 .zh-meaning {
   margin-top: 4px;
@@ -1652,11 +1662,11 @@ tr.is-story-year td {
   max-width: 280px;
   padding: 6px 8px;
   border-radius: 6px;
-  background: var(--fg);
+  background: var(--ink);
   color: var(--bg);
-  font-size: 0.8rem;
+  font-size: 13px;
   font-weight: 500;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
   pointer-events: none;
 }
 .rail-search {
@@ -1667,7 +1677,7 @@ tr.is-story-year td {
   box-sizing: border-box;
 }
 .search-results .entry-row {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
 }
 .chip[data-state='decided'] {
   background: var(--accent-soft);
@@ -1682,12 +1692,12 @@ tr.is-story-year td {
   max-width: 14rem;
 }
 .shape-toggle {
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   padding: 6px 10px;
 }
 .shape-toggle legend {
-  color: var(--fg);
+  color: var(--ink);
   font-weight: 600;
   padding: 0 4px;
 }
@@ -1698,16 +1708,16 @@ label.check {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  color: var(--fg);
+  color: var(--ink);
 }
 .import-fail {
-  color: var(--fg);
+  color: var(--ink);
   border-left: 3px solid var(--critical);
   padding-left: 6px;
 }
 .import-values {
   display: block;
-  color: var(--fg);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .fail-list,
@@ -1737,8 +1747,8 @@ label.check {
 .doc-preview {
   max-height: 24rem;
   overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 8px 12px;
   background: var(--surface);
 }
@@ -1758,10 +1768,10 @@ label.check {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-2);
+  gap: var(--space-2) var(--space-4);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
 }
 .ws-topbar label {
   font-weight: 600;
@@ -1794,7 +1804,7 @@ label.check {
 /* M7: Relevant to Session and the manuscript. */
 .sel-group h4 {
   margin: 6px 0 2px;
-  font-size: 0.95rem;
+  font-size: 15px;
 }
 .sel-detail {
   margin: 2px 0 0;
@@ -1821,82 +1831,6 @@ fieldset.write-group[disabled] {
   margin-bottom: 12px;
 }
 
-/* A33: world events on a strip of year columns, titles only. */
-.we-strip-wrap {
-  flex: none;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--chart-surface);
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: 8px 6px;
-}
-.we-strip {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 0;
-  min-width: max-content;
-}
-.we-col {
-  flex: 1 1 0;
-  min-width: 150px;
-  max-width: 260px;
-  padding: 0 8px;
-  border-left: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-/* Only the whole-span strip collapses its empty years; a five year window keeps even columns. */
-.we-strip-wrap.sparse .we-col.empty {
-  min-width: 44px;
-  max-width: 44px;
-  flex: none;
-}
-.we-col:first-child {
-  border-left: 0;
-}
-.we-year {
-  font-weight: 700;
-  font-size: 0.85rem;
-  color: var(--fg-2);
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.we-col.current .we-year {
-  color: var(--fg);
-}
-.we-col.current {
-  background: color-mix(in oklab, var(--accent) 10%, transparent);
-  border-radius: 6px;
-}
-.we-gap {
-  color: var(--fg-2);
-  letter-spacing: 0.1em;
-}
-.we-events {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.we-event {
-  font-weight: 500;
-  font-size: 0.9rem;
-  line-height: 1.3;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.we-event.formative {
-  font-weight: 700;
-}
-
 /* SM-1: birth, death, status, families and the age share one line, wrapping only when narrow.
    Colors are theme tokens (light and dark are set in theme.css). */
 .char-line > fieldset.write-group {
@@ -1905,7 +1839,7 @@ fieldset.write-group[disabled] {
   align-items: flex-start;
   gap: 10px 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 .char-line > fieldset.write-group > .ed-field {
   flex: 0 1 auto;
@@ -1916,7 +1850,7 @@ fieldset.write-group[disabled] {
 }
 .char-line .char-age {
   margin-left: auto;
-  color: var(--fg);
+  color: var(--ink);
 }
 /* A hint wraps to its field's controls instead of widening the field. */
 .char-line .ed-hint {
@@ -1928,7 +1862,7 @@ fieldset.write-group[disabled] {
   padding-inline: 4px;
 }
 .char-line .date-box-input::placeholder {
-  color: var(--fg-2);
+  color: var(--ink-2);
   opacity: 1;
 }
 .fam-field .chips {
@@ -1942,7 +1876,7 @@ fieldset.write-group[disabled] {
 }
 /* A43: links, dates, history and trash at the foot of every entry page, side by side when there is room. */
 .entry-tools {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding-top: 12px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -1960,8 +1894,8 @@ fieldset.write-group[disabled] {
 .row-editor {
   margin: 6px 0 10px;
   padding: 12px 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   min-width: 0;
 }
@@ -1979,46 +1913,4 @@ fieldset.write-group[disabled] {
 }
 .sessions-list:has(.row-editor) {
   max-height: none;
-}
-/* ED-3, A43: Undo, Redo and the Changes popover in the top bar. */
-.topbar-undo {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.changes-pop {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 40;
-  width: min(380px, calc(100vw - 32px));
-  max-height: 60vh;
-  overflow-y: auto;
-  padding: 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: var(--shadow);
-}
-.changes-pop .eyebrow {
-  color: var(--fg);
-}
-.changes-pop > .btn {
-  align-self: flex-start;
-}
-.status-undo {
-  color: var(--fg);
-}
-.status-undo:empty {
-  display: none;
-}
-@media (max-width: 760px) {
-  .changes-pop {
-    left: 0;
-    right: auto;
-    /* Inside the frame's gutters, which clip what overflows. */
-    width: min(380px, calc(100vw - 100px));
-  }
 }

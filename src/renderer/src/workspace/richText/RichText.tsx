@@ -209,6 +209,10 @@ export function RichText(props: RichTextProps) {
     editor.view.updateState(
       state.apply(state.tr.setSelection(TextSelection.near(state.doc.resolve(at)))),
     );
+    // A new state is not a transaction, so nothing that follows the editor hears of it: one
+    // step that changes nothing (and stays out of the history) tells them, the empty state
+    // and its placeholder among them.
+    editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false));
   }, [editor, value]);
 
   useEffect(() => {

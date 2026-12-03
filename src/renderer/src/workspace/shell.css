@@ -1,13 +1,183 @@
-/* SM-6: the eight-screen rail, the App menu at its foot, and the tabs of a screen. */
+/*
+ * DS-4: the window is the room. On the desk (never the phone, which has no
+ * .ws-frame) the app fills the window edge to edge: no page padding, no frame
+ * edge, radius or shadow. The header row sits on bg above the top bar. The
+ * shell is a 100vh column: the header and any banner keep their height, the
+ * frame takes the rest, and its middle row scrolls inside each panel. The top
+ * bar is at least space-7 and grows to hold the dial; the status bar is one row.
+ */
+body:has(.ws-frame) {
+  padding: 0;
+}
+.shell.wide:has(> .ws-frame) {
+  --app-head-h: calc(var(--space-7) + var(--space-2));
+  --status-h: calc(var(--space-6) + var(--space-2));
+  box-sizing: border-box;
+  height: 100vh;
+  padding: 0;
+  gap: 0;
+}
+.shell.wide:has(> .ws-frame) > * {
+  flex: none;
+}
+.shell.wide:has(> .ws-frame) > .ws-frame {
+  flex: 1;
+  min-height: 0;
+}
+.ws-frame > .ws-rail,
+.ws-frame > .ws-list,
+.ws-frame > .ws-editor,
+.ws-frame > .ws-wide-area {
+  /* Positioned, so what sits absolutely inside (a screen reader label, a field's note) scrolls
+     with the panel and never makes the window scroll. */
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+}
+/* These two hold their own scrollers (the tree and its inspector, the Backstory grid). */
+.ws-frame > .ws-tree-area,
+.ws-frame > .bs-area {
+  min-height: 0;
+}
+.shell.wide:has(> .ws-frame) > .app-head {
+  box-sizing: border-box;
+  height: var(--app-head-h);
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-4);
+  background: var(--bg);
+}
+.shell.wide:has(> .ws-frame) > .app-head h1 {
+  /* display-lg */
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.ws-frame > .ws-topbar {
+  box-sizing: border-box;
+  min-height: var(--space-7);
+}
+
+/* DS-4, DS-7: the ribbon line, one row; Undo, Redo, This sitting, Ask Claude and Add at its right. */
+.ws-status {
+  box-sizing: border-box;
+  height: var(--status-h);
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  /* label */
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ink-2);
+  min-width: 0;
+}
+.ws-status > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-status > .status-undo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  overflow: visible;
+}
+.status-undo > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status-undo:empty {
+  display: none;
+}
+.ws-status .btn {
+  flex: none;
+  white-space: nowrap;
+}
+.status-actions {
+  margin-left: auto;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.status-actions .btn {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-2);
+}
+.status-actions .btn:not([disabled]):hover,
+.status-actions .btn[aria-expanded='true'] {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--accent);
+}
+.topbar-undo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+/* DS-7: This sitting, a popover that opens upward from the ribbon line. */
+.changes-pop {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 40;
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 32px));
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+  /* body */
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+}
+.changes-pop > .btn {
+  align-self: flex-start;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .status-actions .btn {
+    transition:
+      color 120ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      background-color 120ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
+
+/*
+ * DS-16: a family is a thread. A person's row in the Characters list, their row
+ * in the Story time dialog and on Backstory, and their tile on the desk carry
+ * their first family's colour (--thread) as a 3px edge on the left; text is
+ * never set in it. The tree card keeps its SVG fill.
+ */
+.thread {
+  box-shadow: inset 3px 0 0 var(--thread, transparent);
+}
+
+/* SM-6: the rail, the App menu at its foot, and the tabs of a screen. */
 .rail-main {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2);
 }
 .rail-main button {
   font-weight: 600;
 }
 .app-menu {
   margin-top: auto;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding-top: 6px;
   display: flex;
   flex-direction: column;
@@ -23,17 +193,17 @@
   height: 0;
   border-left: 5px solid transparent;
   border-right: 5px solid transparent;
-  border-top: 6px solid var(--fg-2);
+  border-top: 6px solid var(--ink-2);
 }
 .rail .app-menu-button[aria-expanded='true']::after {
   border-top: 0;
-  border-bottom: 6px solid var(--fg-2);
+  border-bottom: 6px solid var(--ink-2);
 }
 .app-menu-list {
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
   padding: 4px;
   display: flex;
   flex-direction: column;
@@ -48,15 +218,15 @@
   gap: 1px;
 }
 .app-menu-group + .app-menu-group {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   margin-top: 4px;
   padding-top: 2px;
 }
 .rail .app-menu-group .eyebrow {
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 .rail .app-menu-list [role='menuitem']:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 .topbar-era {
@@ -69,18 +239,20 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 .screen-tabs [role='tab'] {
   font: inherit;
   font-weight: 600;
-  font-size: 0.95rem;
+  /* label */
+  font-size: 13px;
+  line-height: 18px;
   padding: 7px 14px;
   border: 1px solid transparent;
   border-bottom: 0;
-  border-radius: var(--radius) var(--radius) 0 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   background: transparent;
-  color: var(--fg);
+  color: var(--ink);
   cursor: pointer;
   margin-bottom: -1px;
 }
@@ -89,14 +261,24 @@
 }
 .screen-tabs [role='tab'][aria-selected='true'] {
   background: var(--surface);
-  border-color: var(--border);
+  border-color: var(--line);
   box-shadow: inset 0 3px 0 var(--accent);
 }
 .screen-tabs [role='tab']:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 @media (max-width: 760px) {
+  /* One column: the page scrolls as a whole. */
+  .shell.wide:has(> .ws-frame) {
+    height: auto;
+    min-height: 100vh;
+  }
+  .ws-status {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: var(--space-2);
+  }
   .app-menu {
     margin-top: 0;
     border-top: 0;

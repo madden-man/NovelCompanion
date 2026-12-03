@@ -281,7 +281,7 @@ test('IP-1 a year field saves on blur as one undo step and Cmd+Z puts the old ye
   );
 });
 
-test('A57 a value shows a pencil on hover and keyboard focus, and one click opens it', async () => {
+test('A57 DS-12 a value underlines on hover and shows a pencil on keyboard focus, and one click opens it', async () => {
   const g = await openGallery();
   const text = g.getByTestId('g-text').locator('.editable-text');
   const pencil = (l: Locator) =>
@@ -291,8 +291,10 @@ test('A57 a value shows a pencil on hover and keyboard focus, and one click open
     });
   await g.getByRole('heading', { name: 'Editable fields' }).hover();
   expect(await pencil(text)).toMatchObject({ content: '"\u270E"', opacity: '0' });
+  // DS-12: hover shows the accent-soft underline and nothing else; the pencil stays hidden.
   await text.hover();
-  await expect.poll(async () => (await pencil(text)).opacity).toBe('1');
+  await expect(text).toHaveCSS('box-shadow', /inset/);
+  expect((await pencil(text)).opacity).toBe('0');
   await g.getByRole('heading', { name: 'Editable fields' }).hover();
   await text.focus();
   await expect.poll(async () => (await pencil(text)).opacity).toBe('1');
@@ -301,10 +303,117 @@ test('A57 a value shows a pencil on hover and keyboard focus, and one click open
   await text.click();
   await expect(g.getByTestId('g-text').locator('input')).toBeFocused();
   await page.keyboard.press('Escape');
-  // A field that cannot open shows no pencil.
+  // A field that cannot open shows no pencil and no underline.
   const ro = g.locator('.editable.is-disabled > .editable-text').first();
   await ro.hover();
   expect((await pencil(ro)).opacity).toBe('0');
+  await expect(ro).toHaveCSS('box-shadow', 'none');
+});
+
+test('DS-12 a field reads as text, underlines on hover, opens in place without moving its neighbours, and shows Saved for a moment', async () => {
+  const g = await openGallery();
+  const year = g.getByTestId('g-year');
+  const text = year.locator('.editable-text');
+  const after = g.getByTestId('g-year-after');
+  /** A token's colour, read through a probe the way the page computes it. */
+  const token = (name: string, prop: 'color' | 'backgroundColor' = 'color') =>
+    page.evaluate(
+      ({ name, prop }) => {
+        const probe = document.createElement('span');
+        probe.style[prop] = `var(${name})`;
+        document.body.append(probe);
+        const v = getComputedStyle(probe)[prop];
+        probe.remove();
+        return v;
+      },
+      { name, prop },
+    );
+  const theme0 = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  for (const theme of ['light', 'dark'] as const) {
+    await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+    await g.getByRole('heading', { name: 'Editable fields' }).hover();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    // At rest: text, no edge, no fill.
+    await expect(text).toHaveCSS('border-top-width', '0px');
+    await expect(text).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(text).toHaveCSS('box-shadow', 'none');
+    // Hovered: a 2px accent-soft underline and the text cursor.
+    await text.hover();
+    const soft = await token('--accent-soft');
+    await expect(text).toHaveCSS('box-shadow', `${soft} 0px -2px 0px 0px inset`);
+    await expect(text).toHaveCSS('cursor', 'text');
+    // Open: surface-2 inside a line-strong edge, at the text's own size; the next sibling stays put.
+    const size = await text.evaluate((el) => getComputedStyle(el).fontSize);
+    const before = await box(after);
+    await text.click();
+    const sizer = year.locator('.editable-sizer');
+    await expect(year.locator('input')).toBeFocused();
+    await expect(sizer).toHaveCSS(
+      'background-color',
+      await token('--surface-2', 'backgroundColor'),
+    );
+    await expect(sizer).toHaveCSS('border-top-color', await token('--line-strong'));
+    await expect(sizer).toHaveCSS('border-top-width', '1px');
+    await expect(year.locator('input')).toHaveCSS('font-size', size);
+    expectSameBox(before, await box(after), `the words after the year while open in ${theme}`);
+    await page.keyboard.press('Escape');
+    await expect(year.locator('input')).toHaveCount(0);
+    expectSameBox(before, await box(after), `the words after the year after Escape in ${theme}`);
+  }
+  await page.evaluate((t) => {
+    if (t === null) document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+  }, theme0);
+
+  // Saved: a good dot and the word beside the field for about 1.4 seconds.
+  const old = (await text.textContent()) ?? '';
+  await text.click();
+  await page.keyboard.press('Meta+a');
+  await page.keyboard.type(String(Number(old) + 1));
+  await page.keyboard.press('Enter');
+  const tick = year.locator('.editable-tick');
+  await expect(tick).toHaveText('Saved');
+  await expect(tick).toBeVisible();
+  await expect(tick).toHaveCSS('color', await token('--good-ink'));
+  expect(
+    await tick.evaluate((el) => {
+      const dot = getComputedStyle(el, '::before');
+      return [dot.width, dot.height, dot.backgroundColor];
+    }),
+  ).toEqual(['8px', '8px', await token('--good', 'backgroundColor')]);
+  const shown = Date.now();
+  await expect(tick).toHaveCount(0, { timeout: 3000 });
+  expect(Date.now() - shown).toBeGreaterThan(900);
+  await page.keyboard.press('Meta+z');
+  await expect(text).toHaveText(old);
+
+  // Invalid: the explanation under the field in critical-ink, and the old value kept.
+  const date = g.getByTestId('g-date');
+  const shownDate = (await date.locator('.editable-text').textContent()) ?? '';
+  await date.locator('.editable-text').click();
+  await date.locator('input').fill('-');
+  await date.locator('input').press('Enter');
+  const error = date.getByRole('alert');
+  await expect(error).toHaveText('Not saved: - is not a date.');
+  await expect(error).toHaveCSS('color', await token('--critical-ink'));
+  await expect(error).toHaveCSS('font-size', '12px');
+  const [fieldBox, errorBox] = [await box(date.locator('.editable-sizer')), await box(error)];
+  expect(errorBox.y).toBeGreaterThanOrEqual(fieldBox.y + fieldBox.height - 1);
+  await page.keyboard.press('Escape');
+  await expect(date.locator('.editable-text')).toHaveText(shownDate);
+  await closeGallery();
+
+  // Labels are the label style in ink-2 or ink, never ink-3; a chip is a pill on surface-2.
+  const p = await openCharacter('Daniel Hale');
+  const ink3 = await token('--ink-3');
+  for (const l of await p.locator('.editable-label, .ed-label').all()) {
+    await expect(l).toHaveCSS('font-size', '13px');
+    expect(await l.evaluate((el) => getComputedStyle(el).color)).not.toBe(ink3);
+  }
+  const chip = field(p, 'familyIds').locator('.chip').first();
+  await expect(chip).toHaveCSS('border-radius', '999px');
+  await expect(chip).toHaveCSS('background-color', await token('--surface-2', 'backgroundColor'));
+  await expect(chip).toHaveCSS('font-weight', '600');
 });
 
 test('IP-1 a select with Add new creates the list item and picks it', async () => {
@@ -523,7 +632,7 @@ test('IP-1 NF-2 every kind works from the keyboard and labels use the primary te
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
     const read = await page.evaluate(() => {
       const probe = document.createElement('span');
-      probe.style.color = 'var(--fg)';
+      probe.style.color = 'var(--ink)';
       document.body.append(probe);
       const fg = getComputedStyle(probe).color;
       probe.remove();
@@ -543,7 +652,7 @@ test('IP-1 NF-2 every kind works from the keyboard and labels use the primary te
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
     const read = await p.evaluate((el) => {
       const probe = document.createElement('span');
-      probe.style.color = 'var(--fg)';
+      probe.style.color = 'var(--ink)';
       document.body.append(probe);
       const fg = getComputedStyle(probe).color;
       probe.remove();

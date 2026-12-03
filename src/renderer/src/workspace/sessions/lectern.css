@@ -1,0 +1,87 @@
+/* A59 DS-10: the lectern, the desk as one reading page over the scrim. */
+.lectern-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+  background: var(--scrim);
+  animation: lectern-fade 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.lectern {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: min(760px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: var(--space-8) var(--space-6) var(--space-6);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  animation: lectern-rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.lectern-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.lectern-head .display-xl {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.lectern .verse {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--ink);
+}
+.lectern-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.lectern-sec h3 {
+  margin: 0;
+}
+.lectern-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.lectern-year {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.lectern-foot {
+  display: flex;
+}
+@keyframes lectern-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lectern-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-3));
+  }
+}
+@media (max-width: 400px) {
+  .lectern-scrim {
+    padding: var(--space-4);
+  }
+  .lectern {
+    padding: var(--space-6) var(--space-4) var(--space-4);
+  }
+  .lectern-head .display-xl {
+    /* The display-lg size: the scale's next step down on a phone width. */
+    font-size: 36px;
+    line-height: 40px;
+  }
+}

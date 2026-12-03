@@ -1,6 +1,6 @@
 import { NotebookPageView } from '../notebook';
 import { WriteFieldset } from '../../connection';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Request, Response } from '../../../../shared/ipc';
 import { characterName } from '../../../../shared/domain/timeline';
 import { call, plainError } from '../../api';
@@ -12,8 +12,12 @@ import { useStrandOptions } from '../timeline/StoryTimeDialog';
 import { PovExtras } from './povPickers';
 import { RelevantBody } from './relevantBody';
 import { useOverrides } from './overrides';
+import { deskStrand } from './common';
 import type { OpenEntry, SelectionView } from './common';
+import { Lectern, closeLectern, openLectern, useBookmark, useLecternOpen } from './lectern';
 import { usePhone } from '../../phone';
+import { useImprint } from '../../appearance';
+import { railName } from '../../../../shared/imprints';
 import './phone.css';
 
 export type BriefInput = Request<'session.relevant'>['input'];
@@ -86,6 +90,77 @@ export function useSelection(
   }, [key, version, bump]);
   // With no input there is nothing to show, whatever was loaded before.
   return { result: input ? result : null, error };
+}
+
+/**
+ * DS-10: the desk's own input while it is showing (a point of view picked on
+ * it, its removals and keeps), so the lectern reads the same selection.
+ */
+type DeskPick = { input: BriefInput | null; overrides: { add?: string[]; remove?: string[] } };
+let deskPick: DeskPick | null = null;
+const deskListeners = new Set<() => void>();
+function setDeskPick(next: DeskPick | null) {
+  deskPick = next;
+  deskListeners.forEach((fn) => fn());
+}
+const subscribeDesk = (fn: () => void) => {
+  deskListeners.add(fn);
+  return () => {
+    deskListeners.delete(fn);
+  };
+};
+
+/** DS-10: the lectern over the current session input, from the desk or from any screen. */
+function OpenLectern() {
+  const story = useStoryTime();
+  const time = story.time ?? { year: story.year };
+  const desk = useSyncExternalStore(subscribeDesk, () => deskPick);
+  const own = useSessionInput(null);
+  const input = desk ? desk.input : own;
+  const { result, error } = useSelection(input, desk?.overrides);
+  // While the selection loads the page is there, with its trap and Back, and no bookmark yet.
+  const loading = !!input && !result && !error;
+  return (
+    <Lectern
+      loading={loading}
+      selection={input ? (result?.selection ?? null) : null}
+      writing={time.chapterId ? { chapterId: time.chapterId, strandId: time.strandId } : null}
+      year={time.year}
+      error={error}
+      onClose={closeLectern}
+    />
+  );
+}
+
+/**
+ * DS-10: Cmd Shift L opens the lectern from any screen while a bible is open.
+ * Mounted once in the workspace frame, beside the capture box; it draws the
+ * lectern when open, and closes it (and forgets the desk's pick) when the
+ * frame goes, as on a bible switch.
+ */
+export function LecternHost() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey) return;
+      if (e.key.toLowerCase() !== 'l') return;
+      // Another modal (the capture slip, a dialog) keeps the keyboard.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      e.preventDefault();
+      const at = document.activeElement;
+      openLectern(at instanceof HTMLElement && at !== document.body ? at : null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      closeLectern();
+      setDeskPick(null);
+    };
+  }, []);
+  return <LecternGate />;
+}
+
+function LecternGate() {
+  return useLecternOpen() ? <OpenLectern /> : null;
 }
 
 /**
@@ -211,6 +286,16 @@ export function RelevantView({
   const picked = strands.find(
     (o) => o.chapterId === time.chapterId && (!time.strandId || o.strandId === time.strandId),
   );
+  const { imprint, plainNames } = useImprint();
+  const writing = time.chapterId ? { chapterId: time.chapterId, strandId: time.strandId } : null;
+  // DS-9: with an input, the sentence waits for its selection; with none it is the year alone.
+  const bookmark = useBookmark(sel ? deskStrand(sel, writing) : undefined, time.year);
+  const showBookmark = !input || !!sel;
+  // DS-10: the lectern reads what the desk shows while the desk is open.
+  useEffect(() => {
+    setDeskPick({ input, overrides });
+  }, [input, overrides]);
+  useEffect(() => () => setDeskPick(null), []);
 
   if (notebookPage) {
     return (
@@ -222,10 +307,42 @@ export function RelevantView({
 
   return (
     <div className="ws-wide stack" data-testid="relevant-view">
-      <div className="row">
-        <h2>Relevant to Session</h2>
-        {sel && <span className="chip time">{sel.year}</span>}
-      </div>
+      {phone ? (
+        // DS-17: the phone keeps its own heading.
+        <div className="row">
+          <h2>Relevant to Session</h2>
+          {sel && <span className="chip time">{sel.year}</span>}
+        </div>
+      ) : (
+        <>
+          <div className="row desk-title">
+            {/* DS-5: the title follows the rail's name for this screen. */}
+            <h2 className="display-lg">{railName('desk', imprint, plainNames)}</h2>
+            <span
+              className={`chip desk-chip${time.chapterId ? ' now' : ''}`}
+              data-testid="desk-writing-now"
+            >
+              {time.chapterId ? 'Writing now' : 'No chapter'}
+            </span>
+            <div className="desk-actions">
+              <button
+                type="button"
+                className="btn primary"
+                aria-keyshortcuts="Meta+Shift+L"
+                onClick={(e) => openLectern(e.currentTarget)}
+                data-testid="open-lectern"
+              >
+                Open the lectern <kbd>Cmd Shift L</kbd>
+              </button>
+            </div>
+          </div>
+          {showBookmark && (
+            <p className="verse desk-bookmark" data-testid="bookmark">
+              {bookmark}
+            </p>
+          )}
+        </>
+      )}
       {(!time.chapterId || phone) && (
         <div className="field narrow">
           {/* A57: the chapter picker in place, not a sentence pointing at Writing. */}
@@ -297,7 +414,7 @@ export function RelevantView({
           onRemove={remove}
           onKeep={keep}
           onOpenPage={onOpenPage ?? setNotebookPage}
-          writing={time.chapterId ? { chapterId: time.chapterId, strandId: time.strandId } : null}
+          writing={writing}
         />
       )}
       <BriefSettings onChanged={() => setBump((n) => n + 1)} />

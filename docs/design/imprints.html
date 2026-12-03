@@ -1,0 +1,370 @@
+<title>Novel Companion Imprints</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Grenze:wght@400;500;600&family=Instrument+Serif&family=Source+Sans+3:wght@400;500;600&family=Source+Code+Pro:wght@400;500&display=swap">
+<style>
+/* Layout: the page is the app's skin. One imprint control recolors everything; a miniature of the app sits in the middle and is operated directly. */
+:root{ --bg:#f3ede3;--surface:#fcf9f3;--surface-2:#e9e2d4;--line:#d3cab9;--line-strong:#776e5f;--ink:#221c16;--ink-2:#4d4437;--ink-3:#68604f;--accent:#1b6b5a;--on-accent:#ffffff;--accent-soft:#d2eae1;--time:#c0571a;--on-time:#ffffff;--time-soft:#f8e0cc;--focus:#1b6b5a;--scrim:#221c1699;--ornament:#dcd3c1;--good:#0ca30c;--good-ink:#006300;--warning:#fab219;--warning-ink:#8f6200;--serious:#ec835a;--serious-ink:#b84f25;--critical:#d03b3b;--critical-ink:#c43636;--series-1:#2a78d6;--series-2:#dd5a26;--series-3:#138f62;--series-4:#4a3aa7;--series-1-soft:#cde2fb;--series-2-soft:#fde0d2;--series-3-soft:#cdeedf;--series-4-soft:#ddd9f5;--kind-move:#008300;--kind-life:#e34948;--kind-work:#4a3aa7;--idea:#7a611b;--shadow-1:0 1px 2px #221c1614, 0 4px 12px #221c160f;--shadow-2:0 2px 6px #221c161f, 0 16px 40px #221c1626; --font-body:"Source Sans 3",system-ui,-apple-system,sans-serif;--font-mono:"Source Code Pro",Menlo,monospace;--font-display:"Young Serif","Iowan Old Style",Georgia,serif;--ease:cubic-bezier(.2,.7,.2,1);--settle:cubic-bezier(.2,.7,.2,1);color-scheme:light}
+:root[data-imprint="fantasy"]{ --bg:#ece6d3;--surface:#f7f3e6;--surface-2:#e2dac3;--line:#cbc1a4;--line-strong:#746c56;--ink:#1f1a14;--ink-2:#4c4334;--ink-3:#665d4a;--accent:#8c2727;--on-accent:#ffffff;--accent-soft:#efd5cf;--time:#b0700a;--on-time:#140b00;--time-soft:#f5e5bd;--focus:#8c2727;--scrim:#1f1a1499;--ornament:#d4caab;--good:#0ca30c;--good-ink:#006300;--warning:#fab219;--warning-ink:#8f6200;--serious:#ec835a;--serious-ink:#b84f25;--critical:#d03b3b;--critical-ink:#c43636;--series-1:#2a78d6;--series-2:#dd5a26;--series-3:#138f62;--series-4:#4a3aa7;--series-1-soft:#cde2fb;--series-2-soft:#fde0d2;--series-3-soft:#cdeedf;--series-4-soft:#ddd9f5;--kind-move:#008300;--kind-life:#e34948;--kind-work:#4a3aa7;--idea:#7a611b;--shadow-1:0 1px 2px #1f1a1414, 0 4px 12px #1f1a140f;--shadow-2:0 2px 6px #1f1a141f, 0 16px 40px #1f1a1426; --font-display:Grenze,"Hoefler Text",Georgia,serif;--settle:cubic-bezier(.3,1.4,.5,1)}
+:root[data-imprint="poetry"]{ --bg:#f5f5f1;--surface:#ffffff;--surface-2:#e9e9e4;--line:#d2d2ca;--line-strong:#74746e;--ink:#1b1c1e;--ink-2:#45474c;--ink-3:#62656b;--accent:#4e489a;--on-accent:#ffffff;--accent-soft:#dfdcf3;--time:#b86d0c;--on-time:#140b00;--time-soft:#f7e5c6;--focus:#4e489a;--scrim:#1b1c1e99;--ornament:#dddcd4;--good:#0ca30c;--good-ink:#006300;--warning:#fab219;--warning-ink:#8f6200;--serious:#ec835a;--serious-ink:#b84f25;--critical:#d03b3b;--critical-ink:#c43636;--series-1:#2a78d6;--series-2:#dd5a26;--series-3:#138f62;--series-4:#4a3aa7;--series-1-soft:#cde2fb;--series-2-soft:#fde0d2;--series-3-soft:#cdeedf;--series-4-soft:#ddd9f5;--kind-move:#008300;--kind-life:#e34948;--kind-work:#4a3aa7;--idea:#7a611b;--shadow-1:0 1px 2px #1b1c1e14, 0 4px 12px #1b1c1e0f;--shadow-2:0 2px 6px #1b1c1e1f, 0 16px 40px #1b1c1e26; --font-display:"Instrument Serif","Iowan Old Style","Times New Roman",serif;--settle:linear}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --bg:#1b1813;--surface:#24201a;--surface-2:#2e2922;--line:#403a31;--line-strong:#827868;--ink:#f2ebe1;--ink-2:#cbc1b2;--ink-3:#a69b8c;--accent:#5ec4a6;--on-accent:#0f1f1a;--accent-soft:#1e3a32;--time:#f0944f;--on-time:#2a1608;--time-soft:#46291a;--focus:#5ec4a6;--scrim:#000000a6;--ornament:#332c24;--good:#0ca30c;--good-ink:#4fd04f;--warning:#fab219;--warning-ink:#fab219;--serious:#ec835a;--serious-ink:#ec835a;--critical:#d03b3b;--critical-ink:#ec7373;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#9085e9;--series-1-soft:#1c3a5e;--series-2-soft:#4a2414;--series-3-soft:#16402f;--series-4-soft:#2d2a55;--kind-move:#2fa52f;--kind-life:#e66767;--kind-work:#9085e9;--idea:#d8b35a;--shadow-1:0 1px 2px #00000066, 0 6px 16px #00000059;--shadow-2:0 2px 6px #00000080, 0 20px 48px #00000099; color-scheme:dark}
+  :root:not([data-theme="light"])[data-imprint="fantasy"]{ --bg:#121524;--surface:#1a1e31;--surface-2:#242941;--line:#353c5a;--line-strong:#7d87a8;--ink:#ebe8f4;--ink-2:#c1bdd2;--ink-3:#9d9bb1;--accent:#e28172;--on-accent:#2b1210;--accent-soft:#4b2731;--time:#f3b94c;--on-time:#2a1d04;--time-soft:#4a3a16;--focus:#e28172;--scrim:#000000b3;--ornament:#2a3050;--good:#0ca30c;--good-ink:#4fd04f;--warning:#fab219;--warning-ink:#fab219;--serious:#ec835a;--serious-ink:#ec835a;--critical:#d03b3b;--critical-ink:#ec7373;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#9085e9;--series-1-soft:#1c3a5e;--series-2-soft:#4a2414;--series-3-soft:#16402f;--series-4-soft:#2d2a55;--kind-move:#2fa52f;--kind-life:#e66767;--kind-work:#9085e9;--idea:#d8b35a;--shadow-1:0 1px 2px #00000073, 0 6px 16px #00000066;--shadow-2:0 2px 6px #0000008c, 0 20px 48px #000000a6; }
+  :root:not([data-theme="light"])[data-imprint="poetry"]{ --bg:#15171b;--surface:#1d2025;--surface-2:#262a30;--line:#373c44;--line-strong:#7f858f;--ink:#ecedef;--ink-2:#c2c5cb;--ink-3:#9aa0a9;--accent:#aaa4f1;--on-accent:#1a1740;--accent-soft:#2d2a5c;--time:#e9a54b;--on-time:#2a1c05;--time-soft:#47331b;--focus:#aaa4f1;--scrim:#000000a6;--ornament:#2b3038;--good:#0ca30c;--good-ink:#4fd04f;--warning:#fab219;--warning-ink:#fab219;--serious:#ec835a;--serious-ink:#ec835a;--critical:#d03b3b;--critical-ink:#ec7373;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#9085e9;--series-1-soft:#1c3a5e;--series-2-soft:#4a2414;--series-3-soft:#16402f;--series-4-soft:#2d2a55;--kind-move:#2fa52f;--kind-life:#e66767;--kind-work:#9085e9;--idea:#d8b35a;--shadow-1:0 1px 2px #00000066, 0 6px 16px #00000059;--shadow-2:0 2px 6px #00000080, 0 20px 48px #00000099; }
+}
+:root[data-theme="dark"]{ --bg:#1b1813;--surface:#24201a;--surface-2:#2e2922;--line:#403a31;--line-strong:#827868;--ink:#f2ebe1;--ink-2:#cbc1b2;--ink-3:#a69b8c;--accent:#5ec4a6;--on-accent:#0f1f1a;--accent-soft:#1e3a32;--time:#f0944f;--on-time:#2a1608;--time-soft:#46291a;--focus:#5ec4a6;--scrim:#000000a6;--ornament:#332c24;--good:#0ca30c;--good-ink:#4fd04f;--warning:#fab219;--warning-ink:#fab219;--serious:#ec835a;--serious-ink:#ec835a;--critical:#d03b3b;--critical-ink:#ec7373;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#9085e9;--series-1-soft:#1c3a5e;--series-2-soft:#4a2414;--series-3-soft:#16402f;--series-4-soft:#2d2a55;--kind-move:#2fa52f;--kind-life:#e66767;--kind-work:#9085e9;--idea:#d8b35a;--shadow-1:0 1px 2px #00000066, 0 6px 16px #00000059;--shadow-2:0 2px 6px #00000080, 0 20px 48px #00000099; color-scheme:dark}
+:root[data-theme="dark"][data-imprint="fantasy"]{ --bg:#121524;--surface:#1a1e31;--surface-2:#242941;--line:#353c5a;--line-strong:#7d87a8;--ink:#ebe8f4;--ink-2:#c1bdd2;--ink-3:#9d9bb1;--accent:#e28172;--on-accent:#2b1210;--accent-soft:#4b2731;--time:#f3b94c;--on-time:#2a1d04;--time-soft:#4a3a16;--focus:#e28172;--scrim:#000000b3;--ornament:#2a3050;--good:#0ca30c;--good-ink:#4fd04f;--warning:#fab219;--warning-ink:#fab219;--serious:#ec835a;--serious-ink:#ec835a;--critical:#d03b3b;--critical-ink:#ec7373;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#9085e9;--series-1-soft:#1c3a5e;--series-2-soft:#4a2414;--series-3-soft:#16402f;--series-4-soft:#2d2a55;--kind-move:#2fa52f;--kind-life:#e66767;--kind-work:#9085e9;--idea:#d8b35a;--shadow-1:0 1px 2px #00000073, 0 6px 16px #00000066;--shadow-2:0 2px 6px #0000008c, 0 20px 48px #000000a6; }
+:root[data-theme="dark"][data-imprint="poetry"]{ --bg:#15171b;--surface:#1d2025;--surface-2:#262a30;--line:#373c44;--line-strong:#7f858f;--ink:#ecedef;--ink-2:#c2c5cb;--ink-3:#9aa0a9;--accent:#aaa4f1;--on-accent:#1a1740;--accent-soft:#2d2a5c;--time:#e9a54b;--on-time:#2a1c05;--time-soft:#47331b;--focus:#aaa4f1;--scrim:#000000a6;--ornament:#2b3038;--good:#0ca30c;--good-ink:#4fd04f;--warning:#fab219;--warning-ink:#fab219;--serious:#ec835a;--serious-ink:#ec835a;--critical:#d03b3b;--critical-ink:#ec7373;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#9085e9;--series-1-soft:#1c3a5e;--series-2-soft:#4a2414;--series-3-soft:#16402f;--series-4-soft:#2d2a55;--kind-move:#2fa52f;--kind-life:#e66767;--kind-work:#9085e9;--idea:#d8b35a;--shadow-1:0 1px 2px #00000066, 0 6px 16px #00000059;--shadow-2:0 2px 6px #00000080, 0 20px 48px #00000099; }
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:22px;padding-inline:16px;padding-block:24px 64px;-webkit-font-smoothing:antialiased;transition:background 320ms var(--ease),color 320ms var(--ease)}
+.wrap{max-width:1040px;margin:0 auto;display:grid;gap:32px}
+h1,h2,h3{font-family:var(--font-display);font-weight:400;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:56px;line-height:60px}
+h2{font-size:30px;line-height:36px}
+h3{font-size:22px;line-height:28px}
+p{margin:0;max-width:62ch}
+.lede{font-size:17px;line-height:28px;color:var(--ink-2)}
+.eyebrow{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.label{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2)}
+.cap{font-size:12px;line-height:16px;color:var(--ink-3)}
+.num{font-variant-numeric:tabular-nums}
+.time{color:var(--time)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-weight:500;font-size:13px;display:inline-flex;align-items:center;gap:8px;transition:background 120ms}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--accent)}
+.btn.quiet:hover{background:var(--accent-soft)}
+kbd{font-family:var(--font-mono);font-size:11px;line-height:16px;padding:0 5px;border-radius:3px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);font-size:13px;font-weight:600;white-space:nowrap}
+.chip.now{background:var(--time-soft);border-color:var(--time)}
+.chip.sel{background:var(--accent-soft);border-color:var(--accent)}
+
+/* top controls */
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:999px;padding:2px;background:var(--surface-2);gap:2px}
+.seg button{height:28px;padding:0 12px;border-radius:999px;border:none;background:transparent;color:var(--ink-2);font-size:13px;font-weight:500}
+.seg button[aria-checked="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-1)}
+.controls{display:grid;gap:8px}
+.controls .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+/* the miniature app */
+.app{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:grid;grid-template-columns:180px minmax(0,1fr);grid-template-areas:"bar bar" "rail main" "foot foot";min-height:560px;position:relative}
+.bar{grid-area:bar;display:flex;align-items:center;gap:16px;padding:8px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;position:relative}
+.dial{display:flex;align-items:center;gap:12px;cursor:ew-resize;user-select:none;touch-action:none;padding:4px 8px;border-radius:6px}
+.dial:hover{background:var(--surface-2)}
+.dial .year{font-family:var(--font-display);font-size:44px;line-height:48px;color:var(--time);font-variant-numeric:tabular-nums;min-width:118px;transition:transform 320ms var(--settle)}
+.dial.bump .year{transform:translateY(-2px)}
+.dial input{font:inherit;font-family:var(--font-display);font-size:44px;line-height:48px;width:118px;color:var(--time);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:6px;padding:0 4px}
+.dial .era{display:grid;gap:2px}
+.dial .era b{font-weight:600}
+.writing{display:flex;align-items:center;gap:8px;margin-left:auto}
+.writing select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:6px;padding:5px 8px;max-width:260px}
+.ribbon{position:absolute;top:-1px;right:24px;width:14px;height:52px;background:var(--time);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);transition:height 200ms var(--ease)}
+.ribbon::after{content:"";position:absolute;inset:0}
+.rail{grid-area:rail;background:var(--surface-2);border-right:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:2px}
+.rail button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font-weight:600;color:var(--ink)}
+.rail button:hover{background:var(--surface)}
+.rail button[aria-current="page"]{background:var(--accent-soft);color:var(--ink);box-shadow:inset 2px 0 0 var(--accent)}
+.rail button:focus-visible{outline:2px solid var(--focus)}
+.rail .quiet{margin-top:auto;font-weight:500;color:var(--ink-2)}
+.main{grid-area:main;padding:16px 20px;min-width:0;position:relative}
+.foot{grid-area:foot;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);background:var(--surface-2);font-size:13px;color:var(--ink-2)}
+.foot .spacer{flex:1}
+.screen{display:none;gap:24px}
+.screen[data-on]{display:grid}
+.shead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.bookmark{font-size:17px;line-height:28px;color:var(--ink-2)}
+
+/* ornaments per imprint */
+.main::before{content:"";position:absolute;pointer-events:none;opacity:1}
+:root[data-imprint="fantasy"] .main::before{right:20px;bottom:16px;width:120px;height:120px;background:
+ radial-gradient(circle,transparent 46px,var(--ornament) 47px,var(--ornament) 48px,transparent 49px),
+ conic-gradient(from 0deg,var(--ornament) 0 2deg,transparent 2deg 88deg,var(--ornament) 88deg 92deg,transparent 92deg 178deg,var(--ornament) 178deg 182deg,transparent 182deg 268deg,var(--ornament) 268deg 272deg,transparent 272deg);border-radius:50%}
+:root[data-imprint="fantasy"] .shead{border-bottom:3px double var(--ornament);padding-bottom:6px}
+:root[data-imprint="saga"] .shead{border-bottom:1px solid var(--ornament);padding-bottom:6px}
+:root[data-imprint="poetry"] .screen>*+*::before{content:"\2042";display:block;flex-basis:100%;width:100%;text-align:center;color:var(--ornament);font-size:18px;line-height:18px;margin-top:-16px;margin-bottom:6px}
+
+/* desk */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;align-items:start}
+.tile{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 12px 12px 16px;display:grid;gap:4px;cursor:pointer;transition:background 120ms}
+.tile::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--thread)}
+.tile:hover{background:var(--surface-2)}
+.tile .name{font-weight:600;font-size:15px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tile .age{color:var(--time);font-weight:500;font-variant-numeric:tabular-nums}
+.tile .more{display:none;color:var(--ink-2);font-size:14px;line-height:21px}
+.tile[data-open] .more{display:block}
+:root[data-imprint="saga"] .tile{background-image:linear-gradient(135deg,var(--ornament) 10px,transparent 10px),linear-gradient(225deg,var(--ornament) 10px,transparent 10px),linear-gradient(45deg,var(--ornament) 10px,transparent 10px),linear-gradient(315deg,var(--ornament) 10px,transparent 10px);background-repeat:no-repeat;background-position:0 0,100% 0,0 100%,100% 100%}
+.ed{display:inline;border-bottom:2px solid transparent;border-radius:2px;cursor:text;transition:border-color 120ms;padding:0 2px;margin:0 -2px}
+.ed:hover{border-bottom-color:var(--accent-soft);background:var(--accent-soft)}
+.ed[contenteditable="true"]{background:var(--surface-2);outline:1px solid var(--line-strong);border-bottom-color:transparent;display:block;padding:6px 8px;border-radius:6px;margin:0}
+.saved{display:inline-flex;align-items:center;gap:6px;color:var(--good-ink);font-size:12px;opacity:0;transition:opacity 200ms}
+.saved.on{opacity:1}
+.saved i{width:8px;height:8px;border-radius:50%;background:var(--good)}
+.verse{font-size:17px;line-height:28px;max-width:62ch}
+:root[data-imprint="poetry"] .verse{padding-left:40px;position:relative;counter-reset:ln}
+:root[data-imprint="poetry"] .verse p{counter-increment:ln}
+:root[data-imprint="poetry"] .verse p::before{content:counter(ln);position:absolute;left:0;color:var(--ink-3);font-size:12px}
+
+/* year axis */
+.axis{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.axis .hdr{display:grid;grid-template-columns:120px 1fr;background:var(--surface-2);border-bottom:1px solid var(--line-strong)}
+.axis .hdr .ticks{position:relative;height:28px}
+.axis .hdr .ticks span{position:absolute;top:5px;transform:translateX(-50%);font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.axis .r{display:grid;grid-template-columns:120px 1fr;border-top:1px solid var(--line);height:48px}
+.axis .r .n{padding:0 12px;display:flex;align-items:center;font-weight:600;gap:8px;border-left:3px solid var(--thread)}
+.axis .lane{position:relative;background-image:linear-gradient(to right,var(--grid-line) 1px,transparent 1px);background-size:calc(100%/7.5) 100%}
+.axis .life{position:absolute;top:21px;height:6px;border-radius:3px;background:var(--thread)}
+.axis .life.future{background:repeating-linear-gradient(to right,var(--thread) 0 4px,transparent 4px 8px)}
+.axis .dot{position:absolute;top:17px;width:14px;height:14px;border-radius:50%;transform:translateX(-50%);border:2px solid var(--surface);cursor:pointer}
+.axis .dot:hover{box-shadow:0 0 0 2px var(--accent)}
+.axis .cursor{position:absolute;top:0;bottom:0;width:2px;background:var(--time);transform:translateX(-1px);transition:left 320ms var(--settle)}
+.axis .band{position:absolute;top:0;bottom:0;background:var(--time-soft);transition:left 320ms var(--settle)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:var(--ink-2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.tip{position:absolute;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:13px;box-shadow:var(--shadow-1);pointer-events:none;white-space:nowrap;z-index:2}
+
+/* outline bars */
+.bars{display:grid;gap:8px}
+.bar-c{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:8px 12px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);position:relative}
+.bar-c[data-now]{outline:2px solid var(--time);outline-offset:-2px;background:var(--time-soft)}
+.bar-c .part{grid-column:1/-1}
+.bar-c .t{font-family:var(--font-display);font-size:20px}
+.bar-c label{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:500;color:var(--ink-2)}
+
+/* question cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:8px;background-image:repeating-linear-gradient(to bottom,transparent 0 27px,var(--ornament) 27px 28px);background-origin:content-box;transition:transform 200ms var(--ease)}
+.card[data-decided]{transform:rotate(-1deg)}
+.card .q{font-size:17px;line-height:28px}
+.card .stamp{display:none;align-self:start;justify-self:start;border:2px solid var(--accent);color:var(--accent);border-radius:3px;padding:0 6px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.card[data-decided] .stamp{display:block}
+.card[data-decided] .btn{display:none}
+
+/* overlays */
+.scrim{position:fixed;inset:0;background:var(--scrim);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.scrim[data-on]{display:flex}
+.slip{background:var(--surface);border-radius:10px;box-shadow:var(--shadow-2);padding:20px;width:min(560px,100%);display:grid;gap:12px}
+.slip input{font:inherit;font-size:17px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface-2);color:var(--ink);width:100%}
+.lectern{background:var(--surface);border-radius:16px;box-shadow:var(--shadow-2);padding:64px 32px;width:min(760px,100%);max-height:100%;overflow:auto;display:grid;gap:24px}
+.lectern .t{font-family:var(--font-display);font-size:48px;line-height:52px}
+
+/* tokens and type strip */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.sw{height:72px;border-radius:6px;border:1px solid var(--line);padding:8px;display:flex;align-items:flex-end;font-size:12px;font-weight:600}
+.type{display:grid;gap:8px}
+.type .d{font-family:var(--font-display);font-size:36px;line-height:40px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.list li{display:grid;gap:2px;padding-left:16px;position:relative}
+.list li::before{content:"";position:absolute;left:0;top:9px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.list b{font-weight:600}
+@media (max-width:720px){.app{grid-template-columns:1fr;grid-template-areas:"bar" "rail" "main" "foot"}.rail{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}.rail .quiet{margin-top:0}.dial .year,.dial input{font-size:32px;line-height:36px;min-width:88px;width:88px}h1{font-size:40px;line-height:44px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div style="display:grid;gap:8px;max-width:620px">
+      <span class="eyebrow">Novel Companion, a design standard</span>
+      <h1>The desk you sit at before you write</h1>
+      <p class="lede">Three imprints dress the app for what you write. Pick one and the page, and the miniature app under it, change their clothes. Everything in the miniature works.</p>
+    </div>
+    <div class="controls">
+      <div class="row"><span class="label">Imprint</span><div class="seg" id="imprint" role="radiogroup" aria-label="Imprint"><button role="radio" aria-checked="true" data-v="saga">Family saga</button><button role="radio" aria-checked="false" data-v="fantasy">Fantasy</button><button role="radio" aria-checked="false" data-v="poetry">Poetry</button></div></div>
+      <div class="row"><span class="label">Theme</span><div class="seg" id="theme" role="radiogroup" aria-label="Theme"><button role="radio" aria-checked="true" data-v="system">System</button><button role="radio" aria-checked="false" data-v="light">Light</button><button role="radio" aria-checked="false" data-v="dark">Dark</button></div></div>
+      <p class="cap" id="roomline">A kitchen table with the photo album open. Jade and persimmon, Young Serif, photo corners on every tile.</p>
+    </div>
+  </header>
+
+  <section class="app" aria-label="The app in miniature">
+    <div class="bar">
+      <div class="dial" id="dial" title="Drag sideways, scroll, or click the year to type">
+        <span class="eyebrow" style="writing-mode:vertical-rl;transform:rotate(180deg)">Story time</span>
+        <span class="year num" id="year">2047</span>
+        <span class="era"><b id="era">The forties</b><span class="cap">Drag or scroll to move. Click to type.</span></span>
+      </div>
+      <div class="writing"><label class="label" for="wsel">Writing</label><select id="wsel"><option value="14">Chapter 14, Claws Come Out</option><option value="15">Chapter 15, Sins of the Father</option><option value="">No chapter picked</option></select></div>
+      <div class="ribbon" id="ribbon" aria-hidden="true"></div>
+    </div>
+    <nav class="rail" id="rail" aria-label="Screens"></nav>
+    <div class="main">
+      <div class="screen" id="s-desk" data-on>
+        <div class="shead"><h2>The desk</h2><span class="chip now" id="deskchip">writing now</span></div>
+        <p class="bookmark" id="bookmark"></p>
+        <div>
+          <div class="label" style="display:flex;gap:12px;align-items:center">What happens in this scene <span class="saved" id="saved"><i></i>Saved</span></div>
+          <div class="verse"><p class="ed" id="note" tabindex="0" role="textbox" aria-label="What happens in this scene">Mark finds the letter in his father's desk and reads it before Dawn gets home.</p></div>
+        </div>
+        <div><div class="label" style="margin-bottom:8px">Characters in this scene, click one</div><div class="tiles" id="tiles"></div></div>
+        <div class="axis" id="deskaxis"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="lectern-open">Open the lectern <kbd>Cmd Shift L</kbd></button><button class="btn" id="slip-open">Add to the bible <kbd>Cmd K</kbd></button></div>
+      </div>
+      <div class="screen" id="s-back">
+        <div class="shead"><h2 id="h-back">Backstory</h2><span class="cap">Hover a dot. Lifespans wear the family thread; the dotted part is still to come.</span></div>
+        <div class="axis" id="backaxis"></div>
+        <div class="legend"><span><i style="background:var(--kind-move)"></i>Moves</span><span><i style="background:var(--kind-life)"></i>Life event</span><span><i style="background:var(--kind-work)"></i>Work and study</span><span><i style="background:var(--time);border-radius:0;width:2px"></i>Story year</span></div>
+      </div>
+      <div class="screen" id="s-out">
+        <div class="shead"><h2 id="h-out">Outline</h2><span class="cap">The ribbon marks the chapter being written. Written is a toggle on the bar.</span></div>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div class="screen" id="s-q">
+        <div class="shead"><h2 id="h-q">Questions</h2><span class="cap">Index cards. Decide one and it gets its stamp.</span></div>
+        <div class="cards" id="cards"></div>
+      </div>
+    </div>
+    <div class="foot"><span id="footline"></span><span class="spacer"></span><span id="status">Opened where you left off</span></div>
+  </section>
+
+  <section class="cols">
+    <div style="display:grid;gap:12px">
+      <h2>What changes</h2>
+      <ul class="list">
+        <li><b>The window is the room.</b> No inner frame. The rail is a spine, the foot is one ribbon line.</li>
+        <li><b>The desk is home.</b> A bible opens on the desk with a bookmark sentence, not on Characters.</li>
+        <li><b>One control for story time.</b> The slider, the year box and the era button become the dial.</li>
+        <li><b>Undo leaves the bar.</b> It lives in the Edit menu and Cmd Z, with Changes under the App menu.</li>
+        <li><b>Grids share one axis.</b> World events, Backstory and the Outline track draw the same era band, story line and ribbon.</li>
+        <li><b>Fields stay text.</b> Keep the Editable rule; the hover shows an underline, never a box.</li>
+        <li><b>Help is one line.</b> The paragraphs above the grids go. A caption under the title leaves after two visits.</li>
+        <li><b>Fonts ship with the app.</b> Today nothing is bundled, so the serif is Georgia. Bundle the five faces as woff2.</li>
+        <li><b>Family is a thread.</b> A person's family color runs down the left of every tile, row and card.</li>
+      </ul>
+    </div>
+    <div style="display:grid;gap:12px">
+      <h2>What the system makes room for</h2>
+      <ul class="list">
+        <li><b>Imprint on a bible.</b> Chosen when it is made. The vocabulary on the rail follows it; Plain names in Settings turns that off.</li>
+        <li><b>The bookmark.</b> Reopen where you stopped, with one sentence that says the chapter, the year and who is how old.</li>
+        <li><b>The lectern.</b> A full-screen reading page of the desk in large type, for the minutes before you write.</li>
+        <li><b>Age everywhere.</b> Every name chip carries the age at story time in the time color.</li>
+        <li><b>Index cards.</b> Questions become a corkboard; a decided card gets a stamp and keeps its decision.</li>
+        <li><b>The capture slip.</b> Cmd K is a slip of paper. A line is routed before anything is sent, so most facts file without Claude.</li>
+        <li><b>This sitting.</b> Changes becomes a log of the session. Closing the book shows what you added.</li>
+        <li><b>Poetry and Fantasy screens.</b> Manuscript reads as poems with a Sound tab for rhyme and syllables; Fantasy gets a Lexicon and nested places.</li>
+      </ul>
+      <p class="cap">Nothing here needs a new color, size or shape. If a proposal does, it is the wrong proposal.</p>
+    </div>
+  </section>
+
+  <section style="display:grid;gap:16px">
+    <h2>The materials of this imprint</h2>
+    <div class="swatches" id="swatches"></div>
+    <div class="type">
+      <div class="d">Claws Come Out</div>
+      <p class="verse">The fog came in over the Sunset like it was looking for someone. 李晓曦 was already on the porch.</p>
+      <p class="cap">Display in the imprint face; verse at 17 on 28 for anything read for minutes; Chinese beside the Latin name at the same size.</p>
+    </div>
+  </section>
+</div>
+
+<div class="scrim" id="slip" role="dialog" aria-label="Add to the bible">
+  <div class="slip">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><h3>Add to the bible</h3><span class="cap" id="slipwhere"></span></div>
+    <input id="slipin" placeholder="Dawn moves to Jinan in 2041" aria-label="What do you want to add">
+    <div id="route" style="display:flex;gap:8px;flex-wrap:wrap;min-height:26px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="slipclose">Close</button><button class="btn primary" id="slipfile">File it <kbd>Cmd Enter</kbd></button></div>
+  </div>
+</div>
+<div class="scrim" id="lectern" role="dialog" aria-label="The lectern">
+  <div class="lectern">
+    <span class="eyebrow">Chapter 14</span>
+    <div class="t">Claws Come Out</div>
+    <p class="verse" id="lect-line"></p>
+    <p class="verse" id="lect-note"></p>
+    <button class="btn" id="lectern-close" style="justify-self:start">Back to the desk <kbd>Esc</kbd></button>
+  </div>
+</div>
+
+<script>
+(function(){
+var root=document.documentElement;
+var rooms={saga:'A kitchen table with the photo album open. Jade and persimmon, Young Serif, photo corners on every tile.',fantasy:'The map room, vellum and sealing wax. Lantern gold for time, Grenze, a compass rose in the corner of every grid.',poetry:'A desk by a cold window. Iris and marigold, Instrument Serif, a wide margin with line numbers and an asterism between sections.'};
+var vocab={saga:['Desk','Characters','Family tree','Outline','World events','Backstory','Continuity','Questions','Cultural data','Writing tools'],fantasy:['Desk','Characters','Houses','Outline','Chronicle','Backstory','Continuity','Questions','Peoples and places','Lexicon'],poetry:['Desk','Voices','Kin','Manuscript','World','Before','Continuity','Questions','Images','Sound']};
+var screens={0:'s-desk',3:'s-out',5:'s-back',7:'s-q'};
+var people=[
+ {n:'Mark Sullivan',zh:'',b:2025,d:null,thread:'var(--series-1)',role:'The younger son. Point of view for the present strand.',m:[[2025,'Born in San Francisco','life'],[2043,'Leaves for Davis','move'],[2047,'Reads the letter','life']]},
+ {n:'Dawn Li',zh:'李晓曦',b:2028,d:null,thread:'var(--series-3)',role:'Grew up between Jinan and the Sunset. Keeps the family secrets.',m:[[2028,'Born in Jinan','life'],[2036,'Moves to San Francisco','move'],[2046,'Starts at the lab','work']]},
+ {n:'Frank Sullivan',zh:'',b:1998,d:2061,thread:'var(--series-1)',role:'Mark\'s father. Wrote the letter in 2031 and never sent it.',m:[[2022,'Marries Sarah','life'],[2031,'Writes the letter','life'],[2049,'Retires from the yard','work']]},
+ {n:'Li Wei',zh:'李伟',b:1972,d:2052,thread:'var(--series-3)',role:'Dawn\'s grandfather. Still in Jinan, still writing letters.',m:[[1996,'Opens the shop','work'],[2036,'Sends Dawn west','move']]}
+];
+var kinds={life:'var(--kind-life)',move:'var(--kind-move)',work:'var(--kind-work)'};
+var eras=[[2025,'The twenties'],[2030,'The thirties'],[2040,'The forties'],[2050,'The fifties'],[2060,'The sixties'],[2070,'The seventies'],[2080,'The eighties'],[2090,'The nineties']];
+var chapters=[{n:13,t:'Two Kitchens',y:2046,w:true,part:'Part two, The Letter'},{n:14,t:'Claws Come Out',y:2047,w:false},{n:15,t:'Sins of the Father',y:2049,w:false},{n:16,t:'The Yard in Winter',y:2050,w:false}];
+var state={year:2047,imprint:'saga',theme:'system',writing:'14',screen:0};
+var Y0=2020,Y1=2095;
+function pct(y){return ((y-Y0)/(Y1-Y0)*100)+'%'}
+function age(p){var a=state.year-p.b; if(a<0) return 'born '+p.b; if(p.d&&state.year>p.d) return 'died '+p.d; return String(a)}
+function era(y){var e='Before the story';for(var i=0;i<eras.length;i++) if(y>=eras[i][0]) e=eras[i][1];return e}
+function ch(){for(var i=0;i<chapters.length;i++) if(String(chapters[i].n)===state.writing) return chapters[i];return null}
+
+// theme and imprint
+function applyTheme(){root.setAttribute('data-imprint',state.imprint); if(state.theme==='system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme',state.theme); document.getElementById('roomline').textContent=rooms[state.imprint]; renderRail(); renderSwatches(); try{localStorage.setItem('nc-imprint',state.imprint)}catch(e){}}
+function group(id,set){var g=document.getElementById(id);g.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',String(x===b))});set(b.dataset.v);applyTheme();})}
+group('imprint',function(v){state.imprint=v});group('theme',function(v){state.theme=v});
+try{var saved=localStorage.getItem('nc-imprint');if(saved&&vocab[saved]){state.imprint=saved;document.querySelectorAll('#imprint button').forEach(function(b){b.setAttribute('aria-checked',String(b.dataset.v===saved))})}}catch(e){}
+
+// rail
+function renderRail(){var r=document.getElementById('rail');r.innerHTML='';vocab[state.imprint].forEach(function(l,i){var b=document.createElement('button');b.textContent=l;b.type='button';if(i===state.screen)b.setAttribute('aria-current','page');b.addEventListener('click',function(){state.screen=screens[i]!==undefined?i:state.screen;renderRail();showScreen();setStatus(screens[i]!==undefined?'':l+' is a plain page of the same materials')});r.appendChild(b)});var q=document.createElement('button');q.className='quiet';q.textContent='App';q.type='button';r.appendChild(q);
+ var v=vocab[state.imprint];document.getElementById('h-out').textContent=v[3];document.getElementById('h-back').textContent=v[5];document.getElementById('h-q').textContent=v[7]}
+function showScreen(){document.querySelectorAll('.screen').forEach(function(s){s.removeAttribute('data-on')});var id=screens[state.screen];if(id)document.getElementById(id).setAttribute('data-on','')}
+
+// dial
+var dial=document.getElementById('dial'),yearEl=document.getElementById('year');
+function setYear(y,bump){y=Math.max(1960,Math.min(2100,Math.round(y)));if(y===state.year)return;state.year=y;yearEl.textContent=y;document.getElementById('era').textContent=era(y);if(bump){dial.classList.add('bump');setTimeout(function(){dial.classList.remove('bump')},320)}renderAll()}
+var drag=null;
+dial.addEventListener('pointerdown',function(e){if(e.target.tagName==='INPUT')return;drag={x:e.clientX,y:state.year};dial.setPointerCapture(e.pointerId)});
+dial.addEventListener('pointermove',function(e){if(!drag)return;setYear(drag.y+(e.clientX-drag.x)/6)});
+dial.addEventListener('pointerup',function(e){if(drag&&Math.abs(e.clientX-drag.x)<3&&e.target===yearEl)typeYear();drag=null});
+dial.addEventListener('wheel',function(e){e.preventDefault();setYear(state.year+(e.deltaY>0?1:-1),true)},{passive:false});
+function typeYear(){var inp=document.createElement('input');inp.type='number';inp.value=state.year;inp.setAttribute('aria-label','Type a story year');yearEl.replaceWith(inp);inp.focus();inp.select();function done(ok){var v=Number(inp.value);inp.replaceWith(yearEl);if(ok&&v)setYear(v,true)}inp.addEventListener('blur',function(){done(true)});inp.addEventListener('keydown',function(e){if(e.key==='Enter')done(true);if(e.key==='Escape'){inp.value='';inp.blur()}})}
+yearEl.addEventListener('keydown',function(e){if(e.key==='Enter')typeYear();if(e.key==='ArrowLeft')setYear(state.year-1,true);if(e.key==='ArrowRight')setYear(state.year+1,true)});yearEl.tabIndex=0;yearEl.setAttribute('role','spinbutton');yearEl.setAttribute('aria-label','Story year');
+
+// writing and ribbon
+document.getElementById('wsel').addEventListener('change',function(e){state.writing=e.target.value;var c=ch();if(c)setYear(c.y,true);renderAll();document.getElementById('ribbon').style.height=c?'52px':'0'});
+
+// desk
+function renderBookmark(){var c=ch();var m=people[0],d=people[1];document.getElementById('bookmark').textContent=(c?'You were writing '+c.t+'. ':'No chapter picked. ')+'It is '+state.year+'; Mark is '+age(m)+' and Dawn is '+age(d)+'.';document.getElementById('deskchip').textContent=c?'Chapter '+c.n+', writing now':'no chapter';document.getElementById('footline').textContent='Story time '+state.year+', '+era(state.year)+(c?'. Writing chapter '+c.n+', '+c.t:'');document.getElementById('lect-line').textContent='It is '+state.year+'. Mark is '+age(m)+', Dawn is '+age(d)+', Frank is '+age(people[2])+'.';document.getElementById('lect-note').textContent=document.getElementById('note').textContent;document.getElementById('slipwhere').textContent='Story time '+state.year+(c?', chapter '+c.n:'')}
+function renderTiles(){var t=document.getElementById('tiles');var open=[];t.querySelectorAll('.tile[data-open]').forEach(function(x){open.push(x.dataset.i)});t.innerHTML='';people.slice(0,3).forEach(function(p,i){var el=document.createElement('div');el.className='tile';el.dataset.i=i;el.tabIndex=0;el.setAttribute('role','button');el.style.setProperty('--thread',p.thread);if(open.indexOf(String(i))>=0)el.setAttribute('data-open','');var last=p.m.filter(function(m){return m[0]<=state.year}).pop();el.innerHTML='<div class="name"><span>'+p.n+'</span>'+(p.zh?'<span style="font-weight:400">'+p.zh+'</span>':'')+'<span class="age">'+age(p)+'</span></div><div class="more">'+p.role+'<br><span class="cap">Latest moment: '+(last?last[0]+', '+last[1]:'none yet')+'</span></div>';function tog(){if(el.hasAttribute('data-open'))el.removeAttribute('data-open');else el.setAttribute('data-open','')}el.addEventListener('click',tog);el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}});t.appendChild(el)})}
+
+// axis
+function renderAxis(id,rows,compact){var a=document.getElementById(id);var c=ch();var h='<div class="hdr"><div class="n" style="padding:6px 12px;font-size:12px;color:var(--ink-2);font-weight:500">Years</div><div class="ticks">';for(var y=Y0+10;y<Y1;y+=10)h+='<span style="left:'+pct(y)+'">'+y+'</span>';h+='</div></div>';rows.forEach(function(p){var end=p.d||Y1;var alive=Math.min(end,state.year);h+='<div class="r" style="--thread:'+p.thread+'"><div class="n">'+p.n.split(' ')[0]+(p.zh?' <span style="font-weight:400">'+p.zh+'</span>':'')+'</div><div class="lane">';if(alive>p.b)h+='<div class="life" style="left:'+pct(p.b)+';width:calc('+pct(alive)+' - '+pct(p.b)+')"></div>';if(end>state.year)h+='<div class="life future" style="left:'+pct(Math.max(p.b,state.year))+';width:calc('+pct(end)+' - '+pct(Math.max(p.b,state.year))+')"></div>';p.m.forEach(function(m){h+='<div class="dot" tabindex="0" style="left:'+pct(m[0])+';background:'+kinds[m[2]]+'" data-tip="'+m[0]+', '+m[1]+'"></div>'});h+=(c?'<div class="band" style="left:'+pct(c.y)+';width:calc('+pct(c.y+1)+' - '+pct(c.y)+')"></div>':'')+'<div class="cursor" style="left:'+pct(state.year)+'"></div></div></div>'});a.innerHTML=h;
+ a.querySelectorAll('.dot').forEach(function(d){function show(){var t=document.createElement('div');t.className='tip';t.textContent=d.dataset.tip;d.parentNode.appendChild(t);t.style.left='calc('+d.style.left+' + 10px)';t.style.top='4px';d._tip=t}function hide(){if(d._tip){d._tip.remove();d._tip=null}}d.addEventListener('mouseenter',show);d.addEventListener('mouseleave',hide);d.addEventListener('focus',show);d.addEventListener('blur',hide);d.addEventListener('click',function(){setStatus('Opened '+d.dataset.tip)})})}
+
+// outline
+function renderBars(){var b=document.getElementById('bars');b.innerHTML='';chapters.forEach(function(c,i){var el=document.createElement('div');el.className='bar-c';if(String(c.n)===state.writing)el.setAttribute('data-now','');el.innerHTML=(c.part?'<div class="part eyebrow">'+c.part+'</div>':'')+'<span class="eyebrow">Ch '+c.n+'</span><span><span class="t">'+c.t+'</span> <span class="num time" style="font-weight:500;margin-left:8px">'+c.y+'</span></span><label><input type="checkbox" '+(c.w?'checked':'')+' aria-label="Written"> Written</label>';el.querySelector('input').addEventListener('change',function(e){c.w=e.target.checked;setStatus(c.t+(c.w?' marked as written':' not written after all'))});el.querySelector('.t').addEventListener('click',function(){state.writing=String(c.n);document.getElementById('wsel').value=state.writing;setYear(c.y,true);renderAll();document.getElementById('ribbon').style.height='52px'});el.querySelector('.t').style.cursor='pointer';el.querySelector('.t').title='Write this chapter';b.appendChild(el)})}
+
+// questions
+var qs=[{q:'Does Frank ever tell Sarah about the letter?',d:false},{q:'Which year does Li Wei last visit San Francisco?',d:false},{q:'Is the yard sold before or after the storm?',d:true}];
+function renderCards(){var c=document.getElementById('cards');c.innerHTML='';qs.forEach(function(q){var el=document.createElement('div');el.className='card';if(q.d)el.setAttribute('data-decided','');el.innerHTML='<div class="q">'+q.q+'</div><span class="stamp">Decided</span><button class="btn" type="button">Decide</button>';el.querySelector('button').addEventListener('click',function(){q.d=true;renderCards();setStatus('Decided: '+q.q)});c.appendChild(el)})}
+
+// editable note
+var note=document.getElementById('note'),savedEl=document.getElementById('saved'),before='';
+function openNote(){if(note.getAttribute('contenteditable')==='true')return;before=note.textContent;note.setAttribute('contenteditable','true');note.focus()}
+function closeNote(ok){if(note.getAttribute('contenteditable')!=='true')return;note.removeAttribute('contenteditable');if(!ok){note.textContent=before;return}if(note.textContent!==before){savedEl.classList.add('on');setTimeout(function(){savedEl.classList.remove('on')},1400);renderBookmark()}}
+note.addEventListener('click',openNote);note.addEventListener('keydown',function(e){if(note.getAttribute('contenteditable')!=='true'){if(e.key==='Enter'){e.preventDefault();openNote()}return}if(e.key==='Enter'){e.preventDefault();closeNote(true)}if(e.key==='Escape'){closeNote(false)}});note.addEventListener('blur',function(){closeNote(true)});
+
+// slip
+var slip=document.getElementById('slip'),slipin=document.getElementById('slipin'),route=document.getElementById('route');
+function openSlip(){slip.setAttribute('data-on','');slipin.value='';route.innerHTML='';renderBookmark();setTimeout(function(){slipin.focus()},0)}
+function closeSlip(){slip.removeAttribute('data-on')}
+function routeLine(){var t=slipin.value;route.innerHTML='';if(!t.trim())return;var y=(t.match(/\b(19|20)\d\d\b/)||[])[0];var who=people.filter(function(p){return t.toLowerCase().indexOf(p.n.split(' ')[0].toLowerCase())>=0});var chips=[];if(who.length&&/move|moves|leaves|arrives/i.test(t))chips.push(['Moves, '+who[0].n+', '+(y||state.year),'kind-move']);else if(who.length)chips.push(['Moment for '+who[0].n+', '+(y||state.year),'kind-life']);if(/war|election|flood|storm|law|tax|battery|grid/i.test(t))chips.push(['World event, '+(y||state.year),'series-4']);if(!chips.length)chips.push(['Open question, '+state.year,'warning']);chips.push(['Filed here, no Claude needed','accent']);chips.forEach(function(c){var s=document.createElement('span');s.className='chip';s.innerHTML='<i style="width:8px;height:8px;border-radius:50%;background:var(--'+c[1]+')"></i>'+c[0];route.appendChild(s)})}
+slipin.addEventListener('input',routeLine);slipin.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))fileIt();if(e.key==='Escape')closeSlip()});
+function fileIt(){var first=route.querySelector('.chip');setStatus(first?'Filed: '+first.textContent:'Nothing to file');closeSlip()}
+document.getElementById('slip-open').addEventListener('click',openSlip);document.getElementById('slipclose').addEventListener('click',closeSlip);document.getElementById('slipfile').addEventListener('click',fileIt);
+// lectern
+var lect=document.getElementById('lectern');
+document.getElementById('lectern-open').addEventListener('click',function(){renderBookmark();lect.setAttribute('data-on','');document.getElementById('lectern-close').focus()});
+document.getElementById('lectern-close').addEventListener('click',function(){lect.removeAttribute('data-on')});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){lect.removeAttribute('data-on');closeSlip()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSlip()}if((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.key.toLowerCase()==='l'){e.preventDefault();lect.setAttribute('data-on','')}});
+[slip,lect].forEach(function(s){s.addEventListener('click',function(e){if(e.target===s)s.removeAttribute('data-on')})});
+
+// swatches
+var swNames=['bg','surface','surface-2','accent','accent-soft','time','time-soft','ink','ink-2','ornament'];
+function renderSwatches(){var s=document.getElementById('swatches');s.innerHTML='';swNames.forEach(function(n){var el=document.createElement('div');el.className='sw';el.style.background='var(--'+n+')';var dark=/^ink|accent$|^time$/.test(n);el.style.color=n==='accent'?'var(--on-accent)':n==='time'?'var(--on-time)':/^ink/.test(n)?'var(--surface)':'var(--ink)';el.textContent=n;s.appendChild(el)})}
+function setStatus(t){if(t)document.getElementById('status').textContent=t}
+function renderAll(){renderBookmark();renderTiles();renderAxis('deskaxis',people.slice(0,3));renderAxis('backaxis',people);renderBars()}
+applyTheme();renderCards();renderAll();
+})();
+</script>

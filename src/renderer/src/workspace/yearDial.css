@@ -1,0 +1,104 @@
+/* A59 DS-6: the year dial in the top bar. Its settle ease, --settle, is in theme.css. */
+
+.dial {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 56px;
+  min-width: 0;
+}
+
+/* STORY TIME runs up the dial's side, read from the foot like a spine. */
+.dial-eyebrow {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  max-height: 56px;
+  text-align: center;
+  user-select: none;
+}
+
+.dial-year {
+  box-sizing: border-box;
+  width: calc(4.5ch + 2 * var(--space-2) + 2px);
+  height: 56px;
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  /* display-xl (the class sets the size), large text: the time colour holds 3:1 on every surface. */
+  color: var(--time);
+  /* Lining figures: Young Serif's old-style 4 and 5 would drop below the box. */
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 56px;
+  text-align: left;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+}
+.dial-year:not(.open):hover {
+  background: var(--surface-2);
+}
+.dial-year.open {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+  cursor: text;
+  user-select: text;
+}
+.dial-year[data-settle='a'] {
+  animation: dial-settle-a 320ms var(--settle);
+}
+.dial-year[data-settle='b'] {
+  animation: dial-settle-b 320ms var(--settle);
+}
+.dial-year[data-dragging] {
+  animation: none;
+}
+/* Two names for one settle, so a second change restarts it. */
+@keyframes dial-settle-a {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes dial-settle-b {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.dial-era {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 32px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dial-era:hover {
+  color: var(--accent);
+}
+.dial-era:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dial-year[data-settle] {
+    animation: none;
+  }
+}

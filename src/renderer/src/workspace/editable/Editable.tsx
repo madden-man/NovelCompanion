@@ -3,8 +3,8 @@
  * placeholder in the primary text colour) until it is picked with a click,
  * Enter or Space; then a field of the same font and size takes its place.
  * Enter or blur saves, Escape puts the old value back, and nothing around it
- * moves, scrolls or is covered by a dialog. A tick shows for about a second
- * after a save; a value that cannot be stored keeps the field open with the
+ * moves, scrolls or is covered by a dialog. A good dot and "Saved" show for
+ * 1.4 seconds after a save (DS-12); a value that cannot be stored keeps the field open with the
  * reason under it. Read-only (ARCH-6, or `disabled` with a `reason`) shows the
  * text and never opens.
  */
@@ -39,8 +39,8 @@ import './editable.css';
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
-/** How long the saved tick shows. */
-export const SAVED_TICK_MS = 1200;
+/** How long Saved shows beside the field (DS-12). */
+export const SAVED_TICK_MS = 1400;
 
 /** A note shown under the field after it saved, such as an ED-10 warning. */
 export interface EditableNote {
@@ -650,7 +650,7 @@ export function Editable(props: EditableProps) {
         size={props.size ?? 'quick'}
         placeholder={props.placeholder}
         describedBy={error ? errorId : undefined}
-        className="editable-rich-box"
+        className="editable-rich-box verse"
         onBlur={() => void commit('blur')}
         onKeyDown={(e) => {
           // Cmd+Enter always saves; Enter saves too, except inside a list, where it
@@ -729,11 +729,7 @@ export function Editable(props: EditableProps) {
         </span>
       )}
       {body}
-      {saveState === 'saved' && !props.quiet && (
-        <span className="editable-tick" aria-hidden="true">
-          ✓
-        </span>
-      )}
+      {saveState === 'saved' && !props.quiet && <SavedTick />}
       {/* One live region per field, present while it is open or saving and for the tick,
           so "Saved" is announced into a region that already exists; closed fields add none. */}
       {(open || addNew.step !== 'closed' || saveState === 'saving' || saveState === 'saved') && (
@@ -918,6 +914,38 @@ function ChipRow(props: {
           {addText}
         </button>
       )}
+    </span>
+  );
+}
+
+/**
+ * DS-12: the Saved tick beside the field. Where beside it would run past the
+ * edge of the panel that scrolls (a full-width chip row), it sits inside the
+ * field's right end instead, so the panel never scrolls sideways.
+ */
+function SavedTick() {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [inside, setInside] = useState(false);
+  useLayoutEffect(() => {
+    const check = () => {
+      const tick = ref.current;
+      if (!tick) return;
+      let box: HTMLElement | null = tick.parentElement;
+      while (box && box !== document.body && getComputedStyle(box).overflowX === 'visible') {
+        box = box.parentElement;
+      }
+      const edge = box
+        ? box.getBoundingClientRect().left + box.clientLeft + box.clientWidth
+        : document.documentElement.clientWidth;
+      if (tick.getBoundingClientRect().right > edge) setInside(true);
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+  return (
+    <span ref={ref} className="editable-tick" data-inside={inside || undefined} aria-hidden="true">
+      Saved
     </span>
   );
 }

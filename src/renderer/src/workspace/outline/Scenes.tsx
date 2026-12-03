@@ -575,7 +575,7 @@ const SCROLL_STEP = 14;
  * trash pinned at the top. A divider starts a new section of chapters (a part
  * in the store) and is added or removed between any two chapters.
  */
-export function SceneOutline(props: { onOpen: Open }) {
+export function SceneOutline(props: { onOpen: Open; title?: string }) {
   const { version } = useStore();
   const { templates } = useBibleSettings();
   const ro = useWriteGuard();
@@ -1212,7 +1212,7 @@ export function SceneOutline(props: { onOpen: Open }) {
         data-testid="outline-scroll"
       >
         <div className="list-head scene-head" ref={head}>
-          <h2 id="outline-title">Outline</h2>
+          <h2 id="outline-title">{props.title ?? 'Outline'}</h2>
           <span className="row tight">
             {chapters.length > 1 && (
               <>
@@ -1616,6 +1616,8 @@ function ChapterBar(p: BarProps) {
   const doc = stored.find((c) => c._id === row.id);
   const title = doc ? entryTitle(doc) : row.title;
   const off = writes.ro.off;
+  // DS-11: the chapter being written wears the time band and a time outline on the track.
+  const writingNow = useStoryTime().time?.chapterId === row.id;
   const [strandOpen, setStrandOpen] = useState(false);
   const chip = useRef<HTMLButtonElement | null>(null);
   const closeStrand = useCallback((refocus: boolean) => {
@@ -1682,7 +1684,7 @@ function ChapterBar(p: BarProps) {
   return (
     <>
       <div
-        className={`cbar${p.moving ? ' moving' : ''}${off ? ' off' : ''}`}
+        className={`cbar${p.moving ? ' moving' : ''}${off ? ' off' : ''}${writingNow ? ' writing' : ''}`}
         style={p.dy ? { transform: `translateY(${p.dy}px)` } : undefined}
         role="group"
         tabIndex={0}
@@ -1692,6 +1694,7 @@ function ChapterBar(p: BarProps) {
         data-testid="chapter-bar"
         data-chapter={row.id}
         data-written={written ? 'true' : 'false'}
+        data-writing={writingNow ? 'true' : undefined}
         onKeyDown={onKeyDown}
         onFocus={(e) => {
           if (e.target === e.currentTarget) p.onFocusBar();

@@ -7,7 +7,7 @@
   gap: 4px 8px;
   padding: 4px 6px;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
 }
 .vocab-row.drop-target {
   border-color: var(--accent);
@@ -20,14 +20,14 @@
   flex: 1 1 140px;
   min-width: 0;
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
   overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 .vocab-usage {
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 .vocab-actions {
   margin-left: auto;
@@ -38,8 +38,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 8px;
-  font-size: 0.85rem;
-  color: var(--fg-2);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-2);
 }
 .vocab-contrast-note {
   color: var(--critical-ink);
@@ -47,7 +48,7 @@
 }
 .drag-handle {
   cursor: grab;
-  color: var(--fg-2);
+  color: var(--ink-2);
   user-select: none;
   letter-spacing: -2px;
   padding: 0 2px;
@@ -56,8 +57,8 @@
   display: inline-block;
   width: 12px;
   height: 12px;
-  border-radius: 3px;
-  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--line-strong);
 }
 .colour-box {
   display: inline-flex;
@@ -68,8 +69,8 @@
   width: 28px;
   height: 22px;
   padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
   background: var(--surface);
   cursor: pointer;
 }
@@ -81,7 +82,7 @@
   width: 5em;
 }
 .vocab-add label {
-  color: var(--fg);
+  color: var(--ink);
 }
 .list-select-new {
   display: inline-flex;
@@ -98,8 +99,10 @@
   align-items: center;
 }
 .settings-grid > .settings-label {
-  color: var(--fg);
-  font-weight: 600;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
 }
 .settings-grid > .settings-value {
   display: flex;
@@ -108,11 +111,12 @@
   gap: 4px 10px;
 }
 .settings-default {
-  color: var(--fg-2);
-  font-size: 0.85rem;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 16px;
 }
 .instruction-card {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding-top: 8px;
 }
 .instruction-card:first-of-type {
@@ -121,18 +125,21 @@
 }
 .instruction-footer {
   white-space: pre-wrap;
-  color: var(--fg);
+  color: var(--ink);
   background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 8px 10px;
-  font-size: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 18px;
   margin: 0;
 }
 .instruction-footer-label {
-  color: var(--fg);
+  color: var(--ink);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 13px;
+  line-height: 18px;
 }
 .era-default-rows {
   list-style: none;
@@ -177,7 +184,7 @@
  * and stays visible however pale or dark the colour is.
  */
 .tnode-fam.fam-hex {
-  stroke: var(--border-strong);
+  stroke: var(--line-strong);
   stroke-width: 1;
 }
 
@@ -192,17 +199,32 @@
 
 /* IP-12: a family chip in a picked hex; its dot keeps the tree stripe's outline so a pale or dark colour still shows. */
 .chip.fam.fam-hex {
-  color: var(--fg);
+  color: var(--ink);
   background: transparent;
 }
 .chip.fam .fam-dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-strong);
 }
 
 .vocab-contrast-word {
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
+}
+
+/* DS-15: the Lists screen title and each list's panel heading. */
+:root:not([data-phone]) [data-testid='lists-view'] > h2 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+:root:not([data-phone]) [data-testid='lists-view'] h3 {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
 }

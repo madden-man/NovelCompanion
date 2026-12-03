@@ -742,10 +742,10 @@ test('IP-9 A51 the Moment kinds list on the Lists screen recolours a kind, chang
   const move = itemRow('momentKinds', 'move');
   // A seeded colour is checked on the dark grid by the hex its token draws there.
   await expect(itemRow('momentKinds', 'work').getByTestId('item-contrast-ratios')).toHaveText(
-    'Light 8.3:1, Dark 5.6:1',
+    'Light 8.1:1, Dark 5.2:1',
   );
   await expect(itemRow('momentKinds', 'work').getByTestId('item-contrast-note')).toHaveCount(0);
-  await expect(move.getByTestId('item-contrast-ratios')).toHaveText('Light 4.8:1, Dark 3.5:1');
+  await expect(move.getByTestId('item-contrast-ratios')).toHaveText('Light 4.7:1, Dark 5.0:1');
   // Voice has no colour, so no readout.
   await expect(itemRow('momentKinds', 'voice').getByTestId('item-contrast')).toHaveCount(0);
 

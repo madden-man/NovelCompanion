@@ -1,54 +1,181 @@
-/* A35: Relevant to Session, world events first, then backstory, characters, culture. */
+/* A59 DS-9: the desk. The title row, the bookmark sentence, then the sections
+   (scene note, characters, world events, cultural context, backstory, From the
+   notebook) a space-5 apart with headings in `heading`. */
+.desk-title {
+  align-items: center;
+  gap: var(--space-3);
+}
+.desk-title h2 {
+  color: var(--ink);
+}
+.desk-chip {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.desk-chip.now {
+  border-color: var(--time);
+  background: var(--time-soft);
+  color: var(--ink);
+}
+.desk-actions {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-2);
+}
+.desk-bookmark {
+  color: var(--ink-2);
+  margin: 0;
+}
+.rel-strand {
+  gap: var(--space-5);
+  padding: var(--space-4);
+  /* Nothing in a strand runs out sideways (a Saved tick beside a full-width field, as the
+     window narrows): the desk never scrolls sideways. Clip, so it makes no scroll box. */
+  overflow-x: clip;
+}
+.rel-strand > .sel-group > h4,
+.rel-strand > .nb-section > h3,
+.rel-strand .rel-scene label {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 var(--space-2);
+}
 .rel-sec h4 {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: baseline;
 }
-.rel-people {
+.rel-head {
+  align-items: baseline;
+}
+.rel-head h3 {
+  margin: 0;
+  color: var(--ink);
+}
+.rel-head-pov {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+/* SM-10, DS-9: the character tiles. The grid starts each tile at the top, so an
+   expanded tile grows downward and its neighbours stay where they are. */
+.rel-tiles {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+.desk-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+}
+/* DS-16: the family thread is the shared .thread (shell.css). */
+/* Family saga: four photo corners in the ornament colour on the tile's own corners. */
+:root:not([data-imprint='fantasy']):not([data-imprint='poetry']) .desk-tile {
+  background-image:
+    linear-gradient(135deg, var(--ornament) 12px, transparent 12px),
+    linear-gradient(225deg, var(--ornament) 12px, transparent 12px),
+    linear-gradient(45deg, var(--ornament) 12px, transparent 12px),
+    linear-gradient(315deg, var(--ornament) 12px, transparent 12px);
+  background-repeat: no-repeat;
+  background-position:
+    0 0,
+    100% 0,
+    0 100%,
+    100% 100%;
+  background-size: 50% 50%;
+}
+@media (prefers-contrast: more) {
+  :root:not([data-imprint='fantasy']):not([data-imprint='poetry']) .desk-tile {
+    background-image: none;
+  }
+}
+.rel-tile-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-.rel-person {
-  display: inline-flex;
   align-items: baseline;
-  gap: 8px;
-  padding: 6px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  gap: var(--space-1) var(--space-3);
 }
-.rel-person.pov {
-  border-color: var(--accent);
+.rel-tile-name {
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
+.rel-tile-zh {
+  color: var(--ink);
+}
+/* The age is story time as small text: time-ink, the time hue at 4.5:1 on every surface. */
 .rel-age {
-  font-variant-numeric: tabular-nums;
-  color: var(--fg-2);
-}
-.rel-age.unknown {
-  color: var(--warning-ink);
-  font-size: 0.85rem;
+  color: var(--time-ink);
 }
 .rel-pov {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
+.rel-tile-toggle {
+  margin-left: auto;
+}
+.rel-tile-detail[hidden] {
+  display: none;
+}
+.rel-tile-detail {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-2);
+}
+.rel-tile-moments li {
+  padding: 2px 0;
+}
+.rel-moment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+.rel-present {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.rel-scene textarea {
+  width: 100%;
+  min-height: 90px;
+  resize: vertical;
+}
+
+/* A35: the backstory of the chapter's backstory years. */
 .rel-bs {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .rel-bs-person {
   display: grid;
   grid-template-columns: 170px minmax(0, 1fr);
-  gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
 }
 .rel-bs-who {
   display: flex;
@@ -56,70 +183,44 @@
   align-items: flex-start;
 }
 .rel-bs-who small {
-  color: var(--fg-2);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
 }
 .rel-bs-person ul {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .rel-bs-row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: baseline;
 }
 .rel-year {
   flex: none;
   cursor: pointer;
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 600;
-}
-.rel-year.set {
-  border-style: dashed;
-}
-.rel-year-input {
-  width: 5.5em;
-  flex: none;
-}
-.rel-bs-tag {
-  flex: none;
-  width: 92px;
-  font-size: 0.74rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--fg-2);
-}
-.rel-bs-row.pinned .rel-bs-tag,
-.rel-bs-row.lead .rel-bs-tag {
-  color: var(--planned);
-}
-.rel-bs-row.pinned .rel-bs-text,
-.rel-bs-row.lead .rel-bs-text {
-  color: var(--fg-2);
 }
 .rel-bs-text {
   flex: 1;
   min-width: 0;
 }
-.rel-pin {
-  flex: none;
-  opacity: 0.6;
-}
-.rel-bs-row:hover .rel-pin,
-.rel-pin:focus-visible,
-.rel-pin[aria-pressed='true'] {
-  opacity: 1;
-}
+
+/* A35, IP-2: the cultural context and its setting. */
 .rel-setting {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: var(--space-2);
 }
 .rel-src {
-  color: var(--fg-2);
-  font-size: 0.85rem;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
 }
 .rel-pick {
   max-width: 520px;
@@ -127,179 +228,85 @@
 .rel-cg {
   display: grid;
   grid-template-columns: 170px minmax(0, 1fr);
-  gap: 10px;
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
 }
 .rel-comm {
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--ink);
 }
 .rel-ce + .rel-ce {
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 .rel-ce p {
   margin: 2px 0 0;
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 .rel-yrs {
-  margin-left: 6px;
+  margin-left: var(--space-2);
   font-variant-numeric: tabular-nums;
-  color: var(--fg-2);
-  font-size: 0.85rem;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
 }
 .rel-gap {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--space-2) var(--space-3);
   align-items: center;
   border: 1px dashed var(--time);
   background: var(--time-soft);
-  border-radius: var(--radius);
-  padding: 10px 12px;
-}
-.rel-more {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 8px 12px;
-}
-.rel-more summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-.rel-more summary span {
-  font-weight: 400;
-  color: var(--fg-2);
-}
-.rel-more[open] summary {
-  margin-bottom: 10px;
-}
-@media (max-width: 760px) {
-  .rel-bs-person,
-  .rel-cg {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .rel-bs-tag {
-    width: auto;
-  }
-}
-.rel-bs-more {
-  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
 }
 
-/* SM-10: the scene note and the character tiles. */
-.rel-scene textarea {
-  width: 100%;
-  min-height: 90px;
-  resize: vertical;
-}
-.rel-tiles {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
-  align-items: start;
-}
-.rel-tile {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.rel-tile.pov {
-  border-color: var(--accent);
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-.rel-tile.open {
-  grid-column: 1 / -1;
-}
-.rel-tile-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 10px;
-}
-.rel-tile-button {
-  all: unset;
-  cursor: pointer;
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  color: var(--fg);
-  border-radius: 4px;
-}
-.rel-tile-button:hover .rel-tile-name {
-  text-decoration: underline;
-}
-.rel-tile-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.rel-tile-name {
-  font-weight: 600;
-}
-.rel-tile-zh {
-  font-family: var(--font-cjk);
-  color: var(--fg);
-}
-.rel-tile-detail[hidden] {
-  display: none;
-}
-.rel-tile-detail {
-  border-top: 1px solid var(--border);
-  padding-top: 8px;
-}
-.rel-tile-moments li {
-  padding: 2px 0;
-}
-@media (max-width: 400px) {
-  .rel-tiles {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* a47-desk, IP-2: the writing desk. Fields read as text; the small Open links sit beside them. */
-.rel-head {
-  align-items: baseline;
-}
-.rel-head h3 {
-  margin: 0;
-}
-.rel-head-pov {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.rel-tile-toggle {
-  margin-left: auto;
-}
+/* IP-2: the strip's titles are fields with a small Open beside each. */
 .rel-open {
-  font-size: 0.8rem;
-}
-.rel-present {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px;
-}
-.rel-moment {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px;
+  font-size: 13px;
+  line-height: 18px;
 }
 .rel-event {
   display: inline;
 }
 .rel-add-event {
-  margin-top: 6px;
+  margin-top: var(--space-2);
+}
+
+/* SB-9: everything else in the selection, folded. */
+.rel-more {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+.rel-more summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+.rel-more summary span {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.rel-more[open] summary {
+  margin-bottom: var(--space-3);
 }
 .reimport {
-  border-top: 1px solid var(--border);
-  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+}
+
+@media (max-width: 760px) {
+  .rel-bs-person,
+  .rel-cg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 400px) {
+  .rel-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk-actions {
+    margin-left: 0;
+  }
 }

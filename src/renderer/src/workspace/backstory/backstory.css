@@ -7,7 +7,6 @@
   padding: 14px 18px;
   min-width: 0;
   overflow: hidden;
-  max-height: calc(100vh - var(--ws-chrome));
   gap: 12px;
 }
 .bs-area > * {
@@ -32,7 +31,7 @@
 }
 .bs-empty {
   margin: 0;
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 /* Three classes deep, so this wins over grid.css's .wg-scroll height and shrink rules. */
 .bs-area > .wg-scroll.bs-scroll {
@@ -41,10 +40,8 @@
   max-height: none;
 }
 .bs-area > .legend {
-  flex-wrap: nowrap;
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: 0.8rem;
+  /* Every key reads whole; a narrow section wraps them onto a second line. */
+  flex-wrap: wrap;
 }
 @media (max-width: 760px) {
   /* A phone screen scrolls the page, so the grid keeps a height of its own and the legend wraps. */
@@ -65,45 +62,56 @@
   text-overflow: ellipsis;
 }
 .bs-zh {
-  color: var(--fg);
+  color: var(--ink);
   font-weight: 500;
 }
 .bs-row-label[aria-pressed='true'] {
   background: var(--accent-soft);
-  font-weight: 700;
-  box-shadow: inset 3px 0 0 var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+/* The name button covers the cell; over a thread it draws the thread too, and the selected
+   edge (2px of accent) just inside it. */
+.thread > .bs-row-label:hover {
+  box-shadow: inset 3px 0 0 var(--thread);
+}
+.thread > .bs-row-label[aria-pressed='true'] {
+  box-shadow:
+    inset 3px 0 0 var(--thread),
+    inset 5px 0 0 var(--accent);
 }
 .bs-row.picked .wg-track {
   background: color-mix(in oklab, var(--accent-soft) 35%, transparent);
 }
 .bs-count {
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
 }
 .bs-swatch {
   flex: none;
   width: 12px;
   height: 12px;
-  border-radius: 3px;
-  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--line-strong);
 }
 
 /* A54: an unknown birth says so in the band at the foot of its row (the row's height less the
    band, set inline), clear of every lane and title. */
 .bs-life-unknown {
   position: sticky;
+  z-index: 1;
   left: 8px;
   display: inline-block;
   vertical-align: top;
   padding: 0 4px;
-  font-size: 0.75rem;
+  font-size: 12px;
   line-height: 14px;
-  color: var(--fg-2);
+  color: var(--ink-2);
   pointer-events: none;
 }
 
-/* The lifespan runs along the foot of the row, under the marker lanes: solid in the family color,
-   dashed past the story year. Clicks pass through to the row. */
+/* The lifespan runs along the foot of the row, under the marker lanes: a 6px bar in the family
+   colour (--thread) with round ends, solid to the story year and dotted past it (DS-11). Clicks
+   pass through to the row. */
 .bs-life {
   position: absolute;
   bottom: 1px;
@@ -120,30 +128,34 @@
 }
 .bs-life-solid {
   left: 0;
-  background: var(--bs-fam);
-  border-radius: 3px;
+  background: var(--thread);
+  border-radius: var(--radius-pill);
 }
 .bs-life-dash {
-  background: repeating-linear-gradient(to right, var(--bs-fam) 0 6px, transparent 6px 10px);
-  border-radius: 3px;
-  opacity: 0.85;
+  background: radial-gradient(
+      circle closest-side,
+      var(--thread) calc(100% - 0.5px),
+      transparent 100%
+    )
+    left center / 10px 6px repeat-x;
 }
 
 /* Markers sit over the lifespan bar in the primary text color, ringed so they read on any family color. */
 /* A51: a marker takes its kind's colour through --bs-kind (set on the marker): a kind with no
-   colour draws in --fg-2, no kind in the ink. A bar with no kind stays --fg-2, as before kinds.
+   colour draws in --ink-2, no kind in the ink. A bar with no kind stays --ink-2, as before kinds.
    The 2px ring of the chart surface stays, big or not, so the fill never has to contrast with
    the family bar under it. */
 .bs-marker,
 .bs-marker.big {
-  background: var(--bs-kind, var(--fg));
-  border: 2px solid var(--chart-surface);
+  background: var(--bs-kind, var(--ink));
+  /* DS-11: the 2px ring in the grid surface: a halo, which the NF-2 check reads as decorative. */
+  border: 2px solid var(--grid-surface);
 }
 .bs-marker.bar {
-  background: var(--bs-kind, var(--fg-2));
+  background: var(--bs-kind, var(--ink-2));
 }
 .bs-marker:hover {
-  border-color: var(--fg);
+  border-color: var(--ink);
 }
 /* IP-4: a click within 6px of a marker lands on it, not on the empty track that makes a moment.
    The inset counts from inside the 2px ring, so 8px reaches 6px past the drawn edge. */
@@ -162,11 +174,17 @@
 .bs-key.life {
   width: 24px;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-pill);
   background: var(--series-1);
 }
 .bs-key.life.dash {
-  background: repeating-linear-gradient(to right, var(--series-1) 0 6px, transparent 6px 10px);
+  border-radius: 0;
+  background: radial-gradient(
+      circle closest-side,
+      var(--series-1) calc(100% - 0.5px),
+      transparent 100%
+    )
+    left center / 10px 6px repeat-x;
 }
 /* A51: a kind's swatch, in the legend, the tooltip and the dialog chip: 10px with a 1px edge,
    so a light colour still has an edge on the light surface. No kind is the ink dot. */
@@ -177,8 +195,8 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  border: 1px solid var(--border-strong);
-  background: var(--bs-kind, var(--fg));
+  border: 1px solid var(--line-strong);
+  background: var(--bs-kind, var(--ink));
   vertical-align: middle;
 }
 .legend .bs-kind-sw,
@@ -192,7 +210,10 @@
   gap: 14px;
 }
 .bs-dialog-head h2 {
-  font-size: 1.2rem;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 400;
   overflow-wrap: anywhere;
 }
 .bs-dialog-title {
@@ -200,7 +221,7 @@
   min-width: 0;
 }
 .bs-dialog-who {
-  color: var(--fg);
+  color: var(--ink);
   font-weight: 500;
 }
 .bs-dialog-whokind {
@@ -212,7 +233,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--fg);
+  color: var(--ink);
 }
 .bs-when {
   display: grid;
@@ -235,17 +256,19 @@
   min-width: 0;
 }
 .bs-field-title {
-  font-weight: 700;
-  font-size: 0.85rem;
-  color: var(--fg);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink);
 }
 .bs-year-age {
   align-items: baseline;
   flex-wrap: nowrap;
 }
 .bs-age {
-  color: var(--fg);
-  font-size: 0.9rem;
+  color: var(--ink);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 /* How they experience it gets room for about eight lines, open or closed. */
@@ -260,7 +283,7 @@
 /* A50: a moment asked for that is not on the grid. */
 .bs-missing {
   margin: 0;
-  color: var(--fg);
+  color: var(--ink);
   font-weight: 500;
 }
 .bs-dialog-foot {
@@ -269,14 +292,14 @@
 }
 .bs-picked {
   font-weight: 700;
-  color: var(--fg);
+  color: var(--ink);
 }
 .bs-create {
   margin-left: auto;
 }
 .bs-years {
   font-weight: 500;
-  color: var(--fg);
+  color: var(--ink);
 }
 @media (max-width: 400px) {
   .bs-when,
@@ -294,22 +317,23 @@
   flex-direction: column;
   gap: 4px;
   padding: 8px;
-  color: var(--fg);
+  color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
 }
 .bs-picker-head {
-  font-weight: 700;
-  font-size: 0.85rem;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 18px;
 }
 .bs-picker-item {
   all: unset;
   box-sizing: border-box;
   padding: 4px 6px;
-  border-radius: 4px;
-  color: var(--fg);
+  border-radius: var(--radius-xs);
+  color: var(--ink);
   cursor: pointer;
 }
 .bs-picker-item:hover {
@@ -338,7 +362,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  color: var(--fg);
+  color: var(--ink);
   cursor: pointer;
 }
 .bs-row-label:hover {
@@ -347,9 +371,6 @@
 .bs-row-label:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
-}
-.bs-row-cell.picked {
-  font-weight: 700;
 }
 .bs-row-text {
   position: relative;
@@ -361,28 +382,28 @@
   pointer-events: none;
 }
 .bs-name-link {
-  color: var(--fg);
+  color: var(--ink);
   text-decoration: underline;
-  text-decoration-color: var(--border-strong);
+  text-decoration-color: var(--line-strong);
   text-underline-offset: 2px;
   pointer-events: auto;
   cursor: pointer;
   white-space: nowrap;
 }
 .bs-name-link:hover {
-  text-decoration-color: var(--fg);
+  text-decoration-color: var(--ink);
 }
 .bs-name-link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 /* IP-4: the lifespan is one Tab stop; its ends drag. Clicks elsewhere on it pass through to the row. */
 .bs-life:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 .bs-life .bs-handle {
   top: -4px;
@@ -416,7 +437,7 @@
 }
 .bs-ask label {
   font-weight: 600;
-  color: var(--fg);
+  color: var(--ink);
 }
 
 /* A50: one person's timeline. The row fills the frame; the name cell holds the swatch, the name
@@ -447,18 +468,17 @@
   max-width: 100%;
 }
 .bs-person-text .bs-years {
-  font-size: 0.8rem;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
 }
 .bs-person .wg-mlabel {
   max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* The row is as tall as the frame, so the frame must not take its height from the row: the
-   section keeps its full height and the frame gets what the head and legend leave. */
-.bs-area:has(> .wg-scroll.bs-person) {
-  height: calc(100vh - var(--ws-chrome));
-}
+/* The row is as tall as the frame: the section is the frame's middle row, and the grid gets
+   what the head and legend leave. */
 .bs-area > .wg-scroll.bs-scroll.bs-person {
   flex: 1 1 0;
 }
@@ -484,7 +504,7 @@
   cursor: pointer;
 }
 .bs-row-add:hover {
-  border-color: var(--fg);
+  border-color: var(--ink);
   background: var(--surface-2);
 }
 .bs-row-add:focus-visible {

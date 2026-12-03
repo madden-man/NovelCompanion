@@ -320,3 +320,85 @@ test('A44 SM-1 the character boxes start tall enough to read, grow with their te
   expect(measure.max).toMatch(/px$/);
   expect(measure.width).toBeLessThanOrEqual(parseFloat(measure.max) + 1);
 });
+
+test('A44 A59 a value that reaches a drawn box from outside shows its text without the placeholder, and an empty one brings the placeholder back', async () => {
+  await seedFixture(invoke, [
+    { collection: 'parts', data: { _id: 'PT-A12', title: 'Part One', number: 1 } },
+    {
+      collection: 'chapters',
+      data: {
+        _id: 'CH-A12',
+        title: 'Rain Ledger',
+        partId: 'PT-A12',
+        readingOrder: 1,
+        strands: [
+          {
+            id: 'CH-A12-present',
+            label: 'present',
+            startYear: 2045,
+            endYear: null,
+            primary: true,
+            characterIds: [],
+            placeIds: [],
+          },
+        ],
+      },
+    },
+  ]);
+  await invoke('storyTime.set', {
+    time: { year: 2045, chapterId: 'CH-A12', strandId: 'CH-A12-present' },
+  });
+  await rail(page, 'Desk').click();
+  const note = page.getByTestId('scene-note');
+  const box = note.locator('.rich-text');
+  const text = note.getByRole('textbox');
+  const placeholder = () => text.evaluate((el) => getComputedStyle(el, '::before').content);
+  await expect(text).toBeEditable();
+  await expect(box).toHaveClass(/\bis-empty\b/);
+  expect(await placeholder()).toContain('Who wants what');
+
+  // Every frame, note a box that shows text while it still says it is empty.
+  await page.evaluate(() => {
+    const w = window as unknown as { staleFrames: number };
+    w.staleFrames = 0;
+    const tick = () => {
+      const b = document.querySelector('[data-testid="scene-note"] .rich-text');
+      const t = b?.querySelector('[role="textbox"]');
+      if (b?.classList.contains('is-empty') && t?.textContent?.trim()) w.staleFrames += 1;
+      requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  // The scene note changes elsewhere while the box is drawn.
+  await invoke('entry.update', {
+    collection: 'chapters',
+    id: 'CH-A12',
+    patch: { sceneNote: 'Ruth counts the jars twice.' },
+  });
+  await expect(text).toHaveText('Ruth counts the jars twice.');
+  await expect(box).not.toHaveClass(/\bis-empty\b/);
+  expect(await placeholder()).toBe('none');
+  // Not for a single frame: the placeholder never sits over the text.
+  await page.waitForTimeout(300);
+  expect(
+    await page.evaluate(() => (window as unknown as { staleFrames: number }).staleFrames),
+  ).toBe(0);
+
+  // A box drawn while its chapter loads takes the text when it arrives, with no placeholder.
+  await rail(page, 'Characters').click();
+  await page.evaluate(() => {
+    (window as unknown as { staleFrames: number }).staleFrames = 0;
+  });
+  await rail(page, 'Desk').click();
+  await expect(text).toHaveText('Ruth counts the jars twice.');
+  await page.waitForTimeout(300);
+  expect(
+    await page.evaluate(() => (window as unknown as { staleFrames: number }).staleFrames),
+  ).toBe(0);
+  await expect(box).not.toHaveClass(/\bis-empty\b/);
+
+  await invoke('entry.update', { collection: 'chapters', id: 'CH-A12', patch: { sceneNote: '' } });
+  await expect(text).toHaveText('');
+  await expect(box).toHaveClass(/\bis-empty\b/);
+  expect(await placeholder()).toContain('Who wants what');
+});

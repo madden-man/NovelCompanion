@@ -287,6 +287,8 @@ export function BackstoryGrid(props: {
         const picked = props.pickedId === p.id;
         const alone = personId === p.id;
         const fam = families.get(p.familyId);
+        // DS-16: the first family's colour, the thread on the name cell and the lifespan bar.
+        const thread = p.familyId !== NO_FAMILY ? familyColorCss(fam?.color) : null;
         const nameLink = props.onOpenPerson ? (
           <a
             className="bs-name bs-name-link"
@@ -313,7 +315,9 @@ export function BackstoryGrid(props: {
           <div
             key={`r:${p.id}`}
             className={`wg-line wg-row bs-row${picked ? ' picked' : ''}${alone ? ' bs-person-row' : ''}`}
-            style={{ height: line.height }}
+            style={
+              { height: line.height, ...(thread ? { ['--thread']: thread } : {}) } as CSSProperties
+            }
             data-person={p.id}
             data-group={line.row.groupId}
             data-life={life.kind}
@@ -322,7 +326,10 @@ export function BackstoryGrid(props: {
           >
             {/* IP-4: the name opens the person's page; anywhere else in the cell opens their
                 timeline, or in the timeline goes back to everyone (A50). */}
-            <div className={`wg-label wg-row-label bs-row-cell${picked ? ' picked' : ''}`}>
+            <div
+              className={`wg-label wg-row-label bs-row-cell${thread ? ' thread' : ''}${picked ? ' picked' : ''}`}
+              data-thread={thread ? 'family' : undefined}
+            >
               <button
                 type="button"
                 className="bs-row-label"
@@ -436,8 +443,8 @@ function draggedLife(life: Life, drag: EdgeDrag, id: string, s: YearSpan) {
 }
 
 /**
- * The lifespan along the foot of a row: solid in the family colour, dashed
- * past the story year. IP-4: a grab handle at each end drags the birth or the
+ * The lifespan along the foot of a row: a 6px bar in the family colour (`--thread`), solid to
+ * the story year and dotted past it (DS-11). IP-4: a grab handle at each end drags the birth or the
  * death; from the keyboard the bar takes Shift with Left or Right for the
  * birth, and Shift and Alt with Left or Right for the death.
  */
@@ -473,7 +480,7 @@ function Lifespan(props: {
   }
   const solid = bar.dashFrom === null ? bar.width : bar.dashFrom - bar.x;
   const style = {
-    ['--bs-fam' as string]: familyColorCss(props.color) ?? 'var(--border-strong)',
+    ['--thread' as string]: familyColorCss(props.color) ?? 'var(--line-strong)',
     left: bar.x,
     width: bar.width,
   } as CSSProperties;

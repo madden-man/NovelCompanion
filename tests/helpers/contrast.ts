@@ -75,7 +75,11 @@ export function themeTokens(rules: Rule[], theme: 'light' | 'dark'): Map<string,
 export function mediaDarkTokens(rules: Rule[]): Map<string, string> {
   const out = new Map<string, string>();
   for (const r of rules) {
-    if (/prefers-color-scheme:\s*dark/.test(r.at)) {
+    // A59: the Family saga dark block only; the imprint blocks under it hold other themes.
+    if (
+      /prefers-color-scheme:\s*dark/.test(r.at) &&
+      /^:root:not\(\[data-theme=['"]light['"]\]\)$/.test(r.selector)
+    ) {
       for (const [k, v] of r.decls) if (k.startsWith('--')) out.set(k, v);
     }
   }

@@ -675,6 +675,16 @@ test('SM-9 IP-4 A50 in the person view a marker is a 14px dot in a row at least 
   await openPerson('H1');
   await expect(personView()).toHaveCount(1);
   await showYear(2028);
+  // Opening the person scrolls their row into view; measure once the grid has come to rest.
+  let last = '';
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await marker('H1-voice-0').boundingBox());
+      const still = now === last;
+      last = now;
+      return still;
+    })
+    .toBe(true);
   const box = (await marker('H1-voice-0').boundingBox())!;
   expect(box.width).toBeCloseTo(14, 0);
   expect(box.height).toBeCloseTo(14, 0);
@@ -1064,6 +1074,100 @@ test('SM-9 TM-3 the story year line and the writing band sit where the story tim
   await expect(band).toHaveCount(0);
 });
 
+test('DS-11 Backstory rows carry the family thread and the lifespan is dotted past the story year', async () => {
+  await invoke('storyTime.set', { time: { year: 2040 } });
+  await showBackstory();
+  await zoomTo('Close');
+  const colour = (css: string) =>
+    page.evaluate((c) => {
+      const p = document.createElement('span');
+      p.style.color = c;
+      document.body.append(p);
+      const out = getComputedStyle(p).color;
+      p.remove();
+      return out;
+    }, css);
+  // DS-16: the one .thread, an inset 3px edge of the first family's colour.
+  const thread = (id: string) => rowCell(id).evaluate((el) => getComputedStyle(el).boxShadow);
+  // A person's row carries 3px of their first family's colour on the left of the name cell.
+  const hale = await colour('var(--series-1)');
+  await expect(rowCell('H1')).toHaveClass(/\bthread\b/);
+  expect(await thread('H1')).toBe(`${hale} 3px 0px 0px 0px inset`);
+  // Hale first, then Zhou: the first family's colour.
+  expect(await thread('H5')).toBe(`${hale} 3px 0px 0px 0px inset`);
+  // The Zhou family's seeded colour draws through its series token (familyColorCss).
+  expect(await thread('Z1')).toBe(`${await colour('var(--series-3)')} 3px 0px 0px 0px inset`);
+  // Nobody's family, no thread.
+  await expect(rowCell('X1')).not.toHaveClass(/\bthread\b/);
+  expect(await thread('X1')).toBe('none');
+  // The name in body-strong ink; the family headings are eyebrows.
+  expect(
+    await rowCell('H1')
+      .getByRole('link')
+      .evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [s.fontSize, s.fontWeight, s.color];
+      }),
+  ).toEqual(['15px', '600', await colour('var(--ink)')]);
+  expect(
+    await grid()
+      .locator('.wg-group-label')
+      .first()
+      .evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [s.fontSize, s.textTransform];
+      }),
+  ).toEqual(['12px', 'uppercase']);
+
+  // Daniel Hale is alive: the bar is 6px of the family colour, solid with round ends to the story
+  // year and dotted past it.
+  const daniel = row('H3').getByTestId('lifespan');
+  await expect(daniel).toHaveAttribute('data-dash-from', '2041');
+  const solid = daniel.locator('.bs-life-solid');
+  const dots = daniel.locator('.bs-life-dash');
+  const look = await solid.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return {
+      bg: s.backgroundColor,
+      h: el.getBoundingClientRect().height,
+      r: s.borderTopLeftRadius,
+    };
+  });
+  expect(look.bg).toBe(hale);
+  expect(look.h).toBeCloseTo(6, 0);
+  expect(parseFloat(look.r)).toBeGreaterThanOrEqual(3);
+  const dotted = await dots.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return {
+      image: s.backgroundImage,
+      repeat: s.backgroundRepeat,
+      h: el.getBoundingClientRect().height,
+    };
+  });
+  expect(dotted.image).toContain('radial-gradient');
+  expect(dotted.image).toContain(hale);
+  expect(dotted.repeat).toBe('repeat-x');
+  expect(dotted.h).toBeCloseTo(6, 0);
+  // The dots start where the story year ends.
+  await showYear(2041);
+  const { ppy, from } = await axis();
+  const track = (await row('H3').locator('.wg-track').boundingBox())!;
+  expect(Math.abs((await dots.boundingBox())!.x - (track.x + (2041 - from) * ppy))).toBeLessThan(
+    1.5,
+  );
+  // A later story year moves the end of the solid bar with it.
+  await invoke('storyTime.set', { time: { year: 2050 } });
+  await expect(daniel).toHaveAttribute('data-dash-from', '2051');
+  await showYear(2051);
+  const after = (await row('H3').locator('.wg-track').boundingBox())!;
+  expect(Math.abs((await dots.boundingBox())!.x - (after.x + (2051 - from) * ppy))).toBeLessThan(
+    1.5,
+  );
+  // A dead person's bar is solid end to end.
+  await expect(row('H1').getByTestId('lifespan').locator('.bs-life-dash')).toHaveCount(0);
+  await invoke('storyTime.set', { time: { year: 2040 } });
+});
+
 test('SM-9 SM-10 A50 Backstory opens on a person given to it: that person’s timeline is open and the head shows them, every time it is asked', async () => {
   // From another screen, through openBackstory, which Relevant to Session's "Their backstory" calls.
   await rail(page, 'Family tree').click();
@@ -1273,17 +1377,22 @@ test('SM-9 NF-2 the screen works from the keyboard and its labels use the primar
     '[data-testid="legend-kind"]',
     '[data-testid="moment-kind"]',
   ];
+  // DS-11: the axis years and the legend are labels in the secondary text colour.
+  const secondary = new Set(['.wg-tick', '.legend', '[data-testid="legend-kind"]']);
   // The dialog's field titles and the age are labels too.
   await openMoment(page, 'H5-voice-0');
   const theme0 = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
   for (const theme of ['light', 'dark'] as const) {
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
     const read = await page.evaluate((sels) => {
-      const probe = document.createElement('span');
-      probe.style.color = 'var(--fg)';
-      document.body.append(probe);
-      const fg = getComputedStyle(probe).color;
-      probe.remove();
+      const token = (name: string) => {
+        const probe = document.createElement('span');
+        probe.style.color = `var(--${name})`;
+        document.body.append(probe);
+        const c = getComputedStyle(probe).color;
+        probe.remove();
+        return c;
+      };
       const bgOf = (el: Element | null): string => {
         for (let e = el; e; e = e.parentElement) {
           const b = getComputedStyle(e).backgroundColor;
@@ -1292,7 +1401,8 @@ test('SM-9 NF-2 the screen works from the keyboard and its labels use the primar
         return getComputedStyle(document.body).backgroundColor;
       };
       return {
-        fg,
+        fg: token('ink'),
+        fg2: token('ink-2'),
         found: sels.map((s) => {
           const el = document.querySelector(`[data-testid="backstory-view"] ${s}`);
           return { s, ok: Boolean(el), color: el ? getComputedStyle(el).color : '', bg: bgOf(el) };
@@ -1301,7 +1411,7 @@ test('SM-9 NF-2 the screen works from the keyboard and its labels use the primar
     }, labels);
     for (const f of read.found) {
       expect(f.ok, `${f.s} is on the screen`).toBe(true);
-      expect(f.color, `${f.s} in ${theme}`).toBe(read.fg);
+      expect(f.color, `${f.s} in ${theme}`).toBe(secondary.has(f.s) ? read.fg2 : read.fg);
       expect(
         contrast(parseRgb(f.color), parseRgb(f.bg)),
         `${f.s} in ${theme}`,
@@ -1623,7 +1733,8 @@ const legendKeys = () => view().getByTestId('legend-kind');
 test('SM-9 A51 NF-2 markers take their kind’s colour in both themes, the legend keys the kinds in list order, the tooltip and the label name the kind', async () => {
   await showBackstory();
   await zoomTo('Close');
-  // The legend: every kind in the list's order, then No kind; the text in the text colour.
+  // The legend: every kind in the list's order, then No kind; the text in the text colour
+  // (DS-11: a legend is a label in the secondary text colour, never the kind's).
   await expect(legendKeys()).toHaveText([
     'Moves',
     'Life event',
@@ -1635,7 +1746,7 @@ test('SM-9 A51 NF-2 markers take their kind’s colour in both themes, the legen
     await legendKeys()
       .first()
       .evaluate((el) => getComputedStyle(el).color),
-  ).toBe(await tokenRgb('fg'));
+  ).toBe(await tokenRgb('ink-2'));
   const swatch = legendKeys().first().locator('.bs-kind-sw');
   expect(await swatch.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
     await tokenRgb('kind-move'),
@@ -1647,19 +1758,19 @@ test('SM-9 A51 NF-2 markers take their kind’s colour in both themes, the legen
       .last()
       .locator('.bs-kind-sw')
       .evaluate((el) => getComputedStyle(el).backgroundColor),
-  ).toBe(await tokenRgb('fg'));
-  // A move draws in the kind's colour, its bar too; Voice has no colour and draws in --fg-2.
+  ).toBe(await tokenRgb('ink'));
+  // A move draws in the kind's colour, its bar too; Voice has no colour and draws in --ink-2.
   await expect(marker('Z3-lives-1')).toHaveAttribute('data-kind', 'move');
   expect(await fill('Z3-lives-1')).toBe(await tokenRgb('kind-move'));
   expect(await fill('Z3-lives-0')).toBe(await tokenRgb('kind-move'));
-  expect(await fill('H1-voice-0')).toBe(await tokenRgb('fg-2'));
+  expect(await fill('H1-voice-0')).toBe(await tokenRgb('ink-2'));
   // The 2px ring of the chart surface stays.
   expect(
     await marker('Z3-lives-1').evaluate((el) => [
       getComputedStyle(el).borderTopWidth,
       getComputedStyle(el).borderTopColor,
     ]),
-  ).toEqual(['2px', await tokenRgb('chart-surface')]);
+  ).toEqual(['2px', await tokenRgb('grid-surface')]);
   // The tooltip and the marker's label name the kind.
   await showRow('Z3');
   await showYear(2027);
@@ -1683,12 +1794,12 @@ test('SM-9 A51 NF-2 markers take their kind’s colour in both themes, the legen
     expect(await tokenRgb('kind-life')).toBe('rgb(230, 103, 103)');
     expect(await tokenRgb('kind-work')).toBe('rgb(144, 133, 233)');
     expect(await fill('Z3-lives-1')).toBe(await tokenRgb('kind-move'));
-    expect(await fill('H1-voice-0')).toBe(await tokenRgb('fg-2'));
+    expect(await fill('H1-voice-0')).toBe(await tokenRgb('ink-2'));
     expect(
       await legendKeys()
         .first()
         .evaluate((el) => getComputedStyle(el).color),
-    ).toBe(await tokenRgb('fg'));
+    ).toBe(await tokenRgb('ink-2'));
   } finally {
     await page.evaluate((t) => {
       if (t === null) document.documentElement.removeAttribute('data-theme');
@@ -1704,7 +1815,7 @@ test('SM-3 A51 ED-3 the dialog’s Kind saves as one step and the marker and the
   // The chip beside the person: the swatch and the label in the text colour.
   const chip = d.getByTestId('moment-kind');
   await expect(chip).toHaveText('Moves');
-  expect(await chip.evaluate((el) => getComputedStyle(el).color)).toBe(await tokenRgb('fg'));
+  expect(await chip.evaluate((el) => getComputedStyle(el).color)).toBe(await tokenRgb('ink'));
   await expect(cellText(id, 'kind')).toHaveText('Moves');
   const kind = cell(id, 'kind');
   await openEditable(kind);
@@ -1726,7 +1837,7 @@ test('SM-3 A51 ED-3 the dialog’s Kind saves as one step and the marker and the
   await expect(chip).toHaveCount(0);
   await expect(cellText(id, 'kind')).toHaveText('No kind');
   await expect.poll(() => marker(id).getAttribute('data-kind')).toBeNull();
-  await expect.poll(() => fill(id)).toBe(await tokenRgb('fg'));
+  await expect.poll(() => fill(id)).toBe(await tokenRgb('ink'));
   await blurAndUndo();
   await expect.poll(async () => (await getMoment(id)).kind).toBe('move');
   // Add new makes the kind and picks it; one undo takes both back.
@@ -1774,7 +1885,7 @@ test('SM-9 A51 IP-9 a kind renamed on the Lists screen renames its legend key; a
   expect(big.height).toBeCloseTo(16, 0);
   expect(await fill('Z3-lives-1')).toBe(await tokenRgb('kind-move'));
   expect(await marker('Z3-lives-1').evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(
-    await tokenRgb('chart-surface'),
+    await tokenRgb('grid-surface'),
   );
   // Voice stays plain.
   await expect(marker('H1-voice-0')).not.toHaveClass(/\bbig\b/);

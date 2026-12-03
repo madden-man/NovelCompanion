@@ -95,7 +95,7 @@
   gap: 12px;
 }
 :root[data-phone] .ph-frame .ph-tree-detail {
-  color: var(--fg-2);
+  color: var(--ink-2);
   font-size: 0.9rem;
 }
 :root[data-phone] .ph-frame .ph-tree-warnings > li {
@@ -112,7 +112,7 @@
 /* End years over the people, haloed in the tree's own surface. */
 :root[data-phone] .ph-frame .tree-labels .tunion-end {
   paint-order: stroke;
-  stroke: var(--chart-surface);
+  stroke: var(--grid-surface);
   stroke-width: 4px;
   stroke-linejoin: round;
   pointer-events: none;

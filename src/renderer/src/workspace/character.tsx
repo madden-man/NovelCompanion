@@ -166,7 +166,7 @@ export function CharacterPage(props: {
     <section className="char-page stack" aria-label="Character page" data-testid="character-page">
       <header className="char-head" data-testid="char-heading">
         <div className="row char-name-row">
-          <h3 className="char-name">
+          <h3 className="char-name display-lg">
             <EntryEditable
               {...common}
               kind="text"
@@ -248,7 +248,7 @@ export function CharacterPage(props: {
         </button>
       </p>
 
-      <form className="editor-fields char-texts" onSubmit={(e) => e.preventDefault()}>
+      <form className="editor-fields char-texts rich-verse" onSubmit={(e) => e.preventDefault()}>
         <WriteFieldset>
           {field('role', { grow: true })}
           {field('body', { label: 'Description', grow: true })}

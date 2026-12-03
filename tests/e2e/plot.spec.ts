@@ -775,6 +775,65 @@ test('A57 the Outline carries no instruction text: no hint paragraph, no gesture
   await view().getByTestId('scene-versions').locator('summary').click();
 });
 
+test('DS-11 the chapter being written wears the time band on the track', async () => {
+  await rail(page, 'Outline').click();
+  await expect(bar('CH2')).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const colour = (token: string) =>
+    page.evaluate((t) => {
+      const p = document.createElement('span');
+      p.style.color = `var(--${t})`;
+      document.body.append(p);
+      const out = getComputedStyle(p).color;
+      p.remove();
+      return out;
+    }, token);
+  const look = (id: string) =>
+    bar(id).evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        bg: s.backgroundColor,
+        outline: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`,
+        offset: s.outlineOffset,
+      };
+    });
+  const before = await look('CH3');
+  await invoke('storyTime.set', {
+    time: { year: 2045, chapterId: 'CH2', strandId: 'CH2-present' },
+  });
+  await expect(bar('CH2')).toHaveAttribute('data-writing', 'true');
+  await expect(view().locator('[data-testid="chapter-bar"][data-writing]')).toHaveCount(1);
+  // The writing band's fill and a 2px time outline inside the bar's edge.
+  expect(await look('CH2')).toEqual({
+    bg: await colour('time-soft'),
+    outline: `solid 2px ${await colour('time')}`,
+    offset: '-2px',
+  });
+  // The other chapters keep their family tints and wear no outline.
+  const other = await look('CH3');
+  expect(other).toEqual(before);
+  expect(other.bg).not.toBe(await colour('time-soft'));
+  // The part divider is an eyebrow.
+  expect(
+    await view()
+      .getByTestId('divider')
+      .first()
+      .evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [s.fontSize, s.textTransform, s.letterSpacing];
+      }),
+  ).toEqual(['12px', 'uppercase', '0.96px']);
+  // The band follows the Writing pick, and with no chapter no bar wears it.
+  await invoke('storyTime.set', {
+    time: { year: 2045, chapterId: 'CH3', strandId: 'CH3-present' },
+  });
+  await expect(bar('CH3')).toHaveAttribute('data-writing', 'true');
+  await expect(bar('CH2')).not.toHaveAttribute('data-writing');
+  await invoke('storyTime.set', { time: { year: 2045 } });
+  await expect(view().locator('[data-testid="chapter-bar"][data-writing]')).toHaveCount(0);
+  expect((await look('CH2')).bg).not.toBe(await colour('time-soft'));
+});
+
 test('A57 each bar has a grip, each line between chapters a pill handle, and + Section sits in the gap, faint until hovered', async () => {
   const grip = bar('CH2').getByTestId('chapter-grip');
   await expect(grip).toBeVisible();

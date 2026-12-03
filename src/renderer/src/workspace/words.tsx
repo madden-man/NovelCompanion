@@ -179,11 +179,11 @@ function Definitions(props: { results: WordResult[] }) {
 }
 
 /** A42, SM-6: Writing tools as its own screen in the rail. Lookups change nothing in the bible. */
-export function WritingToolsScreen() {
+export function WritingToolsScreen({ title = 'Writing tools' }: { title?: string }) {
   return (
     <div className="ws-wide-area" data-testid="writing-tools-screen">
       <div className="ws-wide stack">
-        <h2>Writing tools</h2>
+        <h2>{title}</h2>
         <WritingToolsView />
       </div>
     </div>

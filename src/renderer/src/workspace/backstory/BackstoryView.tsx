@@ -80,6 +80,8 @@ export function BackstoryView(props: {
   onMomentPage?: (momentId: string) => void;
   /** A58 U6: this is that page: `momentId` alone, with Previous and Next swapping it. */
   momentPage?: { onStep: (momentId: string) => void; onClose: () => void };
+  /** DS-5: the rail's name for this screen. */
+  title?: string;
 }) {
   const phone = usePhone();
   const page = props.momentPage;
@@ -526,7 +528,7 @@ export function BackstoryView(props: {
   return (
     <div className="bs-area stack" data-testid="backstory-view">
       <div className="list-head">
-        <h2 id="backstory-title">Backstory</h2>
+        <h2 id="backstory-title">{props.title ?? 'Backstory'}</h2>
         <span className="row tight bs-head-tools">
           {/* A58 U6: the phone's top bar holds the story year, so it is not said again here. */}
           {!phone && (
@@ -607,7 +609,7 @@ export function BackstoryView(props: {
           eraEdits={eraEdits}
         />
       )}
-      <div className="legend" aria-label="Grid legend">
+      <div className="legend ya-legend" aria-label="Grid legend">
         <span>
           <span className="bs-key life" aria-hidden="true" />
           Lifespan, in the family colour

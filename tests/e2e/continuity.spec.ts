@@ -649,7 +649,7 @@ const parseRgb = (c: string): Rgba => {
 async function colours(scope: Locator, selector: string) {
   return scope.evaluate((root, sel) => {
     const probe = document.createElement('span');
-    probe.style.color = 'var(--fg)';
+    probe.style.color = 'var(--ink)';
     document.body.append(probe);
     const fg = getComputedStyle(probe).color;
     probe.remove();

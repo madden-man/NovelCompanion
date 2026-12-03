@@ -3,10 +3,14 @@
  * check of a kind colour against the two chart surfaces.
  */
 
-/** `--chart-surface` in the light theme, as in `theme.css`. */
-export const CHART_SURFACE_LIGHT = '#fcfcfb';
-/** `--chart-surface` in the dark theme, as in `theme.css`. */
-export const CHART_SURFACE_DARK = '#1a1a19';
+/**
+ * `--grid-surface` in Family saga light, as in `theme.css`. The grid surface
+ * follows the imprint (it is `--surface`); the Lists screen checks against the
+ * saga values, the default imprint.
+ */
+export const CHART_SURFACE_LIGHT = '#fcf9f3';
+/** `--grid-surface` in Family saga dark, as in `theme.css`. */
+export const CHART_SURFACE_DARK = '#24201a';
 
 /** The contrast a marker needs against the chart surface (WCAG 1.4.11, non-text). */
 export const MIN_MARKER_CONTRAST = 3;

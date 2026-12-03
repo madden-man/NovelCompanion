@@ -5,7 +5,7 @@ import { typedNumber } from '../editable/model';
 import { useStoryTime } from '../storyTime';
 import { useYearView } from '../timeline/common';
 import { useStrandOptions } from '../timeline/StoryTimeDialog';
-import { useYearBounds } from '../TopBar';
+import { useYearBounds } from '../yearBounds';
 import type { StoryTimeValue } from '../../../../shared/storyTime';
 import './year.css';
 

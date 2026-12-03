@@ -530,7 +530,7 @@ export function EntryPane(props: {
           {collection !== 'characters' && (
             <div className="stack tight">
               <span className="eyebrow">{info.singular}</span>
-              <h2 id="editor-title">
+              <h2 id="editor-title" className="title">
                 {/* A57, IP-13: the name is edited where it is shown, through the same rename
                     as a list row: click or F2 opens it, Enter or blur saves, Escape cancels. */}
                 <EntryEditable
@@ -586,7 +586,7 @@ export function EntryPane(props: {
           />
         ) : (
           <>
-            <form className="editor-fields" onSubmit={(e) => e.preventDefault()}>
+            <form className="editor-fields rich-verse" onSubmit={(e) => e.preventDefault()}>
               <WriteFieldset>
                 {fields.map((spec) =>
                   collection === 'chapters' && spec.name === 'strands' ? (
@@ -753,7 +753,7 @@ export function EmbeddedEditor(props: {
           }}
         />
       )}
-      <form className="editor-fields" onSubmit={(e) => e.preventDefault()}>
+      <form className="editor-fields rich-verse" onSubmit={(e) => e.preventDefault()}>
         <WriteFieldset>
           {editableFields(manifest).map((spec) => (
             <Field

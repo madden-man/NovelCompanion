@@ -9,6 +9,6 @@ type Open = (collection: EntryCollection, id: string) => void;
  * and the chapter bars beside it, scrolling as one. The year grid (PL-2) is
  * withdrawn by SM-12.
  */
-export function OutlineView({ onOpen }: { onOpen: Open }) {
-  return <SceneOutline onOpen={onOpen} />;
+export function OutlineView({ onOpen, title }: { onOpen: Open; title?: string }) {
+  return <SceneOutline onOpen={onOpen} title={title} />;
 }
