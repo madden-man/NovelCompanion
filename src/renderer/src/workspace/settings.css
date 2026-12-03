@@ -6,14 +6,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--fg-2);
-  font-size: 0.9rem;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
 }
 .conn-status .dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-strong);
   background: transparent;
   flex: none;
 }
@@ -37,7 +38,7 @@
   min-width: 0;
 }
 .conn-field input::placeholder {
-  color: var(--fg-2);
+  color: var(--ink-2);
   opacity: 1;
 }
 
@@ -47,10 +48,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 6px;
-  color: var(--fg);
+  color: var(--ink);
 }
 .number-sentence > .lab {
-  color: var(--fg);
+  color: var(--ink);
 }
 .reset-chip {
   font-variant-numeric: tabular-nums;
@@ -59,11 +60,49 @@
   width: 5.5em;
 }
 .template-preview {
-  color: var(--fg-2);
-  font-size: 0.85rem;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 16px;
 }
 .instruction-lock {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+/* DS-15: the Settings and Review queue titles and their group headings. */
+:root:not([data-phone]) [data-testid='settings-view'] > h2,
+:root:not([data-phone]) [data-testid='review-queue'] > h2 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+:root:not([data-phone]) [data-testid='settings-view'] h3,
+:root:not([data-phone]) [data-testid='review-queue'] h3 {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+/* The quiet screens: a field that stays open sits on surface-2 inside a line-strong edge. */
+:is(
+    [data-testid='settings-view'],
+    [data-testid='lists-view'],
+    [data-testid='backups-view'],
+    [data-testid='trash-view'],
+    [data-testid='review-queue'],
+    [data-testid='cultural-data'],
+    [data-testid='writing-tools-screen'],
+    [data-testid='claude-panel']
+  )
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']),
+    select,
+    textarea
+  ) {
+  background-color: var(--surface-2);
+  border-color: var(--line-strong);
 }

@@ -5,7 +5,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 10px;
-  color: var(--fg);
+  color: var(--ink);
 }
 .culture-rows .culture-row.applies {
   background: var(--time-soft);
@@ -68,7 +68,7 @@
 }
 .cu-line {
   padding: 4px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 .cu-line:last-child {
   border-bottom: 0;
@@ -90,7 +90,7 @@
   resize: vertical;
   field-sizing: content;
   min-height: 2.6em;
-  color: var(--fg);
+  color: var(--ink);
 }
 .cu-add input {
   flex: 1 1 240px;
@@ -112,7 +112,7 @@
 .cu-unit {
   min-width: 7.5em;
   text-align: center;
-  color: var(--fg);
+  color: var(--ink);
 }
 .cu-unit-setting {
   margin-left: auto;
@@ -145,7 +145,8 @@
 .cu-tab-chip {
   margin-left: 6px;
   padding: 0 6px;
-  font-size: 0.72rem;
+  font-size: 12px;
+  line-height: 16px;
 }
 .era-issues {
   align-items: flex-start;
@@ -153,7 +154,8 @@
 .era-issues-chip {
   cursor: pointer;
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
 }
 .era-issues-chip:focus-visible {
@@ -163,6 +165,23 @@
 
 /* A57, PC-1: a place sits under the place it is inside, with a guide line. */
 .cu-place-tree .cu-place.nested {
-  border-left: 1px solid var(--border-strong);
+  border-left: 1px solid var(--line-strong);
   padding-left: 10px;
+}
+
+/* DS-15: the screen titles of Cultural data and Romanization, and their panel headings. */
+:root:not([data-phone]) [data-testid='cultural-data'] .ws-wide > h2,
+:root:not([data-phone]) [data-testid='romanization-view'] > h2 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+:root:not([data-phone]) [data-testid='cultural-data'] h3,
+:root:not([data-phone]) [data-testid='romanization-view'] h3 {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
 }
