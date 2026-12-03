@@ -97,6 +97,17 @@ const dialog = () => page.getByTestId('moment-dialog');
 const momentDialog = (id: string) => page.locator(`[data-testid="moment-dialog"][data-id="${id}"]`);
 /** The person picked, as the head bar names them beside Add a moment. */
 const picked = () => view().getByTestId('picked-person');
+/**
+ * EX-1: the picked person's chip ("Zhou Lan 周兰" and the age at the story year)
+ * and then their life years ("1988"); the age is left to the EX-1 row.
+ */
+async function pickedIs(name: string, life: string) {
+  const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
+  // The inner text: the glossary card of a Chinese name is hidden until hovered.
+  await expect(picked()).toHaveText(new RegExp(`^${esc(name)}\\s+\\S[\\s\\S]*\\s${esc(life)}$`), {
+    useInnerText: true,
+  });
+}
 /** IP-1: a field's `Editable` (its root) in the moment's dialog, and the text it shows while closed. */
 const cell = (id: string, field: string) =>
   momentDialog(id).locator(`.editable[data-field="${field}"]`);
@@ -349,7 +360,7 @@ test('SM-9 TL-3 A50 a click on a name opens that person’s timeline: only their
   const inner = await grid().evaluate((el) => el.clientHeight);
   expect((await row('Z3').boundingBox())!.height).toBeCloseTo(inner - 56, 0);
   // The head: the name, Add a moment, Show everyone.
-  await expect(picked()).toHaveText('Zhou Lan 周兰, 1988');
+  await pickedIs('Zhou Lan 周兰', '1988');
   await expect(view().getByRole('button', { name: 'Add a moment' })).toBeVisible();
   await expect(showEveryone()).toBeVisible();
   await expect(view().getByRole('button', { name: 'Clear pick' })).toHaveCount(0);
@@ -363,7 +374,7 @@ test('SM-9 TL-3 A50 a click on a name opens that person’s timeline: only their
   await expect(row('Z3')).toHaveClass(/\bpicked\b/);
   await expect(label('Z3')).toBeFocused();
   await expectRowInView('Z3');
-  await expect(picked()).toHaveText('Zhou Lan 周兰, 1988');
+  await pickedIs('Zhou Lan 周兰', '1988');
   await expect(view().getByRole('button', { name: 'Add a moment' })).toBeVisible();
   await expect(view().getByRole('button', { name: 'Clear pick' })).toBeVisible();
   await expect(showEveryone()).toHaveCount(0);
@@ -427,6 +438,43 @@ test('SM-9 TL-3 A50 a click on a name opens that person’s timeline: only their
     'Speaks in short, dry sentences and never raises her voice.',
   );
   await closeMoment();
+});
+
+test('EX-1 the picked person in the head bar carries the age', async () => {
+  const chip = () => picked().getByTestId('person-chip');
+  const age = () => picked().getByTestId('person-chip-age');
+  await pickRow('Z3');
+  // Zhou Lan, born 1988, is 52 at the story year 2040: the name in ink, the age in time-ink.
+  await expect(chip()).toHaveAttribute('data-id', 'Z3');
+  await expect(chip().locator('.person-chip-name')).toHaveText('Zhou Lan');
+  await expect(chip().locator('.person-chip-zh .zh-chars')).toHaveText('周兰');
+  await expect(age()).toHaveText('52');
+  await expect(picked().locator('.bs-years')).toHaveText('1988');
+  const colour = (token: string) =>
+    page.evaluate((t) => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${t})`;
+      document.body.append(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      return c;
+    }, token);
+  await expect(age()).toHaveCSS('color', await colour('--time-ink'));
+  await expect(chip().locator('.person-chip-name')).toHaveCSS('color', await colour('--ink'));
+  await expect(view().getByRole('button', { name: 'Add a moment' })).toBeVisible();
+  // The age follows the story year.
+  await invoke('storyTime.set', { time: { year: 2050 } });
+  await expect(age()).toHaveText('62');
+  await invoke('storyTime.set', { time: { year: 2040 } });
+  await expect(age()).toHaveText('52');
+  // Not born yet, and no birth year (CH-4): the words, and the warning dot for the unknown.
+  await pickRow('Z5');
+  await expect(age()).toHaveText('born 2058');
+  await pickRow('U1');
+  await expect(age()).toHaveText('age unknown');
+  await expect(age().locator('.person-chip-dot')).toHaveCount(1);
+  await view().getByRole('button', { name: 'Clear pick' }).click();
+  await expect(picked()).toHaveCount(0);
 });
 
 test('SM-9 A49 NF-2 a marker opens the moment in a dialog; Escape in an open field puts the value back and a second Escape closes it, focus back on the marker', async () => {
@@ -599,7 +647,7 @@ test('SM-9 a click on an empty spot in a row adds a moment for that person at th
   const at = await pointAt('H4', 2050);
   await page.mouse.click(at.x, at.y);
   await expect(label('H4')).toHaveAttribute('aria-pressed', 'true');
-  await expect(picked()).toHaveText('Ruth Hale, 1990 to 2067');
+  await pickedIs('Ruth Hale', '1990 to 2067');
   const made = (await liveMoments()).find((m) => m.characterId === 'H4')!;
   expect(made.year).toBe(2050);
   const id = String(made._id);
@@ -1178,7 +1226,7 @@ test('SM-9 SM-10 A50 Backstory opens on a person given to it: that person’s ti
   await expect(personView()).toHaveCount(1);
   await expect(grid().locator('.bs-row')).toHaveCount(1);
   await expect(label('H5')).toHaveAttribute('aria-pressed', 'true');
-  await expect(picked()).toHaveText('Iris Hale-Zhou 晓曦, 2031');
+  await pickedIs('Iris Hale-Zhou 晓曦', '2031');
   await expect(view().getByRole('button', { name: 'Add a moment' })).toBeVisible();
   await expect(showEveryone()).toBeVisible();
   // With the screen already open, another person.
@@ -1186,7 +1234,7 @@ test('SM-9 SM-10 A50 Backstory opens on a person given to it: that person’s ti
   await expect(label('Z3')).toHaveAttribute('aria-pressed', 'true');
   await expect(grid().locator('.bs-row')).toHaveCount(1);
   await expect(row('H5')).toHaveCount(0);
-  await expect(picked()).toHaveText('Zhou Lan 周兰, 1988');
+  await pickedIs('Zhou Lan 周兰', '1988');
   // The same person asked for again after another was opened in the grid opens again.
   await page.evaluate(openBackstory, 'H5');
   await expect(label('H5')).toHaveAttribute('aria-pressed', 'true');
@@ -1198,7 +1246,7 @@ test('SM-9 SM-10 A50 Backstory opens on a person given to it: that person’s ti
   await expect(personView()).toHaveCount(1);
   await expect(label('H5')).toHaveAttribute('aria-pressed', 'true');
   await expect(row('Z1')).toHaveCount(0);
-  await expect(picked()).toHaveText('Iris Hale-Zhou 晓曦, 2031');
+  await pickedIs('Iris Hale-Zhou 晓曦', '2031');
   // And again after going back to everyone.
   await showEveryone().click();
   await expect(personView()).toHaveCount(0);
@@ -1215,7 +1263,7 @@ test('SM-9 A50 the rail’s Backstory button in a person’s timeline shows the 
   await expect(grid().locator('.bs-row')).toHaveCount(13);
   await expect(grid().locator('.wg-group')).not.toHaveCount(0);
   await expect(label('H5')).toHaveAttribute('aria-pressed', 'true');
-  await expect(picked()).toHaveText('Iris Hale-Zhou 晓曦, 2031');
+  await pickedIs('Iris Hale-Zhou 晓曦', '2031');
   // Asked for again, the person's timeline opens again.
   await page.evaluate(openBackstory, 'H5');
   await expect(personView()).toHaveCount(1);
@@ -1232,7 +1280,7 @@ test('SM-9 A50 a moment opened from search lands on Backstory in that person’s
   await expect(personView()).toHaveCount(1);
   await expect(grid().locator('.bs-row')).toHaveCount(1);
   await expect(label('Z3')).toHaveAttribute('aria-pressed', 'true');
-  await expect(picked()).toHaveText('Zhou Lan 周兰, 1988');
+  await pickedIs('Zhou Lan 周兰', '1988');
   const d = momentDialog('Z3-lives-1');
   await expect(d.getByRole('heading')).toHaveText('Lives in Portland, Oregon');
   // The focus is where a marker click puts it: on What happens, closed.
@@ -1281,7 +1329,7 @@ test('SM-9 NF-2 the screen works from the keyboard and its labels use the primar
   await expect(label('Z1')).toHaveAccessibleName(
     'Zhou Meiling 周美玲, 1962 to 2050, show everyone',
   );
-  await expect(picked()).toHaveText('Zhou Meiling 周美玲, 1962 to 2050');
+  await pickedIs('Zhou Meiling 周美玲', '1962 to 2050');
   await page.keyboard.press('Escape');
   await expect(personView()).toHaveCount(0);
   await expect(label('Z1')).toBeFocused();
