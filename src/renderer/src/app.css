@@ -6,23 +6,6 @@
   gap: 20px;
   padding-block: 24px;
 }
-.bible-list {
-  margin: 0;
-  padding-left: 20px;
-  color: var(--ink);
-}
-.bible-list li {
-  padding-block: 6px;
-  border-bottom: 1px solid var(--line);
-}
-.bible-name {
-  font-weight: 600;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.bible-list .id {
-  color: var(--ink-2);
-}
 
 /* Workspace (M1, A43): rail, list, editor; no inspector column outside the tree. Colors come only from theme tokens. */
 body {

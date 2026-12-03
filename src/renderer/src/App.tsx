@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent, Ref } from 'react';
 import type { Response } from '../../shared/ipc';
 import { plainError } from './api';
 import { BibleMenu } from './bibleMenu';
 import { AppMark } from './mark';
+import { ShelfCard } from './shelfCard';
 import { uniqueSlug } from './bibleSlug';
 import { Workspace } from './workspace/Workspace';
 import { ConnectionBanner, ConnectionProvider, useConnection } from './connection';
@@ -62,6 +63,8 @@ function Shell() {
     };
     load();
     const off = window.api.on('bibles.changed', load);
+    // EX-10: a card wears its bible's imprint, so a change under Appearance shows on the shelf.
+    const offSettings = window.api.on('settings.changed', load);
     const offReload = window.api.on('bible.reloaded', (e) => {
       // A58 (PH-8, PH-10): a change made elsewhere redraws views in place, so typing stays.
       if (e.elsewhere) return;
@@ -71,6 +74,7 @@ function Shell() {
     return () => {
       live = false;
       off();
+      offSettings();
       offReload();
     };
   }, [connectionState]);
@@ -117,14 +121,23 @@ function Shell() {
     }
   };
 
+  // EX-8: the empty shelf's New bible button takes you to the form's name.
+  const newName = useRef<HTMLInputElement>(null);
+  const canCreate = list?.connection === 'connected' && can('bible.create');
   const bibles = (
     <>
       <section className="panel stack" aria-labelledby="bibles-heading">
         <h2 id="bibles-heading">Bibles</h2>
-        <BibleSwitcher list={list} current={current} opening={opening} onOpen={open} />
+        <BibleSwitcher
+          list={list}
+          current={current}
+          opening={opening}
+          onOpen={open}
+          onNew={canCreate ? () => newName.current?.focus() : undefined}
+        />
       </section>
-      {list?.connection === 'connected' && can('bible.create') && (
-        <NewBible taken={list.bibles.map((b) => b.id)} onError={setError} />
+      {list && canCreate && (
+        <NewBible taken={list.bibles.map((b) => b.id)} onError={setError} nameRef={newName} />
       )}
       {list?.connection === 'unavailable' && !current && can('mongo.status') && (
         <section className="panel stack" aria-labelledby="mongo-launch-heading">
@@ -194,8 +207,9 @@ function BibleSwitcher(props: {
   current: Bible | null;
   opening: boolean;
   onOpen: (id: string) => Promise<void>;
+  onNew?: () => void;
 }) {
-  const { list, current, opening, onOpen } = props;
+  const { list, current, opening, onOpen, onNew } = props;
   // The connection banner already says why MongoDB is out of reach.
   const state = useConnection().status?.state;
   const banner = state === 'unavailable' || state === 'readOnly';
@@ -208,25 +222,29 @@ function BibleSwitcher(props: {
         </p>
       )}
       {list.bibles.length === 0 ? (
-        <p data-testid="no-bibles">No bibles yet</p>
+        <div className="shelf-empty">
+          <p data-testid="no-bibles">No bibles yet.</p>
+          {onNew && (
+            <button type="button" className="btn primary" onClick={onNew}>
+              New bible
+            </button>
+          )}
+        </div>
       ) : (
         <ul className="bible-list" data-testid="bible-list">
           {list.bibles.map((b) => {
             const isOpen = current?.id === b.id;
             return (
-              <li key={b.id} className="row">
-                <span className="bible-name">{b.name}</span>
-                <code className="id">{b.id}</code>
-                <button
-                  type="button"
-                  className="btn small"
+              <li key={b.id}>
+                <ShelfCard
+                  name={b.name}
+                  imprint={b.imprint}
+                  aria-label={isOpen ? 'Open now' : `Open ${b.name}`}
                   aria-pressed={isOpen}
                   aria-busy={opening && !isOpen}
                   disabled={isOpen || opening}
                   onClick={() => void onOpen(b.id)}
-                >
-                  {isOpen ? 'Open now' : `Open ${b.name}`}
-                </button>
+                />
               </li>
             );
           })}
@@ -237,8 +255,12 @@ function BibleSwitcher(props: {
 }
 
 /** The New bible form of the bible screen. A57: the ID is made from the name, so there is no ID to type. */
-function NewBible(props: { taken: readonly string[]; onError: (message: string | null) => void }) {
-  const { taken, onError } = props;
+function NewBible(props: {
+  taken: readonly string[];
+  onError: (message: string | null) => void;
+  nameRef?: Ref<HTMLInputElement>;
+}) {
+  const { taken, onError, nameRef } = props;
   const [name, setName] = useState('');
   const [imprint, setImprint] = useState<Imprint>(DEFAULT_IMPRINT);
   const [busy, setBusy] = useState(false);
@@ -265,6 +287,7 @@ function NewBible(props: { taken: readonly string[]; onError: (message: string |
         <label className="field">
           Name
           <input
+            ref={nameRef}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="For example, East Winds"

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { _electron as electron, expect, test } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { HIDDEN_ENV, RAIL_SCREENS, fileDb, rail } from './helpers';
-import { RAIL_SCREENS as SCREENS, railName } from '../../src/shared/imprints';
+import { IMPRINT_INFO, RAIL_SCREENS as SCREENS, railName } from '../../src/shared/imprints';
 import type { Imprint } from '../../src/shared/imprints';
 
 const ROOT = join(import.meta.dirname, '../..');
@@ -130,7 +130,20 @@ test('ARCH-1 window.api rejects a request that fails the contract', async () => 
 test('ARCH-8 bible.list returns the bibles in the registry and the window shows "No bibles yet"', async () => {
   const list = await page.evaluate(() => window.api.invoke('bible.list', {}));
   expect(list).toEqual({ connection: 'connected', bibles: [] });
-  await expect(page.getByTestId('no-bibles')).toHaveText('No bibles yet');
+  await expect(page.getByTestId('no-bibles')).toHaveText('No bibles yet.');
+});
+
+test('EX-10 the empty shelf says there are no bibles yet, with New bible beside it that takes you to the name', async () => {
+  const empty = page.getByTestId('no-bibles');
+  await expect(empty).toHaveText('No bibles yet.');
+  const make = page.getByRole('button', { name: 'New bible', exact: true });
+  await expect(make).toHaveClass(/primary/);
+  // Beside the sentence: one row, the button to its right.
+  const [line, button] = [await empty.boundingBox(), await make.boundingBox()];
+  expect(Math.abs(line!.y + line!.height / 2 - (button!.y + button!.height / 2))).toBeLessThan(12);
+  expect(button!.x).toBeGreaterThan(line!.x + line!.width - 1);
+  await make.click();
+  await expect(page.getByLabel('Name')).toBeFocused();
 });
 
 test('ARCH-1 window.api refuses to open a link to a host that is not allowlisted', async () => {
@@ -467,4 +480,181 @@ test('A57 when the bible used last is gone, the app starts on the bibles with no
   });
   await page.getByRole('button', { name: 'Open East Winds' }).click();
   await expect(page.getByTestId('current-bible')).toHaveText('East Winds');
+});
+
+/** Main's `bible.open` handler held until `releaseOpens`, counting every call that reaches it. */
+async function holdOpens(): Promise<void> {
+  await app.evaluate(({ ipcMain }) => {
+    const handlers = (
+      ipcMain as unknown as { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> }
+    )._invokeHandlers;
+    const channel = 'nc:bible.open';
+    const original = handlers.get(channel)!;
+    const seen = globalThis as { opens?: number; waiting?: (() => void)[] | null };
+    seen.opens = 0;
+    seen.waiting = [];
+    handlers.set(channel, async (...args: unknown[]) => {
+      seen.opens! += 1;
+      if (seen.waiting) await new Promise<void>((r) => seen.waiting!.push(r));
+      return original(...args);
+    });
+    (globalThis as { restoreOpen?: () => void }).restoreOpen = () =>
+      handlers.set(channel, original);
+  });
+}
+const opensSeen = () => app.evaluate(() => (globalThis as { opens?: number }).opens ?? 0);
+const releaseOpens = () =>
+  app.evaluate(() => {
+    const seen = globalThis as { waiting?: (() => void)[] | null; restoreOpen?: () => void };
+    const waiting = seen.waiting ?? [];
+    seen.waiting = null;
+    for (const go of waiting) go();
+    seen.restoreOpen?.();
+  });
+
+test('EX-10 the switcher opens a bible from a card and the open is single-flight', async () => {
+  await expect(page.getByTestId('current-bible')).toHaveText('East Winds');
+  const list = await page.evaluate(() => window.api.invoke('bible.list', {}));
+  const button = page.getByTestId('bible-menu-button');
+  const menu = page.getByTestId('bible-menu');
+  await button.click();
+  // One card per bible, each in its own imprint, the name only, no ID.
+  const cards = menu.getByTestId('shelf-card');
+  await expect(cards).toHaveCount(list.bibles.length);
+  for (const [i, b] of list.bibles.entries()) {
+    await expect(cards.nth(i)).toHaveAttribute('data-imprint', b.imprint);
+    await expect(cards.nth(i).getByRole('button')).toHaveAccessibleName(b.name);
+  }
+  await expect(menu.locator('.shelf-card-room')).toHaveCount(0);
+  for (const b of list.bibles) await expect(menu).not.toContainText(b.id);
+  await expect(menu.getByRole('button', { name: 'East Winds' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+
+  // The open is held in main; while it runs, nothing else can start one.
+  await holdOpens();
+  try {
+    await menu.getByRole('button', { name: 'Tide Lines', exact: true }).first().click();
+    await expect(menu).toHaveCount(0);
+    await expect(button).toHaveAttribute('aria-busy', 'true');
+    await button.click();
+    for (const card of await menu.getByTestId('shelf-card').getByRole('button').all()) {
+      await expect(card).toBeDisabled();
+    }
+    await button.click();
+    await expect(menu).toHaveCount(0);
+    // The chooser under Bibles waits too: every card is disabled, the others busy.
+    await rail(page, 'Bibles').click();
+    const shelf = page.getByTestId('bible-list').getByTestId('shelf-card').getByRole('button');
+    await expect(shelf).toHaveCount(list.bibles.length);
+    for (const card of await shelf.all()) await expect(card).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Open Tide Lines' }).first()).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+    await page
+      .getByRole('button', { name: 'Open Tide Lines' })
+      .first()
+      .click({ force: true, noWaitAfter: true });
+    expect(await opensSeen()).toBe(1);
+  } finally {
+    await releaseOpens();
+  }
+  await expect(page.getByTestId('current-bible')).toHaveText('Tide Lines');
+  expect((await page.evaluate(() => window.api.invoke('bible.current', {}))).bible?.id).toBe(
+    'tide-lines',
+  );
+  await expect(button).toHaveAttribute('aria-busy', 'false');
+});
+
+test("EX-10 the chooser is a shelf of cards, each dressed in its bible's imprint, none printing an ID", async () => {
+  // Tide Lines is open: make it a poetry bible; East Winds stays a family saga.
+  await page.evaluate(() => window.api.invoke('settings.set', { imprint: 'poetry' }));
+  // Start on the chooser, with no bible open.
+  await app.close();
+  writeFileSync(join(userData, 'last-bible.json'), JSON.stringify({ bible: 'gone-bible' }));
+  await start();
+  const shelf = page.getByTestId('bible-list');
+  await expect(shelf).toContainText('Tide Lines', { timeout: 30_000 });
+  await expect(page.locator('html')).not.toHaveAttribute('data-imprint', /./);
+  // The mark stays where the header has it.
+  await expect(page.getByTestId('app-mark')).toBeVisible();
+  const list = await page.evaluate(() => window.api.invoke('bible.list', {}));
+  expect(list.bibles.find((b) => b.id === 'tide-lines')?.imprint).toBe('poetry');
+  expect(list.bibles.find((b) => b.id === 'east-winds')?.imprint).toBe('saga');
+
+  const cards = shelf.getByTestId('shelf-card');
+  await expect(cards).toHaveCount(list.bibles.length);
+  const looks = await cards.evaluateAll((all) =>
+    all.map((card) => {
+      const name = card.querySelector('.shelf-card-name')!;
+      const room = card.querySelector('.shelf-card-room');
+      const c = getComputedStyle(card);
+      return {
+        tag: card.tagName,
+        imprint: card.getAttribute('data-imprint'),
+        name: name.textContent,
+        nameFont: getComputedStyle(name).fontFamily,
+        nameSize: getComputedStyle(name).fontSize,
+        room: room?.textContent ?? null,
+        roomColor: room ? getComputedStyle(room).color : null,
+        accent: c.getPropertyValue('--accent').trim(),
+        surface: c.getPropertyValue('--surface').trim(),
+        background: c.backgroundColor,
+        radius: c.borderTopLeftRadius,
+        radiusLg: c.getPropertyValue('--radius-lg').trim(),
+        buttons: card.querySelectorAll('button').length,
+        codes: card.querySelectorAll('code').length,
+      };
+    }),
+  );
+  for (const [i, b] of list.bibles.entries()) {
+    const look = looks[i]!;
+    expect(look.tag).toBe('ARTICLE');
+    expect(look.imprint).toBe(b.imprint);
+    expect(look.name).toBe(b.name);
+    expect(look.nameSize).toBe('56px');
+    expect(look.room).toBe(IMPRINT_INFO[b.imprint].room);
+    expect(look.radius).toBe(look.radiusLg);
+    expect(look.buttons).toBe(1);
+    expect(look.codes).toBe(0);
+  }
+  const saga = looks[list.bibles.findIndex((b) => b.id === 'east-winds')]!;
+  const poetry = looks[list.bibles.findIndex((b) => b.id === 'tide-lines')]!;
+  expect(saga.nameFont).toMatch(/Young Serif/);
+  expect(poetry.nameFont).toMatch(/Instrument Serif/);
+  expect(saga.nameFont).not.toBe(poetry.nameFont);
+  expect(saga.accent).not.toBe(poetry.accent);
+  expect(saga.surface).not.toBe(poetry.surface);
+  expect(saga.background).not.toBe(poetry.background);
+  // The room is a helper line: caption in ink-3 of the card's own theme.
+  const ink3 = await shelf
+    .getByTestId('shelf-card')
+    .first()
+    .evaluate((card) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--ink-3)';
+      card.appendChild(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+  expect(looks[0]!.roomColor).toBe(ink3);
+  // No element prints a bible's ID.
+  const text = await page.locator('body').innerText();
+  for (const b of list.bibles.filter((x) => x.id !== 'bible')) expect(text).not.toContain(b.id);
+  expect(text).not.toMatch(/\btide-lines-2\b|\beast-winds\b/);
+
+  // The whole card is the Open control.
+  const open = page.getByRole('button', { name: 'Open East Winds' });
+  await expect(open).toHaveAttribute('aria-pressed', 'false');
+  await open.click();
+  await expect(page.getByTestId('current-bible')).toHaveText('East Winds');
+  await rail(page, 'Bibles').click();
+  await expect(page.getByRole('button', { name: 'Open now' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: 'Open now' })).toBeDisabled();
 });
