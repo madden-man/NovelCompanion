@@ -26,8 +26,8 @@
   column-gap: 12px;
   row-gap: 2px;
   padding: 6px 8px;
-  border-radius: var(--radius);
-  color: var(--fg);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
 }
 button.nb-row {
   cursor: pointer;
@@ -41,7 +41,7 @@ button.nb-row:hover {
 }
 .nb-row time {
   grid-row: span 2;
-  color: var(--fg-2);
+  color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 .nb-first {
@@ -51,8 +51,9 @@ button.nb-row .nb-first {
   font-weight: 600;
 }
 .nb-caption {
-  color: var(--fg-2);
-  font-size: 0.85rem;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .nb-page {
@@ -74,7 +75,7 @@ button.nb-row .nb-first {
   outline: 2px solid var(--accent);
 }
 .nb-page-head time {
-  color: var(--fg-2);
+  color: var(--ink-2);
 }
 .nb-lines {
   list-style: none;
@@ -88,7 +89,7 @@ button.nb-row .nb-first {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  line-height: 1.5;
+  line-height: 22px;
 }
 .nb-lines li.wise .nb-text {
   font-style: italic;
@@ -96,10 +97,11 @@ button.nb-row .nb-first {
 /* NB-8: another voice (a paper brought to a council) is set apart from his plain ink. */
 .nb-lines li.other {
   padding-left: 10px;
-  border-left: 3px solid var(--border-strong);
+  border-left: 3px solid var(--line-strong);
 }
 .nb-voice-note {
-  font-size: 0.85rem;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
 }
 .nb-speaker {
@@ -107,8 +109,9 @@ button.nb-row .nb-first {
 }
 .nb-kept {
   align-self: flex-start;
-  font-size: 0.8rem;
-  color: var(--fg-2);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-2);
 }
 .nb-research ul,
 .nb-links ul {
@@ -136,6 +139,24 @@ button.nb-row .nb-first {
   font-weight: 600;
 }
 .nb-paper-meta {
-  color: var(--fg-2);
-  font-size: 0.85rem;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* DS-15: a notebook page's title is a screen title; its sections take panel headings. */
+:root:not([data-phone]) .nb-page-head h2 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.nb-section h3,
+.nb-research h3,
+.nb-links h3 {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
 }

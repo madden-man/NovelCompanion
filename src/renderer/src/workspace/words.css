@@ -33,10 +33,10 @@
 }
 .words-chip {
   font: inherit;
-  color: var(--fg);
+  color: var(--ink);
   background: var(--surface-2);
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
   padding: 4px 12px;
   cursor: pointer;
   text-align: left;
@@ -50,14 +50,15 @@
   flex-wrap: wrap;
   gap: 0 8px;
   padding-left: 6px;
-  font-size: 0.82rem;
-  color: var(--fg-2);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 .words-entry {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
   background: var(--surface);
 }
 .words-headword {
@@ -75,6 +76,21 @@
   gap: 4px;
 }
 .words-defs .words-pos {
-  color: var(--fg-2);
+  color: var(--ink-2);
   font-style: italic;
+}
+
+/* DS-15: the screen title, and each lookup's heading as a panel heading. */
+:root:not([data-phone]) [data-testid='writing-tools-screen'] .ws-wide > h2 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.words-title {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
 }

@@ -1316,7 +1316,7 @@ function CaptureDialog(props: {
 
   return (
     <div
-      className="overlay"
+      className="overlay capture-overlay"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) props.onClose();
       }}
@@ -1353,8 +1353,10 @@ function CaptureDialog(props: {
       >
         <header className="dialog-head">
           <div className="stack tight">
-            <h2 id={ids.title}>Add to the bible</h2>
-            <p className="capture-time" id={ids.time} data-testid="capture-time">
+            <h2 id={ids.title} className="title">
+              Add to the bible
+            </h2>
+            <p className="capture-time caption" id={ids.time} data-testid="capture-time">
               {props.timeWords}
             </p>
           </div>

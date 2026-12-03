@@ -1,149 +1,297 @@
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { entryTitle } from '../../../../shared/schema';
-import { filterQuestions, questionCounts } from '../../../../shared/domain/questions';
-import type { QuestionFilter } from '../../../../shared/domain/questions';
+import { questionCounts } from '../../../../shared/domain/questions';
+import { plainError } from '../../api';
 import { useWriteGuard } from '../../connection';
 import { useEntries } from '../data';
+import type { Entry } from '../data';
+import { EntryEditable, saveEntryField } from '../editable';
+import { useLookup } from '../pickers';
 import { RowEditor } from '../rowEditor';
 import type { Picked } from '../rowEditor';
+import { useUndo } from '../undo';
 import { NewEntryForm } from '../views';
 import { Zh } from '../Zh';
 import './sessions.css';
+import './questions.css';
 
 /**
- * SM-11: the Questions screen, the open questions (OQ-1). A43: a question
- * opens in place under its row, one at a time, and New question opens at the
- * top of the questions.
+ * SM-11: the Questions screen, the open questions (OQ-1). DS-13: each
+ * question is an index card. The question edits in place, Decide opens the
+ * decision on the card and saving it marks the question decided, a decided
+ * card wears its stamp and keeps its decision, and Open again reverses it.
+ * Open and Decided filter the grid. A43: More opens the full editor on the
+ * card, one at a time, and New question opens its form as the first card.
  */
 export function QuestionsView() {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [newQuestion, setNewQuestion] = useState(false);
+  const ro = useWriteGuard();
 
-  /** A43: a second pick of the open row closes it. */
-  const pick = (collection: Picked['collection'], id: string) => {
+  /** A43: a second pick of the open card closes it. */
+  const pick = (id: string) => {
     setNewQuestion(false);
-    setPicked((p) => (p?.collection === collection && p.id === id ? null : { collection, id }));
+    setPicked((p) => (p?.id === id ? null : { collection: 'openQuestions', id }));
   };
-  const close = () => setPicked(null);
 
   return (
     <div className="ws-wide-area" data-testid="questions-view">
-      <div className="ws-wide stack sessions">
-        <h2>Questions</h2>
-        <section className="sessions-part stack tight" aria-labelledby="sessions-questions">
-          <Questions
-            open={picked?.collection === 'openQuestions' ? picked : null}
-            onPick={(id) => pick('openQuestions', id)}
-            onClose={close}
-            newQuestion={newQuestion}
-            onNew={() => {
+      <div className="ws-wide stack sessions q-screen">
+        <div className="q-title-row">
+          <h2 id="sessions-questions">Questions</h2>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => {
               setPicked(null);
               setNewQuestion(true);
             }}
-            onCreated={(id) => {
-              setNewQuestion(false);
-              setPicked({ collection: 'openQuestions', id });
-            }}
-            onCancelNew={() => setNewQuestion(false)}
-          />
-        </section>
+            disabled={ro.off}
+            aria-expanded={newQuestion}
+            {...ro.tip}
+          >
+            New question
+          </button>
+        </div>
+        <Questions
+          open={picked}
+          onPick={pick}
+          onClose={() => setPicked(null)}
+          newQuestion={newQuestion}
+          onCreated={(id) => {
+            setNewQuestion(false);
+            setPicked({ collection: 'openQuestions', id });
+          }}
+          onCancelNew={() => setNewQuestion(false)}
+        />
       </div>
     </div>
   );
 }
 
-/**
- * OQ-1: the open questions, filtered by state; a row opens under it (A43);
- * New question opens its form at the top of the list.
- */
+/** Newest first: by when the question was made, then by its ID. */
+function newestFirst(a: Entry, b: Entry): number {
+  const at = (e: Entry) => (typeof e.createdAt === 'string' ? e.createdAt : '');
+  return at(b).localeCompare(at(a)) || b._id.localeCompare(a._id);
+}
+
+const isDecided = (q: Entry) => q.state === 'decided';
+
+/** OQ-1, DS-13: the filter chips and the grid of cards. */
 function Questions(props: {
   open: Picked | null;
   onPick: (id: string) => void;
   onClose: () => void;
   newQuestion: boolean;
-  onNew: () => void;
   onCreated: (id: string) => void;
   onCancelNew: () => void;
 }) {
   const questions = useEntries('openQuestions');
-  const [state, setState] = useState<QuestionFilter>('all');
-  const stateId = useId();
-  const ro = useWriteGuard();
+  const [show, setShow] = useState({ open: true, decided: true });
   const counts = useMemo(() => questionCounts(questions), [questions]);
-  const rows = useMemo(
-    () =>
-      [...filterQuestions(questions, state)].sort((a, b) =>
-        entryTitle(a).localeCompare(entryTitle(b)),
-      ),
-    [questions, state],
+  const cards = useMemo(
+    () => questions.filter((q) => (isDecided(q) ? show.decided : show.open)).sort(newestFirst),
+    [questions, show],
   );
+  const aboutIds = useMemo(
+    () => questions.flatMap((q) => (Array.isArray(q.aboutIds) ? q.aboutIds.map(String) : [])),
+    [questions],
+  );
+  const about = useLookup(aboutIds);
+  const toggle = (key: 'open' | 'decided') => setShow((s) => ({ ...s, [key]: !s[key] }));
   return (
     <>
-      <div className="list-head">
-        <h3 id="sessions-questions">Open questions</h3>
+      <div className="q-filters" role="group" aria-label="Show questions">
         <button
           type="button"
-          className="btn primary small"
-          onClick={props.onNew}
-          disabled={ro.off}
-          aria-expanded={props.newQuestion}
-          {...ro.tip}
+          className="chip q-filter"
+          aria-pressed={show.open}
+          onClick={() => toggle('open')}
         >
-          New question
+          Open <span className="q-count">{counts.open}</span>
+        </button>
+        <button
+          type="button"
+          className="chip q-filter"
+          aria-pressed={show.decided}
+          onClick={() => toggle('decided')}
+        >
+          Decided <span className="q-count">{counts.decided}</span>
         </button>
       </div>
-      {props.newQuestion && (
-        <div className="row-editor" data-testid="question-new">
-          <NewEntryForm
-            collection="openQuestions"
-            onCreated={props.onCreated}
-            onCancel={props.onCancelNew}
-          />
-        </div>
-      )}
-      <div className="field narrow">
-        <label htmlFor={stateId}>Show questions</label>
-        <select
-          id={stateId}
-          value={state}
-          onChange={(e) => setState(e.target.value as QuestionFilter)}
-        >
-          <option value="all">All ({counts.open + counts.decided})</option>
-          <option value="open">Open ({counts.open})</option>
-          <option value="decided">Decided ({counts.decided})</option>
-        </select>
-      </div>
-      {rows.length === 0 ? (
-        <p className="example-note" data-testid="questions-empty">
+      {cards.length === 0 && !props.newQuestion ? (
+        <p className="q-empty" data-testid="questions-empty">
           {questions.length === 0 ? 'No questions yet.' : 'No question is in this state.'}
         </p>
       ) : (
-        <ul className="entry-list sessions-list" data-testid="questions-list">
-          {rows.map((q) => (
-            <li key={q._id}>
-              <button
-                type="button"
-                className="entry-row"
-                data-id={q._id}
-                aria-expanded={props.open?.id === q._id}
-                onClick={() => props.onPick(q._id)}
-              >
-                <span className="entry-title">
-                  <Zh text={entryTitle(q)} actions={false} />
-                </span>
-                <span className="row tight">
-                  <span className="chip" data-state={String(q.state ?? 'open')}>
-                    {q.state === 'decided' ? 'decided' : 'open'}
-                  </span>
-                </span>
-              </button>
-              {props.open?.id === q._id && (
-                <RowEditor open={props.open} onClose={props.onClose} testId="session-row-editor" />
-              )}
+        <ul className="q-grid" data-testid="questions-list" aria-labelledby="sessions-questions">
+          {props.newQuestion && (
+            <li className="q-card q-wide" data-testid="question-new">
+              <NewEntryForm
+                collection="openQuestions"
+                onCreated={props.onCreated}
+                onCancel={props.onCancelNew}
+              />
             </li>
+          )}
+          {cards.map((q) => (
+            <QuestionCard
+              key={q._id}
+              question={q}
+              about={about}
+              expanded={props.open?.id === q._id}
+              onPick={() => props.onPick(q._id)}
+              onClose={props.onClose}
+            />
           ))}
         </ul>
       )}
     </>
+  );
+}
+
+/** DS-13: one question as an index card. */
+function QuestionCard(props: {
+  question: Entry;
+  about: ReturnType<typeof useLookup>;
+  expanded: boolean;
+  onPick: () => void;
+  onClose: () => void;
+}) {
+  const q = props.question;
+  const id = q._id;
+  const undo = useUndo();
+  const ro = useWriteGuard();
+  const [deciding, setDeciding] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const decided = isDecided(q);
+  const decision = typeof q.decision === 'string' ? q.decision : '';
+  const title = entryTitle(q);
+  const body = typeof q.question === 'string' ? q.question.trim() : '';
+  const ids = Array.isArray(q.aboutIds) ? q.aboutIds.map(String) : [];
+  const common = { collection: 'openQuestions' as const, id, entry: q };
+
+  /** One undo step that sets the state alone; the decision text stays as it is (A56). */
+  const setState = async (state: 'open' | 'decided') => {
+    setFailed(null);
+    try {
+      await saveEntryField(undo, { ...common, path: 'state', value: state, label: 'State' });
+    } catch (e) {
+      setFailed(plainError(e));
+    }
+  };
+
+  return (
+    <li
+      className={`q-card${decided ? ' is-decided' : ''}${props.expanded ? ' q-wide' : ''}`}
+      data-testid="question-card"
+      data-id={id}
+      data-state={decided ? 'decided' : 'open'}
+    >
+      {decided && (
+        <span className="q-stamp" data-testid="question-stamp">
+          Decided
+        </span>
+      )}
+      <div className="q-ruled">
+        <EntryEditable
+          {...common}
+          kind="text"
+          path="title"
+          label="Question"
+          allowEmpty={false}
+          layout="block"
+          className="q-question"
+          placeholder={title}
+          display={(t) => <Zh text={t || title} actions={false} />}
+          testId="question-title"
+        />
+        {body && body !== title && (
+          <EntryEditable
+            {...common}
+            kind="rich"
+            path="question"
+            label="Question text"
+            className="q-body"
+            testId="question-body"
+          />
+        )}
+        {(decided || deciding || decision) && (
+          <EntryEditable
+            {...common}
+            kind="rich"
+            path="decision"
+            label="Decision"
+            allowEmpty={!deciding}
+            autoOpen={deciding}
+            placeholder="No decision yet"
+            className="q-decision"
+            testId="question-decision"
+            // DS-13: saving the decision Decide opened marks the question decided, in the same step.
+            extraPatch={deciding ? () => ({ state: 'decided' }) : undefined}
+            onClose={() => setDeciding(false)}
+          />
+        )}
+      </div>
+      {ids.length > 0 && (
+        <ul className="chips q-about" aria-label="About">
+          {ids.map((a) => (
+            <li key={a} className="chip">
+              {props.about.get(a)?.title ?? a}
+              {props.about.get(a)?.inTrash ? ' (in the trash)' : ''}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="q-actions">
+        {decided ? (
+          <button
+            type="button"
+            className="btn small"
+            disabled={ro.off}
+            onClick={() => void setState('open')}
+            {...ro.tip}
+          >
+            Open again
+          </button>
+        ) : (
+          !deciding && (
+            <button
+              type="button"
+              className="btn small"
+              disabled={ro.off}
+              onClick={() => {
+                // A decision already written (a question taken back) is kept; Decide stamps it.
+                if (decision.trim()) void setState('decided');
+                else setDeciding(true);
+              }}
+              {...ro.tip}
+            >
+              Decide
+            </button>
+          )
+        )}
+        <button
+          type="button"
+          className="btn small q-more"
+          aria-expanded={props.expanded}
+          onClick={props.onPick}
+        >
+          More
+        </button>
+      </div>
+      {failed && (
+        <p className="q-error" role="alert">
+          Not saved: {failed}
+        </p>
+      )}
+      {props.expanded && (
+        <RowEditor
+          open={{ collection: 'openQuestions', id }}
+          onClose={props.onClose}
+          testId="session-row-editor"
+        />
+      )}
+    </li>
   );
 }

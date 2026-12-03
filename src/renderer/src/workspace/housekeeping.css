@@ -1,13 +1,13 @@
 /* a47-house, IP-16: confirmations drawn in place under the row or button they belong to. */
 .hk-confirm {
   border: 1px solid var(--critical);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 8px 10px;
-  color: var(--fg);
+  color: var(--ink);
   background: var(--surface);
 }
 .hk-confirm label {
-  color: var(--fg);
+  color: var(--ink);
 }
 .hk-confirm-row {
   align-items: center;
@@ -19,16 +19,16 @@
 }
 /* A57: the word to type stays in view as the field's label while typing. */
 .hk-word {
-  color: var(--fg);
+  color: var(--ink);
   font-weight: 600;
   padding: 2px 6px;
-  border: 1px solid var(--border-strong);
-  border-radius: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
   overflow-wrap: anywhere;
 }
 /* A57: the word to type is the placeholder too, so it reads at 4.5 to 1 (NF-2). */
 .hk-confirm-row input::placeholder {
-  color: var(--fg-2);
+  color: var(--ink-2);
   opacity: 1;
 }
 .hk-line {
@@ -43,7 +43,7 @@
   margin: 0;
 }
 .hk-notice {
-  color: var(--fg);
+  color: var(--ink);
 }
 @media (max-width: 400px) {
   .hk-confirm-row,
@@ -54,4 +54,19 @@
 }
 .trash-list li > .hk-confirm {
   flex-basis: 100%;
+}
+
+/* DS-15: the Trash screen's title and its panel headings. */
+:root:not([data-phone]) [data-testid='trash-view'] > h2 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+:root:not([data-phone]) [data-testid='trash-view'] h3 {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
 }
