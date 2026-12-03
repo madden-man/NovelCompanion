@@ -54,6 +54,11 @@ label.field {
   color: var(--ink);
   font-style: italic;
 }
+/* No display face is ever italic: a placeholder inside a display heading stays upright. */
+:is(.display-xl, .display-lg, .title) .editable-text.is-placeholder,
+:is(.display-xl, .display-lg, .title) .editable-input::placeholder {
+  font-style: normal;
+}
 .editable > .editable-text:hover,
 .editable-inline > .editable-text:focus-visible,
 .editable-labelled > .editable-text:focus-visible {
@@ -177,7 +182,7 @@ label.field {
   padding: 8px 10px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  min-height: calc(1.55em * 2 + 18px);
+  min-height: calc(28px * 2 + 18px);
   max-width: 62ch;
 }
 .editable-rich > .editable-text .md-body {
@@ -196,6 +201,15 @@ label.field {
 .rich-verse .rich-text-input {
   font-size: 17px;
   line-height: 28px;
+}
+.editable-rich-box .rich-text-input.rich-quick {
+  min-height: calc(28px * 2 + 18px);
+}
+.editable-rich-box .rich-text-input.rich-notes {
+  min-height: calc(28px * 3 + 18px);
+}
+.editable-rich-box .rich-text-input.rich-prose {
+  min-height: calc(28px * 6 + 18px);
 }
 .editable-rich-box .rich-text-input {
   background: var(--surface-2);

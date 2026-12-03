@@ -95,7 +95,15 @@ body {
   justify-content: space-between;
 }
 .list-head h2 {
-  font-size: 1.1rem;
+  margin: 0;
+}
+/* display-lg: a screen title on the desk. The phone keeps its own heading size (DS-17). */
+:root:not([data-phone]) .list-head h2 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 .entry-list {
@@ -108,6 +116,7 @@ body {
 }
 .entry-row {
   all: unset;
+  position: relative;
   box-sizing: border-box;
   width: 100%;
   cursor: pointer;
@@ -123,6 +132,20 @@ body {
 }
 .entry-row[aria-current='true'] {
   background: var(--accent-soft);
+}
+/* Selected: a 2px accent edge on the left, so selection is not colour alone. Drawn apart from
+   the family thread (an inset shadow), and just inside it, so both show. */
+.entry-row[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  width: 2px;
+  background: var(--accent);
+}
+.entry-row.thread[aria-current='true']::before {
+  left: 3px;
 }
 .entry-row:focus-visible {
   outline: 2px solid var(--accent);
@@ -1161,7 +1184,8 @@ div.field {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: color-mix(in oklab, var(--fg) 30%, transparent);
+  /* Every scrim is scrim. */
+  background: var(--scrim);
   display: flex;
   align-items: flex-start;
   justify-content: center;

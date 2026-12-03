@@ -245,8 +245,9 @@
   margin: 0;
   padding: 6px 14px 8px 104px;
   font: inherit;
-  font-size: 1rem;
-  line-height: 1.55;
+  /* verse: the scene outline reads at 17px on 28px. */
+  font-size: 17px;
+  line-height: 28px;
   letter-spacing: normal;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -282,7 +283,7 @@
 }
 .scene-backdrop .sl {
   position: relative;
-  min-height: 1.55em;
+  min-height: 28px;
 }
 /* The gutter of a scene: its number and its year field, above the textarea so the field takes clicks. */
 .scene-backdrop .sl-gutter {
@@ -293,7 +294,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 1.55em;
+  height: 28px;
   pointer-events: auto;
 }
 .scene-backdrop .sl-no {

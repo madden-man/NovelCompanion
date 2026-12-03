@@ -1,8 +1,5 @@
 /* Capture box (KB-6, KB-7): Cmd+K or Add in the status bar, over every screen. Theme tokens only.
    DS-14: the box is a slip of surface over the scrim, the field in verse on surface-2. */
-.overlay.capture-overlay {
-  background: var(--scrim);
-}
 .capture-box {
   width: min(560px, 100%);
   margin-top: 8vh;
