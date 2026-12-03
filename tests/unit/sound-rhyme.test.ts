@@ -78,6 +78,27 @@ describe('EX-3 rhyme parts and the rhyme scheme', () => {
     expect(rhymeScheme(['day', 'DAY', 'may'], () => false)).toEqual(['A', 'A', 'B']);
   });
 
+  test('EX-3 the pronoun I rhymes with sky and not with happy', () => {
+    expect(rhymeScheme(['sky', 'I'])).toEqual(['A', 'A']);
+    expect(rhymeScheme(['happy', 'I'])).toEqual(['A', 'B']);
+    expect(rhymeScheme(['my', 'die', 'I'])).toEqual(['A', 'A', 'A']);
+  });
+
+  test('EX-3 me, see, sea and free share one long e', () => {
+    expect(rhymeScheme(['me', 'see', 'sea', 'free'])).toEqual(['A', 'A', 'A', 'A']);
+    expect(rhymeScheme(['she', 'tree', 'bed'])).toEqual(['A', 'A', 'B']);
+  });
+
+  test('EX-3 a sounded -es or -ed ending rhymes by its stem', () => {
+    expect(sameRhyme('roses', 'wishes')).toBe(false);
+    expect(sameRhyme('roses', 'noses')).toBe(true);
+    expect(sameRhyme('wanted', 'needed')).toBe(false);
+    expect(sameRhyme('planted', 'granted')).toBe(true);
+    expect(sameRhyme('tables', 'cables')).toBe(true);
+    expect(sameRhyme('tables', 'acres')).toBe(false);
+    expect(sameRhyme('troubled', 'doubled')).toBe(true);
+  });
+
   test('EX-3 letters go on past Z as AA, AB for a long poem', () => {
     expect([0, 1, 25, 26, 27, 51, 52, 701, 702].map(schemeLetter)).toEqual([
       'A',

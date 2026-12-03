@@ -7,6 +7,9 @@
  */
 import { foldWord, isVowelAt, silentEnding, vowelGroups } from './syllables';
 
+/** Letters before -es that make it a syllable of its own (roses, wishes, boxes). */
+const SIBILANT = /(?:[szxcg]|ch|sh)$/;
+
 /**
  * Words whose spelling misleads the rules, with their rhyme parts. A capital
  * vowel is a long one (the vowel a silent e or igh makes long).
@@ -33,6 +36,7 @@ const RHYME_EXCEPTIONS: Readonly<Record<string, string>> = {
   give: 'iv',
   live: 'iv',
   eye: 'I',
+  i: 'I',
   they: 'ai',
   grey: 'ai',
   prey: 'ai',
@@ -85,13 +89,21 @@ function normalise(w0: string): string {
     if ('aeiou'.includes(v) && v !== '' && single && !'wxy'.includes(c)) {
       w = w.slice(0, -2) + v.toUpperCase() + c;
     }
+  } else if (/[^aeiou][lr]e$/.test(w) && vowelGroups(w.slice(0, -2)).length > 0) {
+    // The e of a sounded -le or -re adds no vowel of its own (table, acre).
+    w = w.slice(0, -1);
   }
   w = w
     .replace(/ought$/, 'ot')
     .replace(/ough$/, 'O')
     .replace(/igh/g, 'I')
     // Doubled consonants read as one (dimm'd, untrimm'd).
-    .replace(/([b-df-hj-np-tv-z])\1+/g, '$1');
+    .replace(/([b-df-hj-np-tv-z])\1+/g, '$1')
+    // A long e: ee anywhere and a final ea (see, free, sea, seas).
+    .replace(/ee/g, 'E')
+    .replace(/ea(s?)$/, 'E$1');
+  // A final e in a word of one syllable is long too (me, be, she).
+  if (vowelGroups(w0).length === 1 && /[^aeiouAEIOU]e$/.test(w)) w = `${w.slice(0, -1)}E`;
   // A final o after a consonant is long (go, so, though).
   if (/[^aeiouAEIOU]o$/.test(w)) w = `${w.slice(0, -1)}O`;
   // A final y, or a final ie in a word of one syllable, reads as i (sky, lie).
@@ -105,18 +117,40 @@ function normalise(w0: string): string {
 }
 
 /**
+ * A sounded -es or -ed: the e follows a consonant and is not silent (roses,
+ * wanted, tables, troubled).
+ */
+function soundedEnding(w: string): 'es' | 'ed' | null {
+  if (!/e[sd]$/.test(w) || silentEnding(w) !== null) return null;
+  const stem = w.slice(0, -2);
+  if (isVowelAt(w, w.length - 3) || vowelGroups(stem).length === 0) return null;
+  return w.endsWith('s') ? 'es' : 'ed';
+}
+
+/**
  * EX-3: the rhyme part of a word: its last vowel group and everything after
  * it, from spelling. The word is folded to the letters a to z; a silent -ed
  * reads as t after a voiceless consonant (walked) and d otherwise; a silent
  * -es leaves its s (shines); doubled consonants read as one; a silent final e
  * is dropped and makes the single vowel before it long, written as a capital
  * (fade gives `Ad`, fad gives `ad`); a final y reads as i; igh reads as a long
- * i; a final o after a consonant is long; -ough reads as long o unless the exception table knows the word. An empty
+ * i; a final o after a consonant is long; -ough reads as long o unless the exception table knows the word; ee, a final ea
+ * and the final e of a one-syllable word read as a long e (me, see, sea); a
+ * sounded -es or -ed is the stem's rhyme part plus `iz` or `id` (roses,
+ * wanted), and after -le or -re plus `s` or `d` (tables, troubled). An empty
  * string for a word with no letters a to z.
  */
 export function rhymePart(word: string): string {
   let w = foldWord(word);
   if (!w) return '';
+  const sounded = soundedEnding(w);
+  if (sounded === 'es') {
+    return rhymePart(w.slice(0, -1)) + (SIBILANT.test(w.slice(0, -2)) ? 'iz' : 's');
+  }
+  if (sounded === 'ed') {
+    const stem = w.slice(0, -2);
+    return /[td]$/.test(stem) ? `${rhymePart(stem)}id` : `${rhymePart(w.slice(0, -1))}d`;
+  }
   let tail = '';
   const ending = silentEnding(w);
   if (ending === 'ed') {
