@@ -1916,9 +1916,10 @@ fieldset.write-group {
  * EX-9: press. A control's fill darkens 6% in light and lightens 6% in dark: ink at 6% over
  * whatever fill it rests on (ink is the dark one in light and the light one in dark), one rule
  * for every button, control chip, menu row and rail item, whatever its resting fill. Under
- * :root, so it outweighs a hover that sets the background shorthand.
+ * :root, so it outweighs a hover that sets the background shorthand. The phone keeps its own
+ * press and disabled states (DS-17).
  */
-:root
+:root:not([data-phone])
   :is(
     .btn,
     button.chip,
@@ -1934,8 +1935,9 @@ fieldset.write-group {
 }
 
 /* EX-9: disabled is 45% opacity, the colours unchanged, and the plain cursor. */
-:root
+:root:not([data-phone])
   :is(
+    button,
     .btn,
     .chip,
     .rail button,
