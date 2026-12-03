@@ -23,6 +23,8 @@ export interface Command<Op> {
   touched?: { collection: EntryCollection; id: string };
   /** EX-2: what the step did to `touched`. */
   verb?: SittingVerb;
+  /** EX-2: made on the phone and claimed by the desk (FN-7), so not this sitting's work. */
+  fromPhone?: boolean;
 }
 
 export class UndoStack<Op> {

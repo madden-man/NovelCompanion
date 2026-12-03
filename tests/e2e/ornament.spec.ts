@@ -413,14 +413,6 @@ test('EX-9 a disabled button keeps its colour at 45% and a pressed button darken
     const rest = await fill(btn);
     const b = (await btn.boundingBox())!;
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-    await page.mouse.down();
-    const pressed = await fill(btn);
-    const image = await btn.evaluate((el) => getComputedStyle(el).backgroundImage);
-    // Move off before letting go, so the press is not a click.
-    await page.mouse.move(b.x + b.width / 2, b.y - 200);
-    await page.mouse.up();
-    expect(pressed, theme).not.toBe(rest);
-    expect(image, theme).toContain('linear-gradient');
     // The layer is the ink token at 6%.
     const ink = await tokenColour('--ink');
     const inkAt6 = await page.evaluate(() => {
@@ -432,7 +424,15 @@ test('EX-9 a disabled button keeps its colour at 45% and a pressed button darken
       return c;
     });
     expect(ink).not.toBe(inkAt6);
-    expect(image, theme).toContain(inkAt6);
+    await page.mouse.down();
+    // Under load the :active style lands a frame or two after the press: wait for it.
+    const image = () => btn.evaluate((el) => getComputedStyle(el).backgroundImage);
+    await expect.poll(() => fill(btn), { message: theme }).not.toBe(rest);
+    await expect.poll(image, { message: theme }).toContain('linear-gradient');
+    await expect.poll(image, { message: theme }).toContain(inkAt6);
+    // Move off before letting go, so the press is not a click.
+    await page.mouse.move(b.x + b.width / 2, b.y - 200);
+    await page.mouse.up();
   }
   await expect(page.getByTestId('lectern')).toHaveCount(0);
   await page.evaluate((v) => {

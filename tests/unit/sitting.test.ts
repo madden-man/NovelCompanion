@@ -14,6 +14,7 @@ import {
   editCommand,
   restoreCommand,
 } from '../../src/shared/domain/undoRunner';
+import { questionCommand } from '../../src/shared/domain/phoneQuestions';
 import { mergeCommands } from '../../src/renderer/src/workspace/editable/model';
 import { listAddCommand, treeMoveCommand } from '../../src/shared/undoCommands';
 import type { EntryCollection } from '../../src/shared/schema';
@@ -155,6 +156,26 @@ describe('EX-2 the steps of a sitting', () => {
       'changed places': 1,
     });
     expect(sittingCounts([])).toEqual({});
+  });
+
+  test('EX-2 FN-7 the steps claimed from the phone answers count nowhere in the desk sitting', () => {
+    const asked = questionCommand({
+      id: 'Q1',
+      title: 'Who keeps the key?',
+      before: null,
+      after: { state: 'open', decision: '' },
+    });
+    const decided = questionCommand({
+      id: 'Q2',
+      title: 'Does Iris stay?',
+      before: { state: 'open', decision: '' },
+      after: { state: 'decided', decision: 'She stays.' },
+    });
+    expect([asked.fromPhone, decided.fromPhone]).toEqual([true, true]);
+    expect(sittingCounts([asked, decided])).toEqual({});
+    expect(sittingCounts([asked, step('moments', 'added'), decided])).toEqual({
+      'added moments': 1,
+    });
   });
 
   test('EX-2 every collection has its plain plural and singular noun', () => {

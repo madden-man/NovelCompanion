@@ -44,10 +44,14 @@ export function sittingNoun(collection: string, n: number): string {
   return n === 1 ? noun.one : noun.many;
 }
 
-/** EX-2: count the steps of a sitting. A step with `touched` but no verb counts as changed. */
+/**
+ * EX-2: count the steps of a sitting. A step with `touched` but no verb counts as changed.
+ * A step the phone made (`fromPhone`) is left out: the desk only claimed it.
+ */
 export function sittingCounts(steps: readonly Command<unknown>[]): SittingCounts {
   const out: SittingCounts = {};
   for (const step of steps) {
+    if (step.fromPhone) continue;
     const key = step.touched ? `${step.verb ?? 'changed'} ${step.touched.collection}` : OTHER;
     out[key] = (out[key] ?? 0) + 1;
   }
