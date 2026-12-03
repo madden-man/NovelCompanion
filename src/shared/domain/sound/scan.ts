@@ -49,14 +49,15 @@ export function endWord(line: string): string {
 }
 
 /**
- * EX-3: scan a poem's raw text. The text is split on line breaks here, not
+ * EX-3: scan a poem's raw text. The text is split on line breaks here (\n,
+ * \r\n or a lone \r), not
  * with `manuscriptLines` (`continuity/lines.ts` through `manuscript.ts`),
  * because that drops blank lines and the blank lines are what separate the
  * stanzas. One rhyme scheme covers the whole poem, so a rhyme across stanzas
  * keeps its letter.
  */
 export function scanPoem(text: string, opts: ScanOptions = {}): Scan {
-  const raw = text.split('\n').map((l) => l.replace(/\r$/, ''));
+  const raw = text.split(/\r\n|\r|\n/);
   const blank = raw.map((l) => l.trim() === '');
 
   const lines: ScanLine[] = raw.map((t, i) => {

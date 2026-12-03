@@ -57,6 +57,10 @@ describe('EX-3 the scan of a poem', () => {
     const scan = scanPoem('The rain\r\nfell down\r\n\r\nagain\r\nin town');
     expect(scan.stanzas.map((s) => s.pattern)).toEqual(['AB', 'AB']);
     expect(scan.lines[0]!.text).toBe('The rain');
+    expect(scanPoem('The rain\rfell down').lines.map((l) => l.text)).toEqual([
+      'The rain',
+      'fell down',
+    ]);
     expect(scanPoem('').lines).toEqual([
       { text: '', syllables: null, estimated: false, letter: '', blank: true },
     ]);
