@@ -58,15 +58,23 @@ function treeOp(
   };
 }
 
-/** FT-11, ED-3: a drag, a nudge, or a tidy of the tree, as one step. */
+/**
+ * FT-11, ED-3: a drag, a nudge, or a tidy of the tree, as one step. EX-2: a
+ * step that moves one person counts as that character moved; a tidy that
+ * moves several counts as another change.
+ */
 export function treeMoveCommand(
   label: string,
   invoke: Invoke,
   moves: readonly TreeMove[],
   nameOf: (id: string) => string,
 ): UndoCommand {
+  const one = moves.length === 1 ? moves[0] : undefined;
   return {
     label,
+    ...(one
+      ? { touched: { collection: 'characters' as const, id: one.id }, verb: 'moved' as const }
+      : {}),
     undo: [
       treeOp(
         invoke,

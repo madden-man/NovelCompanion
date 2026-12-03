@@ -75,10 +75,13 @@ export function editCommand(
     label,
     undo: [{ kind: 'update', collection, id, patch: backward, expect: forward }],
     redo: [{ kind: 'update', collection, id, patch: forward, expect: backward }],
-    // EX-2: a field edit changes one entry, now.
+    // EX-2: a field edit changes one entry, now; a question whose state turns decided is decided.
     at: Date.now(),
     touched: { collection, id },
-    verb: 'changed',
+    verb:
+      collection === 'openQuestions' && after.state === 'decided' && before.state !== 'decided'
+        ? 'decided'
+        : 'changed',
   };
 }
 
@@ -107,6 +110,9 @@ export function createCommand(collection: EntryCollection, id: string, title: st
     label: `Created ${title}`,
     undo: [{ kind: 'delete', collection, id }],
     redo: [{ kind: 'restore', collection, id }],
+    at: Date.now(),
+    touched: { collection, id },
+    verb: 'added',
   };
 }
 
@@ -115,6 +121,9 @@ export function deleteCommand(collection: EntryCollection, id: string, title: st
     label: `Moved ${title} to the trash`,
     undo: [{ kind: 'restore', collection, id }],
     redo: [{ kind: 'delete', collection, id }],
+    at: Date.now(),
+    touched: { collection, id },
+    verb: 'removed',
   };
 }
 
@@ -127,6 +136,9 @@ export function restoreCommand(
     label: `Restored ${title} from the trash`,
     undo: [{ kind: 'delete', collection, id }],
     redo: [{ kind: 'restore', collection, id }],
+    at: Date.now(),
+    touched: { collection, id },
+    verb: 'restored',
   };
 }
 

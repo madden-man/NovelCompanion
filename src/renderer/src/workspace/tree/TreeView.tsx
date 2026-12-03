@@ -147,6 +147,9 @@ function addCommand(label: string, plan: PlannedEntry[]): UndoCommand {
       .reverse()
       .map((p) => ({ kind: 'delete', collection: p.collection, id: p.data._id })),
     redo: plan.map((p) => ({ kind: 'restore', collection: p.collection, id: p.data._id })),
+    // EX-2: the first entry planned is the one the action made (onDone opens it).
+    ...(plan[0] ? { touched: { collection: plan[0].collection, id: plan[0].data._id } } : {}),
+    verb: 'added',
   };
 }
 

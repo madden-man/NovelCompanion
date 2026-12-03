@@ -702,7 +702,7 @@ test('DS-7 Undo and Redo on the status bar and in the Edit menu undo one step ea
   const sitting = status().getByTestId('top-changes');
   await expect(sitting).toHaveText('This sitting');
   const history = await changes(page);
-  await expect(page.getByTestId('changes-popover')).toContainText('This sitting, newest first');
+  await expect(page.getByTestId('changes-popover').getByRole('heading')).toHaveText('This sitting');
   await expect(history.locator('li').first()).toContainText('Bram Sittings');
   await expect(history.locator('li.redo')).toHaveCount(0);
   await page.keyboard.press('Escape');

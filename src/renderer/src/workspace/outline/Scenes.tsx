@@ -783,7 +783,7 @@ export function SceneOutline(props: { onOpen: Open; title?: string }) {
     }
     const del = deleteCommand('chapters', id, row.title);
     const cmd: UndoCommand = {
-      label: del.label,
+      ...del,
       undo: [...del.undo, outlineOp(after, before)],
       redo: [...del.redo, outlineOp(before, after)],
     };

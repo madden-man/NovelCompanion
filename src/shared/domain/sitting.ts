@@ -100,6 +100,12 @@ const sameDay = (a: Date, b: Date) =>
   a.getMonth() === b.getMonth() &&
   a.getDate() === b.getDate();
 
+/** EX-2: a step's time in This sitting, "13:05", in the local zone. */
+export function stepTime(at: number): string {
+  const d = new Date(at);
+  return `${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
 /** "Tuesday 2 December", with the year when it is not `now`'s year; in the local zone. */
 function dayWords(d: Date, now: Date): string {
   const day = `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
@@ -118,7 +124,7 @@ export function sittingSummary(
 ): string {
   const start = new Date(startedAt);
   const today = new Date(now);
-  const time = `${two(start.getHours())}:${two(start.getMinutes())}`;
+  const time = stepTime(startedAt);
   const since = sameDay(start, today) ? time : `${time} on ${dayWords(start, today)}`;
   return `Since ${since}: ${clauses(counts) || 'nothing changed yet'}`;
 }
@@ -135,4 +141,48 @@ export function lastSittingLine(last: Sitting | null, now: Date): string | null 
   const ended = new Date(last.endedAt);
   if (!said || Number.isNaN(ended.getTime())) return null;
   return `Last sitting, ${dayWords(ended, now)}: ${said}.`;
+}
+
+/**
+ * EX-2: the notes of one sitting, one at a time. A note is sent only when
+ * the counts differ from the last one sent (every note raises `rev`, PH-9),
+ * never for a sitting that changed nothing, and a note asked for while one
+ * is on its way waits for it, then reads the counts again, so a caller that
+ * awaits `note` knows its counts have landed.
+ */
+export class SittingNotes {
+  private said: string | null = null;
+  private inflight: Promise<void> | null = null;
+
+  /** True when `counts` differ from the last counts sent. */
+  differs(counts: SittingCounts): boolean {
+    return JSON.stringify(counts) !== (this.said ?? '{}');
+  }
+
+  /**
+   * Send through `send` the counts `read` gives now, after any note still on
+   * its way. A failed send is tried again by the next note.
+   */
+  async note(
+    read: () => SittingCounts,
+    send: (counts: SittingCounts) => Promise<unknown>,
+  ): Promise<void> {
+    while (this.inflight) await this.inflight;
+    const counts = read();
+    if (!this.differs(counts)) return;
+    const was = this.said;
+    this.said = JSON.stringify(counts);
+    const sending: Promise<void> = send(counts)
+      .then(
+        () => undefined,
+        () => {
+          this.said = was;
+        },
+      )
+      .finally(() => {
+        if (this.inflight === sending) this.inflight = null;
+      });
+    this.inflight = sending;
+    await sending;
+  }
 }

@@ -15,9 +15,12 @@ import type { Op, UndoCommand, UndoIO } from '../../../shared/domain/undoRunner'
 import { undoIO } from '../../../shared/undoIO';
 import { questionCommand } from '../../../shared/domain/phoneQuestions';
 import { savedFieldText } from '../../../shared/domain/undoText';
+import { SittingNotes, sittingCounts } from '../../../shared/domain/sitting';
+import type { SittingCounts } from '../../../shared/domain/sitting';
 import { call, callIn, setWorkspaceBible, writesSettled } from '../api';
 import { entryChainsSettled } from './editable/chains';
 import { useCapabilities } from '../capabilities';
+import { useReadOnly } from '../connection';
 
 export type { Op, UndoCommand };
 
@@ -89,6 +92,8 @@ interface Undo {
   canUndo: boolean;
   canRedo: boolean;
   history: { undo: UndoCommand[]; redo: UndoCommand[] };
+  /** EX-2: the sitting's counts: the steps on the undo stack and those older than its limit. */
+  counts: SittingCounts;
   /** The last thing undo or redo did, or why it could not, or the last `toast`. */
   notice: string | null;
   /** A57: true while the notice is a toast that offers Undo; `UndoNotice` draws the button. */
@@ -109,6 +114,15 @@ interface Undo {
   /** Write every pending autosave now, for example before the app closes. */
   flush(): Promise<void>;
   /**
+   * EX-2: note the sitting's counts now when they changed since the last note,
+   * as the window closes (after the flush). Not a `beforeunload` listener:
+   * main gives a page two seconds to answer the close (`FLUSH_TIMEOUT_MS`,
+   * src/main/index.ts), and a `beforeunload` listener on a hung page would hold
+   * the window past it. A reload skips `app.closeRequested` and loses at most
+   * the last two seconds of counts.
+   */
+  noteSitting(): Promise<void>;
+  /**
    * Editors call this after a save with the stored entry. The focused field's
    * saved value changes only when that field belongs to the saved entry, and
    * then to the stored value, so typing elsewhere stays undoable (ED-3).
@@ -116,6 +130,8 @@ interface Undo {
   markSaved(saved: Record<string, unknown>): void;
   /** A57: the bible this workspace was opened on; its writes carry it (`callIn`). */
   bible: string | null;
+  /** EX-2: when this sitting began, in ms since the epoch: the bible's open in this window. */
+  startedAt: number;
   /**
    * A57: true while this workspace is mounted and its bible is the open one.
    * A timer, a retry or a write on leaving goes ahead only while it is true.
@@ -123,12 +139,17 @@ interface Undo {
   live(): boolean;
 }
 
+/** EX-2: the shortest time between two notes of the sitting's counts. */
+export const SITTING_NOTE_MS = 2_000;
+
 /** A registered flush: resolves to what it could not save as a string, else to anything. */
 export type Flush = () => Promise<unknown>;
 
 const UndoContext = createContext<Undo | null>(null);
 
 let openBibleFlush: (() => Promise<string[]>) | null = null;
+/** EX-2: the open bible's sitting note, sent once every pending write has settled. */
+let openBibleNote: (() => Promise<void>) | null = null;
 
 /** The longest a bible switch waits for pending writes before it gives up and stays. */
 export const SWITCH_SAVE_LIMIT_MS = 12_000;
@@ -155,6 +176,8 @@ export async function saveBeforeSwitch(): Promise<void> {
       await entryChainsSettled();
       problems.push(...(await writesSettled()));
     } while (await entryChainsSettled());
+    // EX-2: the counts, with every step those writes recorded, land before the bible closes.
+    if (openBibleNote) await openBibleNote();
     return problems;
   })();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -184,6 +207,10 @@ export function UndoProvider({ children, bible }: { children: ReactNode; bible?:
   const flushes = useRef(new Set<Flush>());
   // A58 U6: the phone never asks for the desk's claimed steps (a desk channel).
   const mayClaim = useCapabilities()('notebook.claimSteps');
+  // EX-2: only the desk notes a sitting (a desk channel); the phone keeps its own undo. A
+  // snapshot open read-only (ARCH-6) is not written.
+  const readOnly = useReadOnly() !== null;
+  const mayNote = useCapabilities()('sitting.note') && !readOnly;
   /** A57: this workspace's writes are the window's while it is mounted. */
   const alive = useRef(false);
   useLayoutEffect(() => {
@@ -195,6 +222,55 @@ export function UndoProvider({ children, bible }: { children: ReactNode; bible?:
     };
   }, [bible]);
   const live = useCallback(() => alive.current, []);
+  // EX-2: a sitting runs from the bible's open to its close or switch; `Workspace` mounts
+  // this provider once per bible (keyed by it), so its first render is the open.
+  const [startedAt] = useState(() => Date.now());
+  /** EX-2: steps that fell off the undo stack past its limit still count for the sitting. */
+  const dropped = useRef<UndoCommand[]>([]);
+  const countNow = useCallback(
+    () => sittingCounts([...dropped.current, ...manager.current.stack.history().undo.reverse()]),
+    [],
+  );
+  /** EX-2: the note waiting for its two seconds. */
+  const note = useRef<{ timer: ReturnType<typeof setTimeout> | null }>({ timer: null });
+  const noteCtx = useRef({ bible, startedAt, mayNote });
+  useEffect(() => {
+    noteCtx.current = { bible, startedAt, mayNote };
+  }, [bible, startedAt, mayNote]);
+  /** EX-2: this sitting's notes, one at a time, each to the bible it belongs to. */
+  const [notes] = useState(() => new SittingNotes());
+  /**
+   * EX-2: keep the sitting's counts as the bible's last sitting, only when
+   * they changed since the last note (every note raises `rev`, PH-9), and
+   * never a sitting that changed nothing.
+   */
+  const noteNow = useCallback(async () => {
+    const n = note.current;
+    if (n.timer) clearTimeout(n.timer);
+    n.timer = null;
+    const ctx = noteCtx.current;
+    if (!ctx.bible || !ctx.mayNote || !alive.current) return;
+    await notes.note(countNow, (counts) =>
+      callIn(ctx.bible ?? undefined, 'sitting.note', {
+        startedAt: new Date(ctx.startedAt).toISOString(),
+        endedAt: new Date().toISOString(),
+        counts,
+      }),
+    );
+  }, [countNow, notes]);
+  /** EX-2: a note at most every two seconds, after the change that asked for it. */
+  const noteSoon = useCallback(() => {
+    const n = note.current;
+    if (n.timer || !notes.differs(countNow())) return;
+    n.timer = setTimeout(() => void noteNow(), SITTING_NOTE_MS);
+  }, [countNow, noteNow, notes]);
+  useEffect(() => {
+    const n = note.current;
+    return () => {
+      if (n.timer) clearTimeout(n.timer);
+      n.timer = null;
+    };
+  }, []);
   const busy = useRef(Promise.resolve());
   /** The value the focused text field held when it was focused or last saved. */
   const savedValue = useRef<{ el: Element; value: string; nativeUndone: boolean } | null>(null);
@@ -202,6 +278,7 @@ export function UndoProvider({ children, bible }: { children: ReactNode; bible?:
     canUndo: false,
     canRedo: false,
     history: { undo: [] as UndoCommand[], redo: [] as UndoCommand[] },
+    counts: {} as SittingCounts,
   }));
   const [notice, setNoticeText] = useState<{ text: string; undo: boolean } | null>(null);
   const setNotice = useCallback(
@@ -215,12 +292,23 @@ export function UndoProvider({ children, bible }: { children: ReactNode; bible?:
   );
   const refresh = useCallback(() => {
     const s = manager.current.stack;
-    setSnapshot({ canUndo: s.canUndo, canRedo: s.canRedo, history: s.history() });
-  }, []);
+    setSnapshot({
+      canUndo: s.canUndo,
+      canRedo: s.canRedo,
+      history: s.history(),
+      counts: countNow(),
+    });
+    noteSoon();
+  }, [countNow, noteSoon]);
 
   const record = useCallback(
     (cmd: UndoCommand) => {
-      manager.current.record(cmd);
+      // EX-2: a step carries when it was made; one made without a time is made now.
+      const s = manager.current.stack;
+      const done = s.history().undo;
+      const oldest = done.length >= s.limit ? done[done.length - 1] : undefined;
+      if (oldest) dropped.current.push({ ...oldest, undo: [], redo: [] });
+      manager.current.record(cmd.at === undefined ? { ...cmd, at: Date.now() } : cmd);
       // A toast's Undo names the step before this one; it goes, the words stay.
       setNoticeText((n) => (n?.undo ? { text: n.text, undo: false } : n));
       refresh();
@@ -246,10 +334,12 @@ export function UndoProvider({ children, bible }: { children: ReactNode; bible?:
   }, []);
   useEffect(() => {
     openBibleFlush = flushForSwitch;
+    openBibleNote = noteNow;
     return () => {
       if (openBibleFlush === flushForSwitch) openBibleFlush = null;
+      if (openBibleNote === noteNow) openBibleNote = null;
     };
-  }, [flushForSwitch]);
+  }, [flushForSwitch, noteNow]);
 
   const step = useCallback(
     (direction: 'undo' | 'redo') => {
@@ -370,11 +460,26 @@ export function UndoProvider({ children, bible }: { children: ReactNode; bible?:
       toast,
       registerFlush,
       flush: flushAll,
+      noteSitting: noteNow,
       markSaved,
       bible: bible ?? null,
+      startedAt,
       live,
     }),
-    [record, step, notice, toast, registerFlush, flushAll, markSaved, snapshot, bible, live],
+    [
+      record,
+      step,
+      notice,
+      toast,
+      registerFlush,
+      flushAll,
+      noteNow,
+      markSaved,
+      snapshot,
+      bible,
+      startedAt,
+      live,
+    ],
   );
 
   return <UndoContext.Provider value={value}>{children}</UndoContext.Provider>;

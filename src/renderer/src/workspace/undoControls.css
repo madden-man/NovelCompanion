@@ -1,0 +1,45 @@
+/* EX-2: This sitting, the popover over the ribbon line (shell.css places it). */
+.changes-pop .sitting-title {
+  margin: 0;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.changes-pop .sitting-summary {
+  margin: 0;
+  color: var(--ink-2);
+}
+.changes-pop .sitting-steps {
+  max-height: none;
+  overflow: visible;
+}
+/* The time first: the row wears `caption`, which its ::before draws the time in; the
+   label after it wears `body`. */
+.sitting-steps li[data-time] {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.sitting-steps li[data-time]::before {
+  content: attr(data-time);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+.sitting-open {
+  all: unset;
+  cursor: pointer;
+  color: inherit;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sitting-open:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-soft);
+  text-underline-offset: 3px;
+}
+.sitting-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}

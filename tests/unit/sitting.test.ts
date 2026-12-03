@@ -3,10 +3,19 @@ import {
   lastSittingLine,
   sittingCounts,
   sittingNoun,
+  SittingNotes,
   sittingSummary,
+  stepTime,
 } from '../../src/shared/domain/sitting';
 import type { Command, SittingVerb } from '../../src/shared/domain/undo';
-import { editCommand } from '../../src/shared/domain/undoRunner';
+import {
+  createCommand,
+  deleteCommand,
+  editCommand,
+  restoreCommand,
+} from '../../src/shared/domain/undoRunner';
+import { mergeCommands } from '../../src/renderer/src/workspace/editable/model';
+import { listAddCommand, treeMoveCommand } from '../../src/shared/undoCommands';
 import type { EntryCollection } from '../../src/shared/schema';
 import { ENTRY_COLLECTIONS } from '../../src/shared/schema';
 import { Sitting, SittingsDoc } from '../../src/shared/sittings';
@@ -40,6 +49,89 @@ describe('EX-2 the steps of a sitting', () => {
     expect(cmd.verb).toBe('changed');
     expect(cmd.at).toBeGreaterThanOrEqual(before);
     expect(cmd.at).toBeLessThanOrEqual(Date.now());
+  });
+
+  test('EX-2 createCommand, deleteCommand and restoreCommand say added, removed and restored', () => {
+    const which = { collection: 'moments', id: 'M1' };
+    expect(createCommand('moments', 'M1', 'a moment')).toMatchObject({
+      touched: which,
+      verb: 'added',
+    });
+    expect(deleteCommand('moments', 'M1', 'a moment')).toMatchObject({
+      touched: which,
+      verb: 'removed',
+    });
+    expect(restoreCommand('moments', 'M1', 'a moment')).toMatchObject({
+      touched: which,
+      verb: 'restored',
+    });
+    expect(typeof createCommand('moments', 'M1', 'a moment').at).toBe('number');
+  });
+
+  test('EX-2 a question whose state turns decided is decided; any other edit of it is changed', () => {
+    const decide = editCommand('x', 'openQuestions', 'Q1', { state: 'open' }, { state: 'decided' });
+    expect(decide.verb).toBe('decided');
+    const reword = editCommand(
+      'x',
+      'openQuestions',
+      'Q1',
+      { state: 'decided', decision: 'a' },
+      { state: 'decided', decision: 'b' },
+    );
+    expect(reword.verb).toBe('changed');
+    const open = editCommand('x', 'openQuestions', 'Q1', { state: 'decided' }, { state: 'open' });
+    expect(open.verb).toBe('changed');
+  });
+
+  test('EX-2 a tree move of one person moves that character; a tidy of several is another change', () => {
+    const invoke = (() => Promise.resolve({})) as never;
+    const one = treeMoveCommand(
+      'Moved Ada',
+      invoke,
+      [{ id: 'A', before: null, after: { x: 1, y: 2 } }],
+      String,
+    );
+    expect(one).toMatchObject({ touched: { collection: 'characters', id: 'A' }, verb: 'moved' });
+    const many = treeMoveCommand(
+      'Tidied the tree layout',
+      invoke,
+      [
+        { id: 'A', before: null, after: { x: 1, y: 2 } },
+        { id: 'B', before: null, after: { x: 3, y: 2 } },
+      ],
+      String,
+    );
+    expect(many.touched).toBeUndefined();
+    expect(sittingCounts([many])).toEqual({ other: 1 });
+  });
+
+  test('EX-2 mergeCommands keeps the time and the one entry written, so an item added on the way does not make it another change', () => {
+    const invoke = (() => Promise.resolve({})) as never;
+    const added = {
+      ...listAddCommand(invoke, 'Kinds', 'kinds', { id: 'k', label: 'Move', parentId: null }),
+      at: 5,
+    };
+    const edit = editCommand(
+      'Changed Kind of a moment',
+      'moments',
+      'M1',
+      { kind: null },
+      { kind: 'k' },
+    );
+    const merged = mergeCommands(edit.label, added, edit);
+    expect(merged).toMatchObject({
+      at: 5,
+      touched: { collection: 'moments', id: 'M1' },
+      verb: 'changed',
+    });
+    expect(sittingCounts([merged])).toEqual({ 'changed moments': 1 });
+    const two = mergeCommands(
+      'Moved the boundary',
+      edit,
+      editCommand('x', 'moments', 'M2', { a: 1 }, { a: 2 }),
+    );
+    expect(two.touched).toBeUndefined();
+    expect(sittingCounts([two])).toEqual({ other: 1 });
   });
 
   test('EX-2 sittingCounts counts by verb and collection, and steps with no entry as other', () => {
@@ -90,6 +182,11 @@ describe('EX-2 the summary line', () => {
     step('chapters', 'changed'),
     step('openQuestions', 'decided'),
   ]);
+
+  test('EX-2 stepTime gives a step time as HH:MM in the local zone', () => {
+    expect(stepTime(START)).toBe('13:05');
+    expect(stepTime(new Date(2025, 11, 2, 9, 7).getTime())).toBe('09:07');
+  });
 
   test('EX-2 sittingSummary says the start time and each count, most first', () => {
     expect(sittingSummary(counts, START, LATER)).toBe(
@@ -165,5 +262,57 @@ describe('EX-2 the Last sitting line', () => {
     expect(Sitting.safeParse({ ...last, startedAt: 'yesterday' }).success).toBe(false);
     expect(Sitting.safeParse({ ...last, counts: { other: 1.5 } }).success).toBe(false);
     expect(Sitting.safeParse({ ...last, extra: true }).success).toBe(false);
+  });
+});
+
+describe('EX-2 the notes of a sitting', () => {
+  test('EX-2 a note asked for while one is on its way waits for it, then sends only what changed', async () => {
+    const sent: { counts: Record<string, number>; done: () => void }[] = [];
+    const notes = new SittingNotes();
+    const send = (c: Record<string, number>) =>
+      new Promise<void>((done) => sent.push({ counts: c, done }));
+    let counts: Record<string, number> = { 'added moments': 1 };
+    const first = notes.note(() => counts, send);
+    await Promise.resolve();
+    expect(sent).toHaveLength(1);
+    // The same counts asked for again (a close while the timer's note is out): it waits.
+    let secondLanded = false;
+    const second = notes.note(() => counts, send).then(() => (secondLanded = true));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(secondLanded).toBe(false);
+    expect(sent).toHaveLength(1);
+    sent[0]!.done();
+    await first;
+    await second;
+    expect(secondLanded).toBe(true);
+    expect(sent).toHaveLength(1);
+    // Counts that changed meanwhile are sent once the earlier note has landed.
+    counts = { 'added moments': 1, 'changed chapters': 1 };
+    const third = notes.note(() => counts, send);
+    const fourth = notes.note(() => counts, send);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sent).toHaveLength(2);
+    expect(sent[1]!.counts).toEqual(counts);
+    sent[1]!.done();
+    await Promise.all([third, fourth]);
+    expect(sent).toHaveLength(2);
+  });
+
+  test('EX-2 nothing is noted for a sitting that changed nothing, and a failed note is tried again', async () => {
+    const sent: Record<string, number>[] = [];
+    let fail = true;
+    const notes = new SittingNotes();
+    const send = async (counts: Record<string, number>) => {
+      sent.push(counts);
+      if (fail) throw new Error('offline');
+    };
+    await notes.note(() => ({}), send);
+    expect(sent).toEqual([]);
+    await notes.note(() => ({ other: 1 }), send);
+    expect(notes.differs({ other: 1 })).toBe(true);
+    fail = false;
+    await notes.note(() => ({ other: 1 }), send);
+    expect(sent).toEqual([{ other: 1 }, { other: 1 }]);
+    expect(notes.differs({ other: 1 })).toBe(false);
   });
 });
