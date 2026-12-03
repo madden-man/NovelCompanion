@@ -143,7 +143,7 @@ async function openEntry(section: string, name: RegExp): Promise<void> {
 
 test('ARCH-8 a fresh install opens with no bibles, and a new empty bible is made with the New bible form', async () => {
   await expect(page).toHaveTitle('Novel Companion');
-  await expect(page.getByTestId('no-bibles')).toHaveText('No bibles yet');
+  await expect(page.getByTestId('no-bibles')).toHaveText('No bibles yet.');
   await page.getByLabel('Name').fill('Scratch');
   await page.getByRole('button', { name: 'Create bible' }).click();
   await page.getByRole('button', { name: 'Open Scratch' }).click();

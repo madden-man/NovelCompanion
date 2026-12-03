@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { SHORTCUTS, SHORTCUT_IDS, ariaKeys, keys } from '../../src/shared/shortcuts';
+import type { ShortcutId } from '../../src/shared/shortcuts';
 
 const ROOT = join(import.meta.dirname, '../..');
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
@@ -15,11 +16,22 @@ function tsxUnder(dir: string): string[] {
   });
 }
 
-/** The text of every literal `<kbd>` in the renderer today. */
+/** Every `<kbd>` in the renderer's sources: its file and what is between the tags. */
+const kbdSites = tsxUnder('src/renderer/src').flatMap((f) =>
+  [...read(f).matchAll(/<kbd[^>]*>([\s\S]*?)<\/kbd>/g)].map((m) => ({
+    file: f.replace('src/renderer/src/', ''),
+    inner: m[1]!.trim(),
+  })),
+);
+/** A site that reads the table, `<kbd>{keys('capture')}</kbd>`, gives its id. */
+const tableId = (inner: string) => /^\{keys\('([A-Za-z]+)'\)\}$/.exec(inner)?.[1];
+
+/** The text every `<kbd>` in the renderer prints: a literal, or the table's keys for the id it reads. */
 const kbdTexts = new Set(
-  tsxUnder('src/renderer/src').flatMap((f) =>
-    [...read(f).matchAll(/<kbd[^>]*>([^<{]+)<\/kbd>/g)].map((m) => m[1]!.trim()),
-  ),
+  kbdSites.map(({ inner }) => {
+    const id = tableId(inner);
+    return id ? keys(id as ShortcutId) : inner;
+  }),
 );
 
 describe('EX-7 the shortcuts table', () => {
@@ -39,8 +51,10 @@ describe('EX-7 the shortcuts table', () => {
       F2: 'Rename',
       'Cmd ]': 'Indent a scene',
       'Cmd [': 'Outdent a scene',
-      'Alt Up': 'Move the chapter up',
-      'Alt Down': 'Move the chapter down',
+      Up: 'Move the chapter up',
+      Down: 'Move the chapter down',
+      'Alt Up': 'Move the list item up',
+      'Alt Down': 'Move the list item down',
       Esc: 'Close',
     });
     expect(keys('capture')).toBe('Cmd K');
@@ -106,5 +120,67 @@ describe('EX-7 the shortcuts table', () => {
       /if \(!\(e\.metaKey \|\| e\.ctrlKey\) \|\| !e\.shiftKey \|\| e\.altKey\) return;\s*if \(e\.key\.toLowerCase\(\) !== 'l'\) return;/,
     );
     expect(keys('lectern')).toBe('Cmd Shift L');
+  });
+
+  test('EX-7 the table and the key handling agree on the chapter keys and the list item keys', () => {
+    // A focused chapter bar moves with plain Up and Down (and Delete trashes it), no modifier.
+    const scenes = read('src/renderer/src/workspace/outline/Scenes.tsx');
+    expect(scenes).toMatch(
+      /if \(e\.metaKey \|\| e\.ctrlKey \|\| e\.altKey \|\| e\.shiftKey\) return;\s*if \(e\.key === 'ArrowUp' \|\| e\.key === 'ArrowDown'\) \{\s*e\.preventDefault\(\);\s*p\.onSwap\(e\.key === 'ArrowUp' \? -1 : 1\);/,
+    );
+    expect(scenes).toContain(
+      `aria-keyshortcuts="${ariaKeys('chapterUp')} ${ariaKeys('chapterDown')} Delete"`,
+    );
+    expect([keys('chapterUp'), keys('chapterDown')]).toEqual(['Up', 'Down']);
+    // A list item's grip moves with Alt Up and Alt Down (IP-8).
+    const lists = read('src/renderer/src/workspace/listsScreen.tsx');
+    expect(lists).toMatch(
+      /if \(!e\.altKey \|\| e\.metaKey \|\| e\.ctrlKey \|\| ro\.off\) return;\s*if \(e\.key !== 'ArrowUp' && e\.key !== 'ArrowDown'\) return;/,
+    );
+    expect(lists).toContain(`aria-keyshortcuts="${ariaKeys('listUp')} ${ariaKeys('listDown')}"`);
+    expect([keys('listUp'), keys('listDown')]).toEqual(['Alt Up', 'Alt Down']);
+  });
+
+  test('EX-7 every kbd site under src/renderer/src prints a key the table knows or a bare Enter', () => {
+    // Keys the table does not hold, each kept as the site prints it: the year grid's bar steps with
+    // the arrows and deletes with Del; the switcher's ⏎ is decorative beside "Create and open"; the
+    // chapter menu prints each item's glyph (Scenes.tsx), hidden from screen readers, which hear
+    // its aria-keyshortcuts.
+    const outside: Record<string, string[]> = {
+      'workspace/timeline/gridShared.tsx': ['←', '→', 'Del'],
+      'bibleMenu.tsx': ['⏎'],
+      'workspace/outline/ChapterMenu.tsx': ['{it.keys}'],
+      'workspace/settingsGroups.tsx': ['{s.keys}'],
+    };
+    const odd: string[] = [];
+    for (const { file, inner } of kbdSites) {
+      const id = tableId(inner);
+      if (id) {
+        if (!(SHORTCUT_IDS as readonly string[]).includes(id)) odd.push(`${file}: ${id}`);
+        continue;
+      }
+      if (inner === 'Enter' || outside[file]?.includes(inner)) continue;
+      odd.push(`${file}: ${inner}`);
+    }
+    expect(odd).toEqual([]);
+    // No site prints a table key as a literal: each reads it from the table.
+    const literal = kbdSites.filter(({ inner }) => SHORTCUTS.some((s) => s.keys === inner));
+    expect(literal).toEqual([]);
+    // The sites the table was written from, each reading its row.
+    const reads = (file: string) =>
+      kbdSites.filter((k) => k.file === file).map((k) => tableId(k.inner) ?? k.inner);
+    expect(reads('workspace/Workspace.tsx')).toEqual(['year']);
+    expect(reads('workspace/capture.tsx')).toEqual(['capture', 'Enter', 'askInstead', 'file']);
+    expect(reads('workspace/claude.tsx')).toEqual(['ask', 'file']);
+    expect(reads('workspace/undo.tsx')).toEqual(['undo']);
+    expect(reads('workspace/sessions/lectern.tsx')).toEqual(['close']);
+    expect(reads('workspace/sessions/relevant.tsx')).toEqual(['lectern']);
+    expect(reads('workspace/timeline/gridShared.tsx')).toEqual(['←', '→', 'rename', 'Del']);
+    // The Settings group prints every row of the table.
+    expect(read('src/renderer/src/workspace/settingsGroups.tsx')).toMatch(
+      /SHORTCUTS\.map\(\(s\) => \([\s\S]*?<kbd>\{s\.keys\}<\/kbd>[\s\S]*?\{s\.does\}/,
+    );
+    // Fourteen files hold key caps, the Settings group besides.
+    expect(new Set(kbdSites.map((k) => k.file)).size).toBe(15);
   });
 });

@@ -20,6 +20,7 @@ import type { RichTextHandle } from './richText/RichText';
 import { Editable, useEditableSave, valueCommand } from './editable';
 import { ConfirmLine } from './housekeeping';
 import './claude.css';
+import { keys } from '../../../shared/shortcuts';
 
 /**
  * Claude in the workspace (AI-1, AI-2, AI-6, AI-7): the question panel, the
@@ -437,7 +438,7 @@ export function AskClaudeButton() {
       onClick={claudeNav.togglePanel}
       data-testid="ask-claude"
     >
-      Ask Claude <kbd>Cmd J</kbd>
+      Ask Claude <kbd>{keys('ask')}</kbd>
     </button>
   );
 }
@@ -763,7 +764,7 @@ function ClaudePanel() {
             {...ro.tip}
             data-testid="claude-send"
           >
-            Ask <kbd>Cmd Enter</kbd>
+            Ask <kbd>{keys('file')}</kbd>
           </button>
           {running && (
             <button

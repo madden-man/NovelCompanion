@@ -43,8 +43,10 @@ import { ImprintProvider, useImprint } from '../appearance';
 import { railName } from '../../../shared/imprints';
 import type { RailScreen } from '../../../shared/imprints';
 import { PhoneFrame } from './phone/PhoneFrame';
+import { Icon } from '../icons';
 import type { PhoneChooser } from './phone/PhoneFrame';
 import './shell.css';
+import { keys } from '../../../shared/shortcuts';
 
 type View =
   | {
@@ -201,6 +203,7 @@ function Frame({ bibles }: { bibles: ReactNode }) {
       aria-current={active ? 'page' : undefined}
       onClick={onClick}
     >
+      <Icon name={screen} size={18} className="rail-icon" />
       {name(screen)}
     </button>
   );
@@ -482,7 +485,7 @@ function StatusBar() {
         <UndoNotice />
       </span>
       <button type="button" className="btn small" onClick={story.openDialog}>
-        Story time <kbd>Cmd T</kbd>
+        Story time <kbd>{keys('year')}</kbd>
       </button>
       <div className="status-actions">
         <UndoControls />

@@ -21,6 +21,7 @@ import { call, callIn, setWorkspaceBible, writesSettled } from '../api';
 import { entryChainsSettled } from './editable/chains';
 import { useCapabilities } from '../capabilities';
 import { useReadOnly } from '../connection';
+import { keys } from '../../../shared/shortcuts';
 
 export type { Op, UndoCommand };
 
@@ -502,7 +503,7 @@ export function UndoNotice() {
           data-testid="undo-notice-undo"
           onClick={() => void undo.undo()}
         >
-          Undo <kbd>Cmd Z</kbd>
+          Undo <kbd>{keys('undo')}</kbd>
         </button>
       )}
     </>

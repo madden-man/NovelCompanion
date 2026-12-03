@@ -26,6 +26,7 @@ import { WriteFieldset, useWriteGuard } from '../connection';
 import { useBibleSettings } from './bibleSettings';
 import { useUndo } from './undo';
 import { Editable } from './editable';
+import { SHORTCUTS } from '../../../shared/shortcuts';
 import './vocab.css';
 import './settings.css';
 
@@ -625,5 +626,24 @@ export function BibleVocabularySettings() {
       <TemplateSettings />
       <EraDefaultSettings />
     </WriteFieldset>
+  );
+}
+
+/** A60 (EX-7): every shortcut the app has, its key cap and what it does, from the one table. Desk only. */
+export function ShortcutSettings() {
+  return (
+    <div className="panel stack tight" data-testid="settings-shortcuts">
+      <h3>Shortcuts</h3>
+      <dl className="shortcut-list">
+        {SHORTCUTS.map((s) => (
+          <div key={s.id} className="shortcut-row" data-testid={`shortcut-${s.id}`}>
+            <dt>
+              <kbd>{s.keys}</kbd>
+            </dt>
+            <dd>{s.does}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

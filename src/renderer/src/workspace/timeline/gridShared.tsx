@@ -45,6 +45,7 @@ import { isPhone } from '../../phone';
 import { installHoldGuard, useHold } from '../phone/hold';
 import { decadeLines, storyLineX, useAxisSlide, writingExtent } from './yearAxis';
 import './grid.css';
+import { keys } from '../../../../shared/shortcuts';
 
 /**
  * What the year grids share (SM-8 World events, SM-9 Backstory): the viewport
@@ -618,7 +619,7 @@ function MarkerBar(props: {
               aria-label="Rename"
               onClick={() => ctl.startRename(m.id)}
             >
-              Rename <kbd>F2</kbd>
+              Rename <kbd>{keys('rename')}</kbd>
             </button>
           )}
           <button

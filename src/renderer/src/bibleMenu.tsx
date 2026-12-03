@@ -1,10 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { Imprint } from '../../shared/imprints';
+import { ShelfCard } from './shelfCard';
 import './bibleMenu.css';
 
 interface BibleRef {
   id: string;
   name: string;
+  /** A60 (EX-10): the imprint the bible's card wears; absent while only the open bible is known. */
+  imprint?: Imprint;
 }
 
 /**
@@ -130,17 +134,16 @@ export function BibleMenu(props: {
           data-testid="bible-menu"
         >
           {bibles.map((b) => (
-            <button
+            <ShelfCard
               key={b.id}
-              type="button"
+              compact
+              name={b.name}
+              imprint={b.imprint}
               data-row
-              className="bible-menu-row"
               aria-current={b.id === current.id ? 'true' : undefined}
               disabled={busy}
               onClick={() => void pick(b.id)}
-            >
-              {b.name}
-            </button>
+            />
           ))}
           {canCreate && (
             <form className="bible-menu-new" onSubmit={(e) => void submit(e)}>

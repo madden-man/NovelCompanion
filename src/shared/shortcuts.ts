@@ -19,6 +19,8 @@ export const SHORTCUT_IDS = [
   'outdent',
   'chapterUp',
   'chapterDown',
+  'listUp',
+  'listDown',
   'close',
 ] as const;
 export type ShortcutId = (typeof SHORTCUT_IDS)[number];
@@ -45,8 +47,10 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'rename', keys: 'F2', does: 'Rename', aria: 'F2' },
   { id: 'indent', keys: 'Cmd ]', does: 'Indent a scene', aria: 'Meta+]' },
   { id: 'outdent', keys: 'Cmd [', does: 'Outdent a scene', aria: 'Meta+[' },
-  { id: 'chapterUp', keys: 'Alt Up', does: 'Move the chapter up', aria: 'Alt+ArrowUp' },
-  { id: 'chapterDown', keys: 'Alt Down', does: 'Move the chapter down', aria: 'Alt+ArrowDown' },
+  { id: 'chapterUp', keys: 'Up', does: 'Move the chapter up', aria: 'ArrowUp' },
+  { id: 'chapterDown', keys: 'Down', does: 'Move the chapter down', aria: 'ArrowDown' },
+  { id: 'listUp', keys: 'Alt Up', does: 'Move the list item up', aria: 'Alt+ArrowUp' },
+  { id: 'listDown', keys: 'Alt Down', does: 'Move the list item down', aria: 'Alt+ArrowDown' },
   { id: 'close', keys: 'Esc', does: 'Close', aria: 'Escape' },
 ];
 
