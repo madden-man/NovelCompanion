@@ -509,8 +509,9 @@ const releaseOpens = () =>
     const waiting = seen.waiting ?? [];
     seen.waiting = null;
     for (const go of waiting) go();
-    seen.restoreOpen?.();
   });
+const restoreOpens = () =>
+  app.evaluate(() => (globalThis as { restoreOpen?: () => void }).restoreOpen?.());
 
 test('EX-10 the switcher opens a bible from a card and the open is single-flight', async () => {
   await expect(page.getByTestId('current-bible')).toHaveText('East Winds');
@@ -553,15 +554,13 @@ test('EX-10 the switcher opens a bible from a card and the open is single-flight
       'aria-busy',
       'true',
     );
-    await page
-      .getByRole('button', { name: 'Open Tide Lines' })
-      .first()
-      .click({ force: true, noWaitAfter: true });
-    expect(await opensSeen()).toBe(1);
   } finally {
     await releaseOpens();
   }
+  // Counted until the open has landed, so a stray second request would have arrived by now.
   await expect(page.getByTestId('current-bible')).toHaveText('Tide Lines');
+  expect(await opensSeen()).toBe(1);
+  await restoreOpens();
   expect((await page.evaluate(() => window.api.invoke('bible.current', {}))).bible?.id).toBe(
     'tide-lines',
   );
@@ -657,4 +656,24 @@ test("EX-10 the chooser is a shelf of cards, each dressed in its bible's imprint
     'true',
   );
   await expect(page.getByRole('button', { name: 'Open now' })).toBeDisabled();
+});
+
+test('EX-10 two clicks on a chooser card in one tick open the bible once', async () => {
+  // The chooser under Bibles, East Winds open; both clicks land before React draws the busy state.
+  await rail(page, 'Bibles').click();
+  const card = page.getByRole('button', { name: 'Open Tide Lines' }).first();
+  await expect(card).toBeEnabled();
+  await holdOpens();
+  try {
+    await card.evaluate((b: HTMLButtonElement) => {
+      b.click();
+      b.click();
+    });
+    await expect(page.getByTestId('bible-menu-button')).toHaveAttribute('aria-busy', 'true');
+  } finally {
+    await releaseOpens();
+  }
+  await expect(page.getByTestId('current-bible')).toHaveText('Tide Lines');
+  expect(await opensSeen()).toBe(1);
+  await restoreOpens();
 });

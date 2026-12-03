@@ -82,8 +82,11 @@ function Shell() {
   // While a bible opens (its migrations can take seconds), every Open button waits,
   // so a second click cannot start a second open of the same bible.
   const [opening, setOpening] = useState(false);
+  // EX-10: the guard is a ref too, so two clicks in one tick (before the busy state draws) open once.
+  const openingNow = useRef(false);
   const open = async (id: string) => {
-    if (opening) return;
+    if (opening || openingNow.current) return;
+    openingNow.current = true;
     setError(null);
     setOpening(true);
     try {
@@ -95,6 +98,7 @@ function Shell() {
     } catch (e) {
       setError(plainError(e));
     } finally {
+      openingNow.current = false;
       setOpening(false);
     }
   };

@@ -33,10 +33,7 @@
 .shelf-card:focus-within {
   box-shadow: var(--shadow-1);
 }
-.shelf-card:has(> .shelf-card-open[aria-pressed='true']) {
-  border-color: var(--accent);
-  box-shadow: inset 2px 0 0 var(--accent);
-}
+.shelf-card:has(> .shelf-card-open[aria-pressed='true']),
 .shelf-card:has(> .shelf-card-open[aria-current='true']) {
   background: var(--accent-soft);
   box-shadow: inset 2px 0 0 var(--accent);
