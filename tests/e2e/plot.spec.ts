@@ -1487,7 +1487,7 @@ test('GL-1 a term that breaks the language system is flagged and listed, and the
   );
 });
 
-test('GL-3 a name with a term links to it; a run with no term offers Add to glossary', async () => {
+test('GL-3 EX-4 a name with a term links to it; a run with no term offers Add to glossary, which opens the term on Your words', async () => {
   await rail(page, 'Characters').click();
   await page
     .getByTestId('entry-list')
@@ -1517,6 +1517,10 @@ test('GL-3 a name with a term links to it; a run with no term offers Add to glos
   await expect(tip).toBeVisible();
   await expect(tip).toContainText('Not in the glossary yet.');
   await tip.getByRole('button', { name: 'Add to glossary' }).click();
+  // EX-4: the new term opens on the words screen's Your words, its editor under its row.
+  await expect(page.getByTestId('words-tab-yours')).toHaveAttribute('aria-selected', 'true');
+  const termEditor = page.getByTestId('glossary-table').getByTestId('term-editor');
+  await expect(termEditor.getByRole('heading', { name: '文测' })).toBeVisible();
   await expect(page.getByTestId('editor').getByRole('heading', { name: '文测' })).toBeVisible();
   await expect
     .poll(async () =>

@@ -87,21 +87,20 @@ function YearField(props: {
   );
 }
 
-export type CultureTab = 'communities' | 'eras' | 'places' | 'glossary';
+export type CultureTab = 'communities' | 'eras' | 'places';
 
 const TABS: { tab: CultureTab; label: string }[] = [
   { tab: 'communities', label: 'Communities' },
   { tab: 'eras', label: 'Eras' },
   { tab: 'places', label: 'Places' },
-  { tab: 'glossary', label: 'Glossary' },
 ];
 
 /**
  * SM-11: Cultural data. Tab Communities: one community at a time, its
  * description, and its cultural lines for a unit of years by age group,
  * edited in place (A41, A42, IP-10). Tab Eras: the era states, edited in
- * place. Tabs Places and Glossary (IP-13): the place tree and the glossary
- * table, the same components the App menu opens.
+ * place. Tab Places (IP-13): the place tree, the component the App menu
+ * opens. EX-4: the Glossary tab moved to the words screen's Your words.
  */
 export function CulturalDataView(props: {
   tab: CultureTab;
@@ -158,7 +157,6 @@ export function CulturalDataView(props: {
           {props.tab === 'communities' && <CommunityView />}
           {props.tab === 'eras' && <ErasView />}
           {props.tab === 'places' && <PlacesView embedded />}
-          {props.tab === 'glossary' && <GlossaryTable embedded />}
         </div>
       </div>
     </div>
@@ -1425,22 +1423,30 @@ export function RomanizationView() {
  * characters shows the meaning. IP-13: the term, its romanization, its
  * language and its meaning edit in place (one undo step each), and New term
  * adds one. A43: Edit opens the term's editor in a row under its own, for
- * every other field. The App menu's Glossary table and the Glossary tab of
- * Cultural data (`embedded`) are this one view.
+ * every other field. The App menu's Glossary table and the words screen's
+ * Your words (`embedded`, EX-4) are this one view; there `language` narrows
+ * the rows to one language and `openTerm` opens a term's editor at once.
  */
-export function GlossaryTable(props: { embedded?: boolean } = {}) {
+export function GlossaryTable(
+  props: { embedded?: boolean; language?: string | null; openTerm?: string } = {},
+) {
   const terms = useEntries('glossaryTerms');
   const undo = useUndo();
   const ro = useWriteGuard();
-  const [open, setOpen] = useState<Picked | null>(null);
+  const [open, setOpen] = useState<Picked | null>(
+    props.openTerm ? { collection: 'glossaryTerms', id: props.openTerm } : null,
+  );
   const asPage = useOpenAsPage();
   const languages = useList('languages');
   const addLanguage = useListAddNew('languages');
   const titleId = useId();
   const Heading = props.embedded ? 'h3' : 'h2';
   const rows = useMemo(
-    () => [...terms].sort((a, b) => String(a.characters).localeCompare(String(b.characters))),
-    [terms],
+    () =>
+      terms
+        .filter((t) => !props.language || t.language === props.language)
+        .sort((a, b) => String(a.characters).localeCompare(String(b.characters))),
+    [terms, props.language],
   );
   /** The title follows the characters while it still matches them (the title is what lists show). */
   const titleFollows = (next: unknown, entry: Record<string, unknown>) =>

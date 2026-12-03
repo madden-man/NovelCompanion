@@ -70,7 +70,7 @@ type View =
   /** SM-11: cultural entries by community, and the era states. */
   | { kind: 'culture'; tab: CultureTab }
   /** A42, WT-1: synonyms, rhymes and related words. */
-  | { kind: 'words'; tab?: WordsTab }
+  | { kind: 'words'; tab?: WordsTab; termId?: string; at?: number }
   /** SM-10, DS-9: Relevant to Session, the Desk: first in the rail and the screen a bible opens on. */
   | { kind: 'relevant' }
   | { kind: 'trash' }
@@ -207,7 +207,10 @@ function Frame({ bibles }: { bibles: ReactNode }) {
   );
 
   return (
-    <ZhNavProvider value={open}>
+    <ZhNavProvider
+      value={open}
+      glossary={(id) => setView({ kind: 'words', tab: 'yours', termId: id, at: Date.now() })}
+    >
       <CloseFlush />
       <CaptureBox />
       <LecternHost />
@@ -380,9 +383,11 @@ function Frame({ bibles }: { bibles: ReactNode }) {
           />
         ) : view.kind === 'words' ? (
           <WritingToolsScreen
+            key={view.at}
             title={name('words')}
             tab={view.tab}
             onTab={(tab) => setView({ kind: 'words', tab })}
+            termId={view.termId}
           />
         ) : view.kind === 'places' || view.kind === 'romanization' || view.kind === 'glossary' ? (
           <ReferenceScreen key={view.kind} kind={view.kind} />

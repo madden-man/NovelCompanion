@@ -1012,9 +1012,9 @@ test('A57 a place description edited in place keeps its paragraphs, and its Chin
   await invoke('entry.delete', { collection: 'places', id: entry._id });
 });
 
-test('IP-13 the Glossary tab is the glossary table: New term adds one, and term, romanization, language and meaning edit in place', async () => {
-  await screenTab(page, 'Cultural data', 'Glossary');
-  const table = page.getByTestId('cultural-data').getByTestId('glossary-table');
+test('IP-13 EX-4 Your words is the glossary table: New term adds one, and term, romanization, language and meaning edit in place', async () => {
+  await screenTab(page, 'Writing tools', 'Your words');
+  const table = page.getByTestId('writing-tools-screen').getByTestId('glossary-table');
   await expect(table.getByRole('heading', { name: 'Glossary' })).toBeVisible();
   await table.getByPlaceholder('Characters of a new term').fill('饺子');
   await table.getByRole('button', { name: 'New term' }).click();
@@ -1283,8 +1283,8 @@ test('A57 with no language yet, the Glossary and Romanization screens add one in
   }
   await expect.poll(async () => (await languages()).length).toBe(0);
   // Glossary: the New term row gives way to a New language row.
-  await screenTab(page, 'Cultural data', 'Glossary');
-  const table = page.getByTestId('cultural-data').getByTestId('glossary-table');
+  await screenTab(page, 'Writing tools', 'Your words');
+  const table = page.getByTestId('writing-tools-screen').getByTestId('glossary-table');
   await expect(table.locator('.lede')).toHaveCount(0);
   await expect(table).not.toContainText('Lists screen');
   const add = table.getByTestId('glossary-add-language');

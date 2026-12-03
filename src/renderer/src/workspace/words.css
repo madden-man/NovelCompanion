@@ -94,3 +94,41 @@
   line-height: 24px;
   font-weight: 600;
 }
+
+/* EX-4: Your words. The Language row: Everything, then one chip per language among the terms. */
+.ww-languages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ww-languages-label {
+  color: var(--ink-2);
+  margin-right: var(--space-1);
+}
+.ww-chip {
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+  transition: background-color 120ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.ww-chip:hover {
+  border-color: var(--line-strong);
+}
+.ww-chip[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.ww-chip:active {
+  background: color-mix(in srgb, var(--surface-2) 94%, var(--ink));
+}
+.ww-chip[aria-pressed='true']:active {
+  background: color-mix(in srgb, var(--accent-soft) 94%, var(--ink));
+}
+.ww-chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
