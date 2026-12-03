@@ -100,6 +100,12 @@ const sameDay = (a: Date, b: Date) =>
   a.getMonth() === b.getMonth() &&
   a.getDate() === b.getDate();
 
+/** EX-2: a step's time in This sitting, "13:05", in the local zone. */
+export function stepTime(at: number): string {
+  const d = new Date(at);
+  return `${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
 /** "Tuesday 2 December", with the year when it is not `now`'s year; in the local zone. */
 function dayWords(d: Date, now: Date): string {
   const day = `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
@@ -118,7 +124,7 @@ export function sittingSummary(
 ): string {
   const start = new Date(startedAt);
   const today = new Date(now);
-  const time = `${two(start.getHours())}:${two(start.getMinutes())}`;
+  const time = stepTime(startedAt);
   const since = sameDay(start, today) ? time : `${time} on ${dayWords(start, today)}`;
   return `Since ${since}: ${clauses(counts) || 'nothing changed yet'}`;
 }

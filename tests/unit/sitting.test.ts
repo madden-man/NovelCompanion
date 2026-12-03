@@ -4,6 +4,7 @@ import {
   sittingCounts,
   sittingNoun,
   sittingSummary,
+  stepTime,
 } from '../../src/shared/domain/sitting';
 import type { Command, SittingVerb } from '../../src/shared/domain/undo';
 import {
@@ -180,6 +181,11 @@ describe('EX-2 the summary line', () => {
     step('chapters', 'changed'),
     step('openQuestions', 'decided'),
   ]);
+
+  test('EX-2 stepTime gives a step time as HH:MM in the local zone', () => {
+    expect(stepTime(START)).toBe('13:05');
+    expect(stepTime(new Date(2025, 11, 2, 9, 7).getTime())).toBe('09:07');
+  });
 
   test('EX-2 sittingSummary says the start time and each count, most first', () => {
     expect(sittingSummary(counts, START, LATER)).toBe(
