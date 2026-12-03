@@ -19,6 +19,7 @@ import { usePhone } from '../../phone';
 import { useImprint } from '../../appearance';
 import { railName } from '../../../../shared/imprints';
 import './phone.css';
+import { keys } from '../../../../shared/shortcuts';
 
 export type BriefInput = Request<'session.relevant'>['input'];
 
@@ -332,7 +333,7 @@ export function RelevantView({
                 onClick={(e) => openLectern(e.currentTarget)}
                 data-testid="open-lectern"
               >
-                Open the lectern <kbd>Cmd Shift L</kbd>
+                Open the lectern <kbd>{keys('lectern')}</kbd>
               </button>
             </div>
           </div>

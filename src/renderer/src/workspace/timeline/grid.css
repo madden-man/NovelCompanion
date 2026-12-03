@@ -218,10 +218,6 @@
 .wg-bar-btn.danger {
   color: var(--critical-ink);
 }
-.wg-bar-btn kbd {
-  font-size: 12px;
-  padding: 0 3px;
-}
 .wg-bar-ask {
   padding: 0 4px;
   font-weight: 600;

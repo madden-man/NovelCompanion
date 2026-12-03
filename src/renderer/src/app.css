@@ -7,6 +7,19 @@
   padding-block: 24px;
 }
 
+/* A60 (EX-7): the key cap, the one rule for every <kbd>: mono on surface-2, a line edge, radius-xs. */
+kbd {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 400;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  padding: 0 var(--space-1);
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
 /* Workspace (M1, A43): rail, list, editor; no inspector column outside the tree. Colors come only from theme tokens. */
 body {
   background: var(--bg);

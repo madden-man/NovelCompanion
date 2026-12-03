@@ -8,6 +8,7 @@ import { span } from '../timeline/common';
 import { deskStrand, stripEvents } from './common';
 import type { SelectionView } from './common';
 import './lectern.css';
+import { keys } from '../../../../shared/shortcuts';
 
 type Strand = SelectionView['strands'][number];
 type Writing = { chapterId?: string; strandId?: string } | null;
@@ -290,7 +291,7 @@ export function Lectern(props: {
             onClick={onClose}
             data-testid="lectern-close"
           >
-            Back to the desk <kbd>Esc</kbd>
+            Back to the desk <kbd>{keys('close')}</kbd>
           </button>
         </div>
       </div>

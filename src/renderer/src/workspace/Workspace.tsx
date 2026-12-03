@@ -46,6 +46,7 @@ import { PhoneFrame } from './phone/PhoneFrame';
 import { Icon } from '../icons';
 import type { PhoneChooser } from './phone/PhoneFrame';
 import './shell.css';
+import { keys } from '../../../shared/shortcuts';
 
 type View =
   | {
@@ -481,7 +482,7 @@ function StatusBar() {
         <UndoNotice />
       </span>
       <button type="button" className="btn small" onClick={story.openDialog}>
-        Story time <kbd>Cmd T</kbd>
+        Story time <kbd>{keys('year')}</kbd>
       </button>
       <div className="status-actions">
         <UndoControls />

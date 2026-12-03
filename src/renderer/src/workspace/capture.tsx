@@ -47,6 +47,7 @@ import type { CaptureBible, FactChoice } from './captureLocal';
 import { ClaudeKeyField, FactCard } from './captureChips';
 import type { FactStand } from './captureChips';
 import './capture.css';
+import { keys } from '../../../shared/shortcuts';
 
 /**
  * Capture (KB-6, KB-7, A34, A48): Cmd+K, or Add in the status bar, opens a box
@@ -147,7 +148,7 @@ export function CaptureButton() {
       onClick={() => captureNav.open()}
       data-testid="capture-add"
     >
-      Add <kbd>Cmd K</kbd>
+      Add <kbd>{keys('capture')}</kbd>
     </button>
   );
 }
@@ -1450,7 +1451,7 @@ function CaptureDialog(props: {
                   onClick={() => props.onSend(true)}
                   data-testid="capture-send-all"
                 >
-                  Ask Claude instead <kbd>Alt Enter</kbd>
+                  Ask Claude instead <kbd>{keys('askInstead')}</kbd>
                 </button>
               )}
               {preview.facts.length > 0 && (
@@ -1597,7 +1598,7 @@ function CaptureDialog(props: {
                 onClick={props.onFile}
                 data-testid="capture-file"
               >
-                {ticked === 0 && cards.length ? 'Reject all' : fileLabel} <kbd>Cmd Enter</kbd>
+                {ticked === 0 && cards.length ? 'Reject all' : fileLabel} <kbd>{keys('file')}</kbd>
               </button>
               <button
                 type="button"
