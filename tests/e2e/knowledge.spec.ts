@@ -1288,6 +1288,9 @@ test('A57 with no language yet, the Glossary and Romanization screens add one in
   await expect(table.locator('.lede')).toHaveCount(0);
   await expect(table).not.toContainText('Lists screen');
   const add = table.getByTestId('glossary-add-language');
+  // EX-4: one New language row on Your words, the table's; the systems below do not repeat it.
+  await expect(page.getByLabel('Name of a new language')).toHaveCount(1);
+  await expect(page.getByTestId('romanization-systems-add-language')).toHaveCount(0);
   await expect(table.getByTestId('new-term')).toHaveCount(0);
   await add.getByLabel('Name of a new language').fill('Hokkien');
   await add.getByLabel('Name of a new language').press('Enter');

@@ -26,6 +26,7 @@ export function YourWords({ termId }: { termId?: string }) {
       .map((i) => ({ id: i.id, label: i.label }));
   }, [terms, languages]);
 
+  const noLanguage = languages !== undefined && languages.items.length === 0;
   // A language no live term has any more falls back to Everything.
   const language = picked && found.some((l) => l.id === picked) ? picked : null;
 
@@ -56,10 +57,13 @@ export function YourWords({ termId }: { termId?: string }) {
         </div>
       )}
       <GlossaryTable embedded language={language} openTerm={termId} />
-      <section className="stack" aria-labelledby={`${labelId}-roman`}>
-        <h3 id={`${labelId}-roman`}>Romanization</h3>
-        <RomanizationSystems testId="romanization-systems" />
-      </section>
+      {/* With no language yet the table offers the one New language row; the systems would repeat it. */}
+      {!noLanguage && (
+        <section className="stack" aria-labelledby={`${labelId}-roman`}>
+          <h3 id={`${labelId}-roman`}>Romanization</h3>
+          <RomanizationSystems testId="romanization-systems" />
+        </section>
+      )}
     </div>
   );
 }
