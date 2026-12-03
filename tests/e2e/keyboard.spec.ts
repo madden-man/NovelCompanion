@@ -736,6 +736,17 @@ test('DS-7 Undo and Redo on the status bar and in the Edit menu undo one step ea
     'selectall',
   ]);
   expect(edit.slice(0, 2).map((i) => i.key)).toEqual(['CmdOrCtrl+Z', 'Shift+CmdOrCtrl+Z']);
+  // The keys are shown, not registered: index.ts is the one key path. The File menu keeps Cmd W.
+  const menus = await app.evaluate(({ Menu }) => {
+    const menu = Menu.getApplicationMenu();
+    const edit = menu?.items.find((i) => i.label === 'Edit')?.submenu?.items ?? [];
+    return {
+      top: menu?.items.map((i) => (i.role ?? i.label).toLowerCase()) ?? [],
+      registered: edit.slice(0, 2).map((i) => i.registerAccelerator),
+    };
+  });
+  expect(menus.top).toEqual(['appmenu', 'filemenu', 'edit', 'viewmenu', 'windowmenu', 'help']);
+  expect(menus.registered).toEqual([false, false]);
   const menuItem = (id: string) =>
     app.evaluate(({ Menu }, itemId) => {
       Menu.getApplicationMenu()?.getMenuItemById(itemId)?.click();
