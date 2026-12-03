@@ -187,4 +187,73 @@
     color: var(--ornament);
     pointer-events: none;
   }
+
+  /*
+   * Poetry: every verse box (the manuscript pane on Continuity, each rich text box, the
+   * lectern's verse blocks) takes a left margin of space-7 inside the box, outside its 62ch
+   * text column, and hangs a line number in ink-3 at caption size in it, right-aligned, one
+   * per block. The number's top is its block's own first line (an absolute box with no top
+   * keeps its place in the flow); its left is the box's margin. The scene outline keeps its
+   * own scene numbers: it has no rich text box.
+   */
+  :root[data-imprint='poetry']:not([data-phone]) .rich-text {
+    max-width: calc(75ch + var(--space-7));
+  }
+  :root[data-imprint='poetry']:not([data-phone]) .rich-text-input {
+    position: relative;
+    counter-reset: verse-line;
+    padding-left: var(--space-7);
+    /* 62ch of text, the margin, the 10px padding on the right and the two 1px edges. */
+    max-width: calc(62ch + var(--space-7) + 12px);
+  }
+  :root[data-imprint='poetry']:not([data-phone]) .ms-text {
+    position: relative;
+    counter-reset: verse-line;
+    /* The numbers in the margin take the list markers' place; the lines are numbered from 1. */
+    list-style: none;
+    padding-left: var(--space-7);
+    max-width: calc(62ch + var(--space-7) + 12px);
+  }
+  :root[data-imprint='poetry']:not([data-phone]) .lectern-sec {
+    counter-reset: verse-line;
+  }
+  :root[data-imprint='poetry']:not([data-phone]) .lectern-sec > .verse {
+    position: relative;
+    padding-left: var(--space-7);
+    max-width: calc(62ch + var(--space-7));
+  }
+  :root[data-imprint='poetry']:not([data-phone])
+    :is(
+      .rich-text-input > :is(p, h1, h2, h3, h4, blockquote),
+      .rich-text-input li,
+      .lectern-sec > p.verse,
+      .lectern-list > li,
+      .ms-text > li
+    ) {
+    counter-increment: verse-line;
+  }
+  :root[data-imprint='poetry']:not([data-phone])
+    :is(
+      .rich-text-input > :is(p, h1, h2, h3, h4, blockquote),
+      .rich-text-input li,
+      .lectern-sec > p.verse,
+      .lectern-list > li,
+      .ms-text > li
+    )::before {
+    content: counter(verse-line);
+    position: absolute;
+    left: 0;
+    width: calc(var(--space-7) - var(--space-3));
+    text-align: right;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 400;
+    font-style: normal;
+    letter-spacing: normal;
+    line-height: inherit;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+    pointer-events: none;
+    user-select: none;
+  }
 }
