@@ -6,7 +6,7 @@
 .ribbon {
   position: absolute;
   top: 100%;
-  right: var(--space-5);
+  right: 6px; /* inside the panel padding, so no title-row control sits under it */
   z-index: 5;
   width: 14px;
   height: 52px;
