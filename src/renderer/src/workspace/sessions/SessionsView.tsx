@@ -169,6 +169,10 @@ function QuestionCard(props: {
   const title = entryTitle(q);
   const body = typeof q.question === 'string' ? q.question.trim() : '';
   const ids = Array.isArray(q.aboutIds) ? q.aboutIds.map(String) : [];
+  const named = ids.flatMap((id) => {
+    const hit = props.about.get(id);
+    return hit?.title ? [{ id, title: hit.title, inTrash: !!hit.inTrash }] : [];
+  });
   const common = { collection: 'openQuestions' as const, id, entry: q };
 
   /** One undo step that sets the state alone; the decision text stays as it is (A56). */
@@ -233,12 +237,13 @@ function QuestionCard(props: {
           />
         )}
       </div>
-      {ids.length > 0 && (
+      {/* Never an ID: an About entry whose name has not arrived (or is gone) has no chip. */}
+      {named.length > 0 && (
         <ul className="chips q-about" aria-label="About">
-          {ids.map((a) => (
-            <li key={a} className="chip">
-              {props.about.get(a)?.title ?? a}
-              {props.about.get(a)?.inTrash ? ' (in the trash)' : ''}
+          {named.map(({ id, title, inTrash }) => (
+            <li key={id} className="chip">
+              {title}
+              {inTrash ? ' (in the trash)' : ''}
             </li>
           ))}
         </ul>

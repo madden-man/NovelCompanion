@@ -189,6 +189,17 @@ test('DS-13 questions are index cards; Decide opens the decision on the card and
   await expect(iris.getByRole('list', { name: 'About' }).locator('.chip')).toHaveText([
     String(character.title),
   ]);
+  // An About entry the bible no longer has gets no chip: a card never prints an ID.
+  await invoke('entry.update', {
+    collection: 'openQuestions',
+    id,
+    patch: { aboutIds: [character._id, 'GONE-404'] },
+  });
+  await expect.poll(async () => (await question()).aboutIds).toEqual([character._id, 'GONE-404']);
+  await expect(iris.getByRole('list', { name: 'About' }).locator('.chip')).toHaveText([
+    String(character.title),
+  ]);
+  await expect(iris).not.toContainText('GONE-404');
 
   // Decide opens the decision as a field on the card; Escape writes nothing.
   const n0 = (await steps()).length;

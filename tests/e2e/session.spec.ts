@@ -172,7 +172,7 @@ test('SB-1 SB-2 Relevant to Session opens from every screen and shows the select
   await expect(relevant().getByTestId('relevant-strand')).toHaveCount(1);
   await expect(strand('CH2-backstory')).toHaveCount(0);
   // DS-9: the writing now chip sits beside the screen title.
-  await expect(relevant().getByTestId('desk-writing-now')).toHaveText('Chapter 2, writing now');
+  await expect(relevant().getByTestId('desk-writing-now')).toHaveText('Writing now');
   await expect(strand('CH2-present')).toContainText('Ch. 2');
   // A35: with no strand picked the primary strand is the scene, and the
   // backstory strand's years are its Backstory section.
@@ -780,11 +780,11 @@ test('DS-9 the desk opens with the bookmark sentence for the chapter being writt
   await page.getByTestId('top-relevant').click();
   const view = relevant();
   // The title, in display-lg, with the writing now chip beside it and the lectern in its actions.
-  const title = view.getByRole('heading', { name: 'The desk', level: 2 });
+  const title = view.getByRole('heading', { name: 'Desk', level: 2 });
   await expect(title).toHaveClass(/display-lg/);
   await expect(title).toHaveCSS('font-size', '36px');
   const chip = view.getByTestId('desk-writing-now');
-  await expect(chip).toHaveText('Chapter 6, writing now');
+  await expect(chip).toHaveText('Writing now');
   await expect(chip).toHaveCSS('background-color', await tokenColour('--time-soft'));
   await expect(chip).toHaveCSS('border-top-color', await tokenColour('--time'));
   await expect(view.getByTestId('open-lectern')).toHaveClass(/primary/);
@@ -888,7 +888,7 @@ test('DS-9 the desk opens with the bookmark sentence for the chapter being writt
   // With no chapter picked: the two characters with the most recent moments up to the year
   // (Iris finds the letter in 2045, Ruth reads it in 2041), and the chip says so.
   await writing().selectOption({ label: 'No chapter picked' });
-  await expect(chip).toHaveText('no chapter');
+  await expect(chip).toHaveText('No chapter');
   await expect(chip).toHaveCSS('background-color', await tokenColour('--surface-2'));
   await expect(bookmark).toHaveText(
     'No chapter picked. It is 2045; Iris Hale-Zhou is 14 and Ruth Hale is 55.',

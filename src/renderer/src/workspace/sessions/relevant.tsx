@@ -6,7 +6,7 @@ import { characterName } from '../../../../shared/domain/timeline';
 import { call, plainError } from '../../api';
 import { briefSettingsCommand } from '../../../../shared/undoCommands';
 import { useUndo } from '../undo';
-import { useChapterNumbers, useEntries, useStore } from '../data';
+import { useEntries, useStore } from '../data';
 import { useStoryTime } from '../storyTime';
 import { useStrandOptions } from '../timeline/StoryTimeDialog';
 import { PovExtras } from './povPickers';
@@ -16,6 +16,8 @@ import { deskStrand } from './common';
 import type { OpenEntry, SelectionView } from './common';
 import { Lectern, closeLectern, openLectern, useBookmark, useLecternOpen } from './lectern';
 import { usePhone } from '../../phone';
+import { useImprint } from '../../appearance';
+import { railName } from '../../../../shared/imprints';
 import './phone.css';
 
 export type BriefInput = Request<'session.relevant'>['input'];
@@ -284,7 +286,7 @@ export function RelevantView({
   const picked = strands.find(
     (o) => o.chapterId === time.chapterId && (!time.strandId || o.strandId === time.strandId),
   );
-  const chapterNo = useChapterNumbers().get(time.chapterId ?? '');
+  const { imprint, plainNames } = useImprint();
   const writing = time.chapterId ? { chapterId: time.chapterId, strandId: time.strandId } : null;
   // DS-9: with an input, the sentence waits for its selection; with none it is the year alone.
   const bookmark = useBookmark(sel ? deskStrand(sel, writing) : undefined, time.year);
@@ -314,16 +316,13 @@ export function RelevantView({
       ) : (
         <>
           <div className="row desk-title">
-            <h2 className="display-lg">The desk</h2>
+            {/* DS-5: the title follows the rail's name for this screen. */}
+            <h2 className="display-lg">{railName('desk', imprint, plainNames)}</h2>
             <span
               className={`chip desk-chip${time.chapterId ? ' now' : ''}`}
               data-testid="desk-writing-now"
             >
-              {time.chapterId
-                ? chapterNo !== undefined
-                  ? `Chapter ${chapterNo}, writing now`
-                  : 'writing now'
-                : 'no chapter'}
+              {time.chapterId ? 'Writing now' : 'No chapter'}
             </span>
             <div className="desk-actions">
               <button
