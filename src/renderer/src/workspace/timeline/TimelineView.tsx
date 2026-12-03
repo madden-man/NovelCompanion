@@ -412,7 +412,7 @@ export function TimelineView() {
         ) : (
           <p aria-live="polite">Loading the categories.</p>
         )}
-        <div className="legend" aria-label="Grid legend">
+        <div className="legend ya-legend" aria-label="Grid legend">
           <span>
             <span className="wg-key dot" aria-hidden="true" />
             World event

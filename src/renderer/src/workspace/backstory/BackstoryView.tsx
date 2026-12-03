@@ -607,7 +607,7 @@ export function BackstoryView(props: {
           eraEdits={eraEdits}
         />
       )}
-      <div className="legend" aria-label="Grid legend">
+      <div className="legend ya-legend" aria-label="Grid legend">
         <span>
           <span className="bs-key life" aria-hidden="true" />
           Lifespan, in the family colour
