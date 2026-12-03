@@ -1,6 +1,8 @@
 import { NotebookTouches } from '../notebook';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { placePath, unitOf, unitSpan } from '../../../../shared/domain/culture';
+import { familyColorCss } from '../../../../shared/domain/lists';
 import {
   charactersChangeLabel,
   setStrandCharacters,
@@ -38,6 +40,7 @@ import { Zh } from '../Zh';
 import { RichText } from '../richText/RichText';
 import type { StripEvent } from '../timeline/WorldEventsStrip';
 import {
+  deskStrand,
   EventsWindow,
   GroupBlock,
   OmittedList,
@@ -47,6 +50,7 @@ import {
 } from './common';
 import type { OpenEntry, SelectionView } from './common';
 import { Reimport } from './Reimport';
+import { usePhone } from '../../phone';
 import './relevant.css';
 
 type Strand = SelectionView['strands'][number];
@@ -153,8 +157,12 @@ function Tile(props: {
   const [newMoment, setNewMoment] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const detailId = useId();
+  const families = useEntries('families');
   const person = characters.find((c) => c._id === item.id) ?? null;
   const name = person ? entryTitle(person) : item.title;
+  // DS-9, DS-16: the first family's colour as the tile's thread.
+  const firstFamily = Array.isArray(person?.familyIds) ? String(person.familyIds[0] ?? '') : '';
+  const thread = familyColorCss(families.find((f) => f._id === firstFamily)?.color);
   const latest = useMemo(() => {
     const mine = moments
       .filter((m) => m.characterId === item.id && Number(m.year) <= props.year)
@@ -203,12 +211,13 @@ function Tile(props: {
 
   return (
     <li
-      className={`rel-tile${props.pov ? ' pov' : ''}${open ? ' open' : ''}`}
+      className={`rel-tile desk-tile${props.pov ? ' pov' : ''}${open ? ' open' : ''}`}
       data-testid="sel-item"
       data-id={item.id}
+      style={thread ? ({ '--desk-thread': thread } as CSSProperties) : undefined}
     >
       <div className="rel-tile-head">
-        <span className="rel-tile-name">
+        <span className="rel-tile-name body-strong">
           <EntryEditable
             {...common}
             kind="text"
@@ -222,7 +231,7 @@ function Tile(props: {
             extraPatch={(next) => ({ title: next })}
           />
         </span>
-        <span className="rel-tile-zh" data-testid="tile-chinese">
+        <span className="rel-tile-zh cjk" data-testid="tile-chinese">
           <EntryEditable
             {...common}
             kind="text"
@@ -233,12 +242,12 @@ function Tile(props: {
           />
         </span>
         <span
-          className={`rel-age${item.state?.state === 'unknown' ? ' unknown' : ''}`}
+          className={`rel-age numeral${item.state?.state === 'unknown' ? ' unknown' : ''}`}
           data-testid="tile-age"
         >
           {age}
         </span>
-        {props.pov && <span className="rel-pov">point of view</span>}
+        {props.pov && <span className="rel-pov label">Point of view</span>}
         <button
           type="button"
           className="btn small rel-tile-toggle"
@@ -419,7 +428,7 @@ function Characters(props: {
   };
   return (
     <section className="sel-group rel-sec" data-testid="sel-group" data-kind="characters">
-      <h4>
+      <h4 className="heading">
         Characters <span className="num">({group.items.length})</span>
       </h4>
       {stored && strandId && (
@@ -555,7 +564,7 @@ function Backstory({ strand, onOpen }: { strand: Strand; onOpen: OpenEntry }) {
   const span = b.from === b.to ? String(b.from) : `${b.from} to ${b.to}`;
   return (
     <section className="sel-group rel-sec" data-testid="sel-backstory" aria-label="Backstory">
-      <h4>
+      <h4 className="heading">
         Backstory{' '}
         <span className="num">
           {b.label} · {span}
@@ -652,7 +661,7 @@ function Culture(props: { strand: Strand; group: Group; onOpen: OpenEntry }) {
   };
   return (
     <section className="sel-group rel-sec" data-testid="sel-group" data-kind="culture">
-      <h4>
+      <h4 className="heading">
         Cultural context <span className="num">({group.items.length})</span>
       </h4>
       <div className="rel-setting" data-testid="relevant-setting">
@@ -896,6 +905,7 @@ function DeskEvents(props: {
 function DeskHeading(props: { strand: Strand; chapter: Entry | null; isWriting: boolean }) {
   const { strand, chapter } = props;
   const story = useStoryTime();
+  const phone = usePhone();
   const chapterNo = useChapterNumbers().get(chapter?._id ?? '');
   const characters = useEntries('characters');
   const options = useMemo(() => entryOptions(characters), [characters]);
@@ -908,7 +918,7 @@ function DeskHeading(props: { strand: Strand; chapter: Entry | null; isWriting: 
   return (
     <div className="row rel-head">
       {chapterNo !== undefined && <span className="chip">Ch. {chapterNo}</span>}
-      <h3 data-testid="relevant-label">
+      <h3 className="title" data-testid="relevant-label">
         {chapter ? (
           <EntryEditable
             collection="chapters"
@@ -947,7 +957,8 @@ function DeskHeading(props: { strand: Strand; chapter: Entry | null; isWriting: 
       ) : (
         <span className="chip time">{strand.year}</span>
       )}
-      {props.isWriting && <span className="chip now">writing now</span>}
+      {/* DS-9: on the desk the chip sits beside the screen title; the phone keeps it here (DS-17). */}
+      {props.isWriting && phone && <span className="chip now">writing now</span>}
       {editable ? (
         <span className="rel-head-pov" data-testid="relevant-pov">
           <Editable
@@ -1001,9 +1012,7 @@ export function RelevantBody(props: {
   const { selection: sel, onOpen } = props;
   const can = useCapabilities();
   const chapters = useEntries('chapters');
-  const strand =
-    sel.strands.find((s) => !!props.writing?.strandId && s.strandId === props.writing.strandId) ??
-    sel.strands[0];
+  const strand = deskStrand(sel, props.writing);
   if (!strand) {
     return <p className="example-note">This chapter has no strand with a story year.</p>;
   }
