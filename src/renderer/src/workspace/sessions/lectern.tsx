@@ -49,7 +49,11 @@ export function useLecternOpen(): boolean {
   return useSyncExternalStore(subscribe, () => lectern.open);
 }
 
-/** DS-9: the bookmark sentence for the strand the desk shows, or for the story year alone. */
+/**
+ * DS-9: the bookmark sentence for the strand the desk shows, or for the story
+ * year alone. "It is <year>" is always the story year (the dial's), so the
+ * sentence and the dial never disagree when the year moves off the strand's.
+ */
 export function useBookmark(strand: Strand | undefined, year: number): string {
   const characters = useEntries('characters');
   const moments = useEntries('moments');
@@ -62,7 +66,7 @@ export function useBookmark(strand: Strand | undefined, year: number): string {
     const present =
       strand?.groups.find((g) => g.kind === 'characters')?.items.map((it) => it.id) ?? [];
     return bookmarkSentence({
-      year: strand?.year ?? year,
+      year,
       chapterTitle: title,
       povId: strand?.povCharacterId ?? null,
       presentIds: present,

@@ -194,7 +194,6 @@
   cursor: copy;
 }
 
-
 /* ---------- markers: circles with a 2px surface ring ---------- */
 .wg-marker {
   all: unset;
@@ -296,7 +295,7 @@
    so does its tag in the header; a new scale draws them in place (useAxisSlide). */
 .wg-story.ya-slide,
 .wg-story-tag.ya-slide {
-  transition: left 320ms var(--settle, cubic-bezier(0.2, 0.7, 0.2, 1));
+  transition: left 320ms var(--settle);
 }
 @media (prefers-reduced-motion: reduce) {
   .wg-story.ya-slide,

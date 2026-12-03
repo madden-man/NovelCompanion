@@ -1,13 +1,4 @@
-/* A59 DS-6: the year dial in the top bar. */
-:root {
-  --settle: cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-:root[data-imprint='fantasy'] {
-  --settle: cubic-bezier(0.3, 1.4, 0.5, 1);
-}
-:root[data-imprint='poetry'] {
-  --settle: linear;
-}
+/* A59 DS-6: the year dial in the top bar. Its settle ease, --settle, is in theme.css. */
 
 .dial {
   display: flex;
