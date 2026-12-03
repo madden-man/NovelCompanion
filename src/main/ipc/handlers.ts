@@ -17,6 +17,7 @@ import {
   testSeamsHonoured,
 } from '../host/uri';
 import type { Host } from '../host/types';
+import type { Imprint } from '../../shared/imprints';
 import { ConnectionManager } from '../connection';
 import { openSnapshotReadOnly } from '../db/readOnly';
 import { FileAppSettingsStore, MemoryAppSettingsStore } from '../appSettings';
@@ -157,14 +158,19 @@ async function bibleList(): Promise<Response<'bible.list'>> {
   }
 }
 
-async function bibleCreate(slug: string, name: string): Promise<Response<'bible.create'>> {
+async function bibleCreate(
+  slug: string,
+  name: string,
+  imprint?: Imprint,
+): Promise<Response<'bible.create'>> {
   const s = await requireStore();
-  const { handle } = await createBibleWithDefaults(
+  const { handle, repo } = await createBibleWithDefaults(
     s,
     slug,
     name,
     current?.session.repo.eraDefaults(),
   );
+  if (imprint) await repo.setBibleSettings({ imprint }); // A59 DS-3
   const record = (await listBibles(s)).find((b) => b._id === handle.id);
   broadcast('bibles.changed', { current: currentSummary() });
   return { bible: { id: handle.id, name: record?.name ?? name } };
@@ -456,7 +462,7 @@ export function registerHandlers(host: Host): HandlerTable {
   handle('bible.list', () => bibleList());
   handle(
     'bible.create',
-    guard('bible.create', ({ slug, name }) => bibleCreate(slug, name)),
+    guard('bible.create', ({ slug, name, imprint }) => bibleCreate(slug, name, imprint)),
   );
   handle('bible.open', ({ slug }) => bibleOpen(slug));
   handle('bible.current', async () => {

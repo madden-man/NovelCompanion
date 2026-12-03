@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Year } from './common';
+import { DEFAULT_IMPRINT, IMPRINTS, isImprint } from '../imprints';
 
 /**
  * A47: the bible's own settings, kept in one `meta` document
@@ -115,6 +116,10 @@ export const BibleSettings = z.strictObject({
   cultureUnit: z.enum(CULTURE_UNITS),
   numbers: BibleNumbers,
   templates: BibleTemplates,
+  /** A59 (DS-3): the imprint the bible wears (default `saga`). */
+  imprint: z.enum(IMPRINTS),
+  /** A59 (DS-5): the rail uses the Family saga names in any imprint (default false). */
+  plainNames: z.boolean(),
 });
 export type BibleSettings = z.infer<typeof BibleSettings>;
 
@@ -122,6 +127,8 @@ export const DEFAULT_BIBLE_SETTINGS: BibleSettings = {
   cultureUnit: 'decade',
   numbers: DEFAULT_NUMBERS,
   templates: DEFAULT_TEMPLATES,
+  imprint: DEFAULT_IMPRINT,
+  plainNames: false,
 };
 
 /** A change to the settings: any part, any field of a part. */
@@ -149,6 +156,8 @@ export const BibleSettingsPatch = z.strictObject({
       linkTypeLabels: z.record(z.string(), z.string()).optional(),
     })
     .optional(),
+  imprint: z.enum(IMPRINTS).optional(),
+  plainNames: z.boolean().optional(),
 });
 export type BibleSettingsPatch = z.infer<typeof BibleSettingsPatch>;
 
@@ -174,7 +183,13 @@ export function bibleSettings(stored: unknown): BibleSettings {
     numbers.timelineStart = DEFAULT_NUMBERS.timelineStart;
     numbers.timelineEnd = DEFAULT_NUMBERS.timelineEnd;
   }
-  return { cultureUnit: unit, numbers, templates: templates(raw) };
+  return {
+    cultureUnit: unit,
+    numbers,
+    templates: templates(raw),
+    imprint: isImprint(raw.imprint) ? raw.imprint : DEFAULT_IMPRINT,
+    plainNames: raw.plainNames === true,
+  };
 }
 
 /** IP-14: the templates of the settings (stored or whole), with the defaults filled in. */

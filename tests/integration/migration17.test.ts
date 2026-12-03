@@ -15,9 +15,10 @@ afterAll(async () => {
 });
 
 describe('PH-20 PH-28 migration 17 marks the phone waits shape', () => {
-  test('PH-20 the schema version is 17, the phone waits migration last', () => {
-    expect(LATEST_SCHEMA_VERSION).toBe(17);
-    expect(migrations.at(-1)!.version).toBe(17);
+  test('PH-20 the phone waits migration is version 17', () => {
+    expect(LATEST_SCHEMA_VERSION).toBe(18);
+    expect(migrations[16]!.version).toBe(17);
+    expect(migrations[16]!.name).toMatch(/^phone waits/);
   });
 
   test('PH-20 opening a version 16 bible writes nothing, and the first kept sentence makes the document', async () => {
@@ -28,7 +29,7 @@ describe('PH-20 PH-28 migration 17 marks the phone waits shape', () => {
       .updateOne({ _id: slug as never }, { $set: { schemaVersion: 16 } });
     const metaBefore = await bible.collection('meta').find({}).sort({ _id: 1 }).toArray();
     const open = await openBibleSession(store, slug);
-    expect(await schemaVersion(open.handle)).toBe(17);
+    expect(await schemaVersion(open.handle)).toBe(18);
     expect(await bible.collection('meta').find({}).sort({ _id: 1 }).toArray()).toEqual(metaBefore);
     expect(open.repo.phoneWaits()).toEqual([]);
     await open.repo.setPhoneWaits([

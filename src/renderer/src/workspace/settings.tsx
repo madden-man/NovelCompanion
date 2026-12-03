@@ -13,8 +13,12 @@ import { call, plainError } from '../api';
 import { Disclosure } from './claude';
 import { APPEARANCES } from '../../../shared/ipcApp';
 import type { Appearance, MongoSettingsWire } from '../../../shared/ipcApp';
-import { applyAppearance } from '../appearance';
-import { WriteFieldset, useConnection } from '../connection';
+import { applyAppearance, applyImprint } from '../appearance';
+import { WriteFieldset, useConnection, useWriteGuard } from '../connection';
+import { IMPRINTS, IMPRINT_INFO } from '../../../shared/imprints';
+import type { Imprint } from '../../../shared/imprints';
+import { imprintCommand, plainNamesCommand } from '../../../shared/undoCommands';
+import { useBibleSettings } from './bibleSettings';
 import { useCapabilities } from '../capabilities';
 import { PhoneKeySettings } from './phoneKey';
 import { RomanizationSystems } from './romanizationSystems';
@@ -485,7 +489,98 @@ function AppearanceSettings() {
           {error}
         </p>
       )}
+      <ImprintSettings />
     </div>
+  );
+}
+
+/** A59 (DS-3): the three imprints as radios, each name with its room. Settings and New bible share it. */
+export function ImprintChoices(props: {
+  value: Imprint;
+  disabled?: boolean;
+  testId?: string;
+  onPick: (imprint: Imprint) => void;
+}) {
+  const name = useId();
+  const prefix = props.testId ?? 'imprint';
+  return (
+    <>
+      {IMPRINTS.map((i) => (
+        <label key={i} className="row tight">
+          <input
+            type="radio"
+            name={name}
+            value={i}
+            checked={props.value === i}
+            disabled={props.disabled}
+            onChange={() => props.onPick(i)}
+            data-testid={`${prefix}-${i}`}
+          />
+          <span className="stack tight">
+            <span className="body-strong">{IMPRINT_INFO[i].name}</span>
+            <span className="caption">{IMPRINT_INFO[i].room}</span>
+          </span>
+        </label>
+      ))}
+    </>
+  );
+}
+
+/**
+ * A59 (DS-3, DS-5): the open bible's imprint, each with its room, and Plain
+ * names. Each change is one undo step.
+ */
+function ImprintSettings() {
+  const settings = useBibleSettings();
+  const undo = useUndo();
+  const ro = useWriteGuard();
+  const [error, setError] = useState<string | null>(null);
+  const change = async (write: () => Promise<void>) => {
+    try {
+      await undo.flush();
+      await write();
+      setError(null);
+    } catch (e) {
+      setError(plainError(e));
+    }
+  };
+  const pick = (after: Imprint) =>
+    change(async () => {
+      const before = settings.imprint;
+      if (before === after) return;
+      await call('settings.set', { imprint: after });
+      applyImprint(after);
+      undo.record(imprintCommand(call, before, after));
+    });
+  const plain = (after: boolean) =>
+    change(async () => {
+      const before = settings.plainNames;
+      if (before === after) return;
+      await call('settings.set', { plainNames: after });
+      undo.record(plainNamesCommand(call, before, after));
+    });
+  return (
+    <>
+      <fieldset className="panel stack tight" data-testid="imprint-settings">
+        <legend className="label">Imprint</legend>
+        <ImprintChoices value={settings.imprint} disabled={ro.off} onPick={(i) => void pick(i)} />
+        <label className="row tight">
+          <input
+            type="checkbox"
+            checked={settings.plainNames}
+            disabled={ro.off}
+            onChange={(e) => void plain(e.target.checked)}
+            data-testid="plain-names"
+          />
+          Plain names
+        </label>
+      </fieldset>
+      {error && (
+        <p className="callout crit" role="alert" data-testid="imprint-failed">
+          {error}
+        </p>
+      )}
+    </>
   );
 }
 

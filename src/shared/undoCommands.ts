@@ -1,6 +1,8 @@
 import type { Channel, Request, Response } from './ipc';
 import type { Op, UndoCommand } from './domain/undoRunner';
 import type { BibleNumbers, BibleTemplates, CultureUnit } from './schema/settings';
+import { IMPRINT_INFO } from './imprints';
+import type { Imprint } from './imprints';
 
 /**
  * ED-3: undo commands for the writes that are not entry writes: tree
@@ -472,6 +474,30 @@ export function cultureUnitCommand(
   const changed = 'the cultural time unit changed since';
   return {
     label: 'Changed the cultural time unit',
+    undo: [settingOp(read, (a, b) => a === b, after, write, before, changed)],
+    redo: [settingOp(read, (a, b) => a === b, before, write, after, changed)],
+  };
+}
+
+/** A59 DS-3, ED-3: the imprint the bible wears, one step per pick. */
+export function imprintCommand(invoke: Invoke, before: Imprint, after: Imprint): UndoCommand {
+  const read = async () => (await invoke('settings.get', {})).imprint;
+  const write = (to: Imprint) => invoke('settings.set', { imprint: to });
+  const changed = 'the imprint changed since';
+  return {
+    label: `Changed the imprint to ${IMPRINT_INFO[after].name}`,
+    undo: [settingOp(read, (a, b) => a === b, after, write, before, changed)],
+    redo: [settingOp(read, (a, b) => a === b, before, write, after, changed)],
+  };
+}
+
+/** A59 DS-5, ED-3: Plain names on or off, one step per change. */
+export function plainNamesCommand(invoke: Invoke, before: boolean, after: boolean): UndoCommand {
+  const read = async () => (await invoke('settings.get', {})).plainNames;
+  const write = (to: boolean) => invoke('settings.set', { plainNames: to });
+  const changed = 'plain names changed since';
+  return {
+    label: after ? 'Turned plain names on' : 'Turned plain names off',
     undo: [settingOp(read, (a, b) => a === b, after, write, before, changed)],
     redo: [settingOp(read, (a, b) => a === b, before, write, after, changed)],
   };

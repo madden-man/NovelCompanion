@@ -15,6 +15,7 @@ import { partOrder } from './014-part-order';
 import { notebookPages } from './015-notebook-pages';
 import { revCounter } from './016-rev';
 import { phoneWaits } from './017-phone-waits';
+import { imprint } from './018-imprint';
 import type { Migration } from './types';
 
 export type { Migration } from './types';
@@ -38,6 +39,7 @@ export const migrations: readonly Migration[] = [
   notebookPages,
   revCounter,
   phoneWaits,
+  imprint,
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.length;
