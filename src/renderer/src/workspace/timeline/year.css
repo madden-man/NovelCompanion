@@ -8,7 +8,7 @@
   gap: 16px;
 }
 .year-head .time-now {
-  font-size: 2rem;
+  font-size: 28px;
 }
 .year-era {
   font-weight: 600;
@@ -23,7 +23,7 @@
 }
 .year-dialog h3 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 18px;
 }
 .year-chapter .row {
   align-items: center;

@@ -184,7 +184,7 @@ body {
   justify-content: space-between;
 }
 .editor-head h2 {
-  font-size: 1.35rem;
+  font-size: 24px;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -207,7 +207,7 @@ fieldset.ed-field {
 }
 .ed-label {
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: 13px;
   color: var(--ink);
 }
 legend.ed-label {
@@ -217,7 +217,7 @@ legend.ed-label {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 0.8rem;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -228,13 +228,13 @@ legend.ed-label {
 }
 .ed-hint {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 12px;
   color: var(--ink-2);
 }
 .ed-warning,
 .ed-error {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 13px;
   color: var(--ink);
   padding: 4px 8px;
   border-left: 3px solid var(--warning-ink);
@@ -300,7 +300,7 @@ legend.ed-label {
   outline-offset: 1px;
 }
 .link-kind {
-  font-size: 0.72rem;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-2);
   text-transform: uppercase;
@@ -382,7 +382,7 @@ legend.ed-label {
   outline-offset: -2px;
 }
 .picker-kind {
-  font-size: 0.72rem;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -390,7 +390,7 @@ legend.ed-label {
   min-width: 84px;
 }
 .autosave {
-  font-size: 0.82rem;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink);
   display: inline-flex;
@@ -418,7 +418,7 @@ legend.ed-label {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 0.82rem;
+  font-size: 13px;
   max-height: 180px;
   overflow: auto;
 }
@@ -454,7 +454,7 @@ legend.ed-label {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 2px 10px;
-  font-size: 0.85rem;
+  font-size: 13px;
   margin: 0;
 }
 .kv dt {
@@ -538,7 +538,7 @@ legend.ed-label {
 }
 .drawer-head h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 24px;
 }
 .diff-table th[scope='row'] {
   font-weight: 600;
@@ -882,14 +882,14 @@ legend.ed-label {
 }
 .tunion-end {
   fill: var(--ink-2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .legend {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  font-size: 0.85rem;
+  font-size: 13px;
   align-items: center;
   color: var(--ink);
 }
@@ -948,7 +948,7 @@ legend.ed-label {
 }
 .char-page h4 {
   margin: 6px 0 2px;
-  font-size: 0.95rem;
+  font-size: 15px;
   color: var(--ink);
 }
 .char-head {
@@ -960,7 +960,7 @@ legend.ed-label {
 }
 .char-name {
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: 36px;
   color: var(--ink);
 }
 .char-years {
@@ -1026,11 +1026,11 @@ legend.ed-label {
 }
 .char-section-title {
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 15px;
 }
 .char-section-hint {
   color: var(--ink-2);
-  font-size: 0.85rem;
+  font-size: 12px;
 }
 .char-section-body {
   padding: 4px 0 8px 1.1em;
@@ -1095,7 +1095,7 @@ table.compact th {
   background: var(--ink);
   color: var(--bg);
   font-family: var(--font-body);
-  font-size: 0.8rem;
+  font-size: 12px;
   font-weight: 500;
   padding: 6px 8px;
   border-radius: 6px;
@@ -1146,7 +1146,7 @@ div.field {
   flex-direction: column;
   gap: 4px;
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 13px;
   color: var(--ink);
 }
 .tree-svg:focus-visible {
@@ -1210,7 +1210,7 @@ div.field {
 }
 .dialog-head h2 {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: 24px;
 }
 .time-controls {
   display: grid;
@@ -1219,7 +1219,7 @@ div.field {
 }
 .time-now {
   font-family: var(--font-display);
-  font-size: 2.4rem;
+  font-size: 28px;
   font-weight: 500;
   color: var(--time);
   line-height: 1;
@@ -1288,7 +1288,7 @@ tr.is-story-year td {
   position: absolute;
   left: 4px;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink);
   background: color-mix(in oklab, var(--grid-surface) 85%, transparent);
@@ -1309,7 +1309,7 @@ tr.is-story-year td {
   font-family: var(--font-body);
 }
 .tl-text {
-  font-size: 11px;
+  font-size: 12px;
   fill: var(--ink);
 }
 .tl-text.sec {
@@ -1395,7 +1395,7 @@ tr.is-story-year td {
   color: var(--bg);
   padding: 6px 9px;
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: 12px;
   width: max-content;
   max-width: 280px;
   z-index: 10;
@@ -1513,7 +1513,7 @@ tr.is-story-year td {
   justify-content: center;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-size: 0.72rem;
+  font-size: 12px;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
@@ -1664,7 +1664,7 @@ tr.is-story-year td {
   border-radius: 6px;
   background: var(--ink);
   color: var(--bg);
-  font-size: 0.8rem;
+  font-size: 13px;
   font-weight: 500;
   box-shadow: var(--shadow-1);
   pointer-events: none;
@@ -1804,7 +1804,7 @@ label.check {
 /* M7: Relevant to Session and the manuscript. */
 .sel-group h4 {
   margin: 6px 0 2px;
-  font-size: 0.95rem;
+  font-size: 15px;
 }
 .sel-detail {
   margin: 2px 0 0;

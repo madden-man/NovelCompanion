@@ -672,6 +672,8 @@
 .cbar-open {
   margin-left: auto;
   font-size: 13px;
+  /* The bar is tinted with its series; ink (underlined) reads on every tint in every theme. */
+  color: var(--ink);
 }
 /* The trash, pinned in the head of the Outline. */
 .scene-head {

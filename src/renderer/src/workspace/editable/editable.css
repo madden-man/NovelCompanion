@@ -202,15 +202,6 @@ label.field {
   font-size: 17px;
   line-height: 28px;
 }
-.editable-rich-box .rich-text-input.rich-quick {
-  min-height: calc(28px * 2 + 18px);
-}
-.editable-rich-box .rich-text-input.rich-notes {
-  min-height: calc(28px * 3 + 18px);
-}
-.editable-rich-box .rich-text-input.rich-prose {
-  min-height: calc(28px * 6 + 18px);
-}
 .editable-rich-box .rich-text-input {
   background: var(--surface-2);
   border-color: var(--line-strong);
