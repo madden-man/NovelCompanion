@@ -109,6 +109,44 @@ const COMPOUND_TAILS = new Set([
   'while',
 ]);
 
+/**
+ * A word in the exception table with an ending added (creates, beings,
+ * quietly, created): the table's count plus what the ending adds.
+ */
+function inflectedException(w: string): number | undefined {
+  const at = (stem: string, add: number): number | undefined => {
+    const n = EXCEPTIONS[stem];
+    return n === undefined ? undefined : n + add;
+  };
+  if (w.endsWith('ing')) {
+    const stem = w.slice(0, -3);
+    const n = at(stem, 1) ?? at(`${stem}e`, 1);
+    if (n !== undefined) return n;
+  }
+  if (w.endsWith('ly')) {
+    const n = at(w.slice(0, -2), 1);
+    if (n !== undefined) return n;
+  }
+  if (w.endsWith('ed')) {
+    const bare = w.slice(0, -2);
+    const n = at(bare, /[td]$/.test(bare) ? 1 : 0);
+    if (n !== undefined) return n;
+    const eStem = w.slice(0, -1);
+    const m = at(eStem, /[td]e$/.test(eStem) ? 1 : 0);
+    if (m !== undefined) return m;
+  }
+  if (w.endsWith('es')) {
+    const bare = w.slice(0, -2);
+    const n = at(bare, /(?:[sxz]|ch|sh)$/.test(bare) ? 1 : 0);
+    if (n !== undefined) return n;
+  }
+  if (w.endsWith('s')) {
+    const stem = w.slice(0, -1);
+    return at(stem, /[cgsz]e$/.test(stem) ? 1 : 0);
+  }
+  return undefined;
+}
+
 const VOWELS = 'aeiou';
 const SIBILANT_BEFORE_ES = /(?:[szxcg]|ch|sh)$/;
 
@@ -206,6 +244,8 @@ export function estimateSyllables(word: string): number {
   if (!w) return /\p{L}/u.test(word) ? 1 : 0;
   const known = EXCEPTIONS[w];
   if (known !== undefined) return known;
+  const inflected = inflectedException(w);
+  if (inflected !== undefined) return inflected;
   for (const head of COMPOUND_HEADS) {
     if (w.startsWith(head) && COMPOUND_TAILS.has(w.slice(head.length))) {
       return estimateSyllables(head) + estimateSyllables(w.slice(head.length));
@@ -239,8 +279,8 @@ export function estimateSyllables(word: string): number {
       n--;
   }
 
-  // -sm: prism, chasm, spasm.
-  if (/[aeiouy]sm$/.test(w)) n++;
+  // -sm: prism, chasm, spasm, and their plurals.
+  if (/[aeiouy]sms?$/.test(w)) n++;
 
   return Math.max(1, n);
 }
