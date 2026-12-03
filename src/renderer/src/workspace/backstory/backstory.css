@@ -67,8 +67,17 @@
 }
 .bs-row-label[aria-pressed='true'] {
   background: var(--accent-soft);
-  /* The selected edge: 2px of accent inside the 3px family thread. */
-  box-shadow: inset 5px 0 0 var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+/* The name button covers the cell; over a thread it draws the thread too, and the selected
+   edge (2px of accent) just inside it. */
+.thread > .bs-row-label:hover {
+  box-shadow: inset 3px 0 0 var(--thread);
+}
+.thread > .bs-row-label[aria-pressed='true'] {
+  box-shadow:
+    inset 3px 0 0 var(--thread),
+    inset 5px 0 0 var(--accent);
 }
 .bs-row.picked .wg-track {
   background: color-mix(in oklab, var(--accent-soft) 35%, transparent);

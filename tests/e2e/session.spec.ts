@@ -831,15 +831,13 @@ test('DS-9 the desk opens with the bookmark sentence for the chapter being writt
   await expect(iris).toHaveCSS('background-color', await tokenColour('--surface'));
   await expect(iris).toHaveCSS('border-top-color', await tokenColour('--line'));
   await expect(iris).toHaveCSS('border-top-left-radius', '10px');
-  const thread = (loc: typeof iris) =>
-    loc.evaluate((el) => {
-      const s = getComputedStyle(el, '::before');
-      return { width: s.width, colour: s.backgroundColor };
-    });
+  // DS-16: the one .thread, an inset 3px edge.
+  const thread = (loc: typeof iris) => loc.evaluate((el) => getComputedStyle(el).boxShadow);
   // Both are Hales first: the Hale family's colour, the first series colour.
   const hale = await tokenColour('--series-1');
-  expect(await thread(iris)).toEqual({ width: '3px', colour: hale });
-  expect(await thread(daniel)).toEqual({ width: '3px', colour: hale });
+  await expect(iris).toHaveClass(/\bthread\b/);
+  expect(await thread(iris)).toBe(`${hale} 3px 0px 0px 0px inset`);
+  expect(await thread(daniel)).toBe(`${hale} 3px 0px 0px 0px inset`);
   // Family saga wears four photo corners in ornament; another imprint does not; nor does more contrast.
   const corners = () => iris.evaluate((el) => getComputedStyle(el).backgroundImage);
   expect((await corners()).match(/linear-gradient/g)).toHaveLength(4);

@@ -675,6 +675,16 @@ test('SM-9 IP-4 A50 in the person view a marker is a 14px dot in a row at least 
   await openPerson('H1');
   await expect(personView()).toHaveCount(1);
   await showYear(2028);
+  // Opening the person scrolls their row into view; measure once the grid has come to rest.
+  let last = '';
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await marker('H1-voice-0').boundingBox());
+      const still = now === last;
+      last = now;
+      return still;
+    })
+    .toBe(true);
   const box = (await marker('H1-voice-0').boundingBox())!;
   expect(box.width).toBeCloseTo(14, 0);
   expect(box.height).toBeCloseTo(14, 0);
@@ -1077,22 +1087,19 @@ test('DS-11 Backstory rows carry the family thread and the lifespan is dotted pa
       p.remove();
       return out;
     }, css);
-  const thread = (id: string) =>
-    rowCell(id).evaluate((el) => {
-      const s = getComputedStyle(el, '::before');
-      return { width: s.width, bg: s.backgroundColor, left: s.left };
-    });
+  // DS-16: the one .thread, an inset 3px edge of the first family's colour.
+  const thread = (id: string) => rowCell(id).evaluate((el) => getComputedStyle(el).boxShadow);
   // A person's row carries 3px of their first family's colour on the left of the name cell.
-  const hale = await thread('H1');
-  expect(hale.width).toBe('3px');
-  expect(hale.left).toBe('0px');
-  expect(hale.bg).toBe(await colour('var(--series-1)'));
+  const hale = await colour('var(--series-1)');
+  await expect(rowCell('H1')).toHaveClass(/\bthread\b/);
+  expect(await thread('H1')).toBe(`${hale} 3px 0px 0px 0px inset`);
   // Hale first, then Zhou: the first family's colour.
-  expect((await thread('H5')).bg).toBe(hale.bg);
+  expect(await thread('H5')).toBe(`${hale} 3px 0px 0px 0px inset`);
   // The Zhou family's seeded colour draws through its series token (familyColorCss).
-  expect((await thread('Z1')).bg).toBe(await colour('var(--series-3)'));
+  expect(await thread('Z1')).toBe(`${await colour('var(--series-3)')} 3px 0px 0px 0px inset`);
   // Nobody's family, no thread.
-  expect((await thread('X1')).bg).toBe('rgba(0, 0, 0, 0)');
+  await expect(rowCell('X1')).not.toHaveClass(/\bthread\b/);
+  expect(await thread('X1')).toBe('none');
   // The name in body-strong ink; the family headings are eyebrows.
   expect(
     await rowCell('H1')
@@ -1126,7 +1133,7 @@ test('DS-11 Backstory rows carry the family thread and the lifespan is dotted pa
       r: s.borderTopLeftRadius,
     };
   });
-  expect(look.bg).toBe(hale.bg);
+  expect(look.bg).toBe(hale);
   expect(look.h).toBeCloseTo(6, 0);
   expect(parseFloat(look.r)).toBeGreaterThanOrEqual(3);
   const dotted = await dots.evaluate((el) => {
@@ -1138,7 +1145,7 @@ test('DS-11 Backstory rows carry the family thread and the lifespan is dotted pa
     };
   });
   expect(dotted.image).toContain('radial-gradient');
-  expect(dotted.image).toContain(hale.bg);
+  expect(dotted.image).toContain(hale);
   expect(dotted.repeat).toBe('repeat-x');
   expect(dotted.h).toBeCloseTo(6, 0);
   // The dots start where the story year ends.

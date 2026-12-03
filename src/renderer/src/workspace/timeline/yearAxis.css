@@ -194,19 +194,6 @@
   cursor: copy;
 }
 
-/* The family thread (DS-16): 3px of the person's first family colour (--thread, set on the row)
-   on the left of a row's name cell, over the cell's own fill. */
-.ya-thread::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  z-index: 2;
-  width: 3px;
-  background: var(--thread, transparent);
-  pointer-events: none;
-}
 
 /* ---------- markers: circles with a 2px surface ring ---------- */
 .wg-marker {

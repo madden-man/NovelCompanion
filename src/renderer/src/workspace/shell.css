@@ -159,12 +159,13 @@ body:has(.ws-frame) {
 }
 
 /*
- * DS-16: a family is a thread. A person's row, card or tile carries their
- * first family's colour as a 3px edge on its left, set inline as --thread;
- * text is never set in it. Shared: the desk tiles and Backstory rows use it too.
+ * DS-16: a family is a thread. A person's row in the Characters list, their row
+ * in the Story time dialog and on Backstory, and their tile on the desk carry
+ * their first family's colour (--thread) as a 3px edge on the left; text is
+ * never set in it. The tree card keeps its SVG fill.
  */
-.thread[style] {
-  box-shadow: inset 3px 0 0 var(--thread);
+.thread {
+  box-shadow: inset 3px 0 0 var(--thread, transparent);
 }
 
 /* SM-6: the rail, the App menu at its foot, and the tabs of a screen. */

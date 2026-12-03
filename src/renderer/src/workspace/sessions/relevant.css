@@ -87,19 +87,7 @@
   border-radius: var(--radius-md);
   color: var(--ink);
 }
-/* DS-16: the family thread, 3px on the left. Our own pseudo element until the
-   shell's shared thread class merges. */
-.desk-tile::before {
-  content: '';
-  position: absolute;
-  left: -1px;
-  top: var(--space-3);
-  bottom: var(--space-3);
-  width: 3px;
-  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
-  background: var(--desk-thread, transparent);
-  pointer-events: none;
-}
+/* DS-16: the family thread is the shared .thread (shell.css). */
 /* Family saga: four photo corners in the ornament colour on the tile's own corners. */
 :root:not([data-imprint='fantasy']):not([data-imprint='poetry']) .desk-tile {
   background-image:
