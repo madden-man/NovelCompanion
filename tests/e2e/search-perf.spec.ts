@@ -87,7 +87,9 @@ function openQuestions(rows: number) {
         const start = performance.now();
         button.click();
         const check = () => {
-          const n = document.querySelectorAll('[data-testid="questions-list"] .entry-row').length;
+          const n = document.querySelectorAll(
+            '[data-testid="questions-list"] [data-testid="question-card"]',
+          ).length;
           if (n === rows) {
             requestAnimationFrame(() =>
               requestAnimationFrame(() => resolve(performance.now() - start)),
@@ -147,8 +149,18 @@ test('NF-1 SM-11 OQ-1 Questions draws every open question of the 5,000-entry bib
     type: 'NF-1 Questions open (ms)',
     description: samples.map((s) => s.toFixed(0)).join(', '),
   });
-  await expect(page.getByLabel('Show questions').locator('option').first()).toHaveText(
-    `All (${questions})`,
+  // Both filter chips are on, so the grid holds every question.
+  const chips = page.getByRole('group', { name: 'Show questions' });
+  const count = async (name: RegExp) =>
+    Number((await chips.getByRole('button', { name }).textContent())!.replace(/\D+/gu, ''));
+  await expect(chips.getByRole('button', { name: /^Open \d+$/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
   );
+  await expect(chips.getByRole('button', { name: /^Decided \d+$/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect((await count(/^Open \d+$/)) + (await count(/^Decided \d+$/))).toBe(questions);
   expect(median(samples)).toBeLessThan(OPEN_MS);
 });
