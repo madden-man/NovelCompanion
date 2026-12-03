@@ -40,7 +40,8 @@
   box-sizing: border-box;
   border-radius: var(--radius-xs);
   background: var(--ink);
-  border: 1px solid var(--grid-surface);
+  /* --chart-surface (= --surface): a halo, as the NF-2 contrast check knows it. */
+  border: 1px solid var(--chart-surface);
   cursor: col-resize;
   touch-action: none;
   opacity: 0;
