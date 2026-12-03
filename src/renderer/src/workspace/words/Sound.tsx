@@ -25,9 +25,15 @@ export function Sound() {
   const ids = { poem: useId(), lines: useId() };
   const chapters = useEntries('chapters');
   const numbers = useChapterNumbers();
+  // In the order of their numbers, which break a reading-order tie as the rest of the app does.
   const sorted = useMemo(
-    () => [...chapters].sort((a, b) => Number(a.readingOrder ?? 0) - Number(b.readingOrder ?? 0)),
-    [chapters],
+    () =>
+      [...chapters].sort(
+        (a, b) =>
+          (numbers.get(a._id) ?? Number.MAX_SAFE_INTEGER) -
+          (numbers.get(b._id) ?? Number.MAX_SAFE_INTEGER),
+      ),
+    [chapters, numbers],
   );
   const [source, setSource] = useState(sitting.source);
   const [typed, setTyped] = useState(sitting.typed);
@@ -63,6 +69,7 @@ export function Sound() {
       () => {
         if (live) setTick((t) => t + 1);
       },
+      () => live,
     ).then(({ asked, error: failure }) => {
       if (!live) return;
       if (failure) setError(plainError(failure));

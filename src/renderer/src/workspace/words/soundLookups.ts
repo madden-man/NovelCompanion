@@ -21,6 +21,10 @@ export interface SoundCaches {
   rhymes: Map<string, Set<string>>;
   /** Lookups on their way, `kind:word`, so two scans never ask the same thing at once. */
   pending: Set<string>;
+  /** How many lookups wait on Datamuse now, over every pass: never more than `MAX_IN_FLIGHT`. */
+  inFlight: number;
+  /** Workers of any pass waiting for a lookup to come back before they send theirs. */
+  waiting: (() => void)[];
 }
 
 /** At most this many lookups wait on Datamuse at once. */
@@ -97,17 +101,31 @@ export interface CorrectionResult {
   error: unknown;
 }
 
+/** Wait for a free place among the `MAX_IN_FLIGHT`, shared by every pass over these caches. */
+async function takeSlot(c: SoundCaches): Promise<void> {
+  while (c.inFlight >= MAX_IN_FLIGHT) await new Promise<void>((go) => c.waiting.push(go));
+  c.inFlight++;
+}
+
+function freeSlot(c: SoundCaches): void {
+  c.inFlight--;
+  c.waiting.shift()?.();
+}
+
 /**
- * Ask Datamuse what `text` still needs, at most `MAX_IN_FLIGHT` at a time,
- * calling `onAnswer` after each answer is kept. After the first failure
- * nothing more is sent, and the failed word stays out of the cache so a
- * later pass asks it again.
+ * Ask Datamuse what `text` still needs, at most `MAX_IN_FLIGHT` at a time
+ * over every pass on the same caches, calling `onAnswer` after each answer
+ * is kept. After the first failure nothing more is sent, and the failed
+ * word stays out of the cache so a later pass asks it again. Once `alive`
+ * says false (the text changed, the screen closed) the pass sends nothing
+ * more.
  */
 export async function correct(
   text: string,
   c: SoundCaches,
   lookup: SoundLookup,
   onAnswer: () => void,
+  alive: () => boolean = () => true,
 ): Promise<CorrectionResult> {
   const tasks = wantedLookups(text, c);
   let next = 0;
@@ -115,13 +133,20 @@ export async function correct(
   let error: unknown = null;
   let failed = false;
   const worker = async (): Promise<void> => {
-    while (!failed && next < tasks.length) {
+    while (!failed && alive() && next < tasks.length) {
       const task = tasks[next++];
       if (!task) break;
       const key = `${task.kind}:${task.word}`;
       const held = task.kind === 'syllables' ? c.syllables : c.rhymes;
       // A rhyme answer may have given the count meanwhile, or another pass is asking.
-      if (held.has(task.word) || c.pending.has(key)) continue;
+      const done = () => held.has(task.word) || c.pending.has(key);
+      if (done()) continue;
+      await takeSlot(c);
+      if (failed || !alive() || done()) {
+        freeSlot(c);
+        if (failed || !alive()) break;
+        continue;
+      }
       c.pending.add(key);
       asked++;
       try {
@@ -132,6 +157,7 @@ export async function correct(
         failed = true;
       } finally {
         c.pending.delete(key);
+        freeSlot(c);
       }
     }
   };

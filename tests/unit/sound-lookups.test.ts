@@ -7,9 +7,21 @@ import {
   scanOptions,
   wantedLookups,
 } from '../../src/renderer/src/workspace/words/soundLookups';
+import {
+  keepSource,
+  keepTyped,
+  soundSitting,
+  startSoundSitting,
+} from '../../src/renderer/src/workspace/words/soundSitting';
 import type { SoundCaches, SoundKind } from '../../src/renderer/src/workspace/words/soundLookups';
 
-const caches = (): SoundCaches => ({ syllables: new Map(), rhymes: new Map(), pending: new Set() });
+const caches = (): SoundCaches => ({
+  syllables: new Map(),
+  rhymes: new Map(),
+  pending: new Set(),
+  inFlight: 0,
+  waiting: [],
+});
 const row = (word: string, syllables: number | null = null): WordResult => ({
   word,
   score: 1,
@@ -118,5 +130,48 @@ describe('EX-3 the Datamuse corrections of the Sound scan', () => {
     expect(c.syllables.has('a')).toBe(false);
     expect(wantedLookups('a', c).map((t) => t.word)).toContain('a');
     expect(c.pending.size).toBe(0);
+  });
+
+  test('EX-3 two passes at once still keep to four lookups waiting, and a stale pass stops', async () => {
+    const c = caches();
+    let waiting = 0;
+    let most = 0;
+    const lookup = async () => {
+      waiting++;
+      most = Math.max(most, waiting);
+      await new Promise((r) => setTimeout(r, 3));
+      waiting--;
+      return [];
+    };
+    // The first pass is for a poem edited after the pause: it is no longer alive midway.
+    let firstAlive = true;
+    const first = correct(
+      'a b c d e f g h i j k l',
+      c,
+      lookup,
+      () => {},
+      () => firstAlive,
+    );
+    await new Promise((r) => setTimeout(r, 1));
+    firstAlive = false;
+    const second = correct('m n o p q r s t u v w x', c, lookup, () => {});
+    const [a, b] = await Promise.all([first, second]);
+    expect(most).toBe(4);
+    // The stale pass sent only what it had sent before it stopped; the live one finished.
+    expect(a.asked).toBeLessThanOrEqual(4);
+    expect(b.asked).toBe(13);
+    expect(c.inFlight).toBe(0);
+    expect(c.waiting).toEqual([]);
+  });
+
+  test('EX-3 a new sitting at every bible switch: A, B, then A again has no typed lines', () => {
+    startSoundSitting('a');
+    keepTyped('a', 'The cat sat on the mat');
+    keepSource('a', 'CH1');
+    startSoundSitting('b');
+    expect(soundSitting('b').typed).toBe('');
+    startSoundSitting('a');
+    expect(soundSitting('a').typed).toBe('');
+    expect(soundSitting('a').source).toBe('');
   });
 });
