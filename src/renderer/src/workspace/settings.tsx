@@ -540,14 +540,16 @@ function ImprintSettings() {
   const undo = useUndo();
   const ro = useWriteGuard();
   const [error, setError] = useState<string | null>(null);
-  // The pick shows at once; the stored value takes over when it arrives (the key moves).
+  // The pick shows at once; the next settings read (after the write's settings.changed)
+  // takes over, whatever it says, so a write undone before its read landed never leaves
+  // the pick showing (the provider counts its reads).
   type Shown = { imprint?: Imprint; plainNames?: boolean };
-  const key = `${settings.imprint}:${settings.plainNames}`;
-  const [pending, setPending] = useState<{ key: string; shown: Shown }>({ key, shown: {} });
-  if (pending.key !== key) setPending({ key, shown: {} });
-  const shown: Shown = pending.key === key ? pending.shown : {};
+  const read = settings.read;
+  const [pending, setPending] = useState<{ read: number; shown: Shown }>({ read, shown: {} });
+  if (pending.read !== read) setPending({ read, shown: {} });
+  const shown: Shown = pending.read === read ? pending.shown : {};
   const setShown = (next: Shown) =>
-    setPending({ key, shown: Object.keys(next).length ? { ...shown, ...next } : {} });
+    setPending({ read, shown: Object.keys(next).length ? { ...shown, ...next } : {} });
   const change = async (write: () => Promise<void>) => {
     try {
       await undo.flush();

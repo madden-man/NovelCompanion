@@ -1,4 +1,5 @@
 import {
+  useRef,
   createContext,
   createElement,
   useContext,
@@ -35,11 +36,14 @@ export function useAppearance(): void {
 export interface ImprintState {
   imprint: Imprint;
   plainNames: boolean;
+  /** Counts the settings reads, so a screen can tell a fresh read from the same values. */
+  read: number;
 }
 
 const ImprintContext = createContext<ImprintState>({
   imprint: DEFAULT_IMPRINT,
   plainNames: false,
+  read: 0,
 });
 
 /**
@@ -53,6 +57,7 @@ const ImprintContext = createContext<ImprintState>({
 export function ImprintProvider(props: { bible: string; children: ReactNode }) {
   const { bible } = props;
   const [known, setKnown] = useState<(ImprintState & { bible: string }) | null>(null);
+  const reads = useRef(0);
   useEffect(() => {
     let live = true;
     let asked = 0;
@@ -61,14 +66,21 @@ export function ImprintProvider(props: { bible: string; children: ReactNode }) {
       call('settings.get', {})
         .then((s) => {
           if (live && n === asked) {
-            setKnown({ bible, imprint: s.imprint, plainNames: s.plainNames });
+            setKnown({
+              bible,
+              imprint: s.imprint,
+              plainNames: s.plainNames,
+              read: ++reads.current,
+            });
           }
         })
         .catch(() => {
           // Settings that cannot be read keep what was known, or the default.
           if (live && n === asked) {
             setKnown((k) =>
-              k?.bible === bible ? k : { bible, imprint: DEFAULT_IMPRINT, plainNames: false },
+              k?.bible === bible
+                ? k
+                : { bible, imprint: DEFAULT_IMPRINT, plainNames: false, read: ++reads.current },
             );
           }
         });
@@ -87,11 +99,15 @@ export function ImprintProvider(props: { bible: string; children: ReactNode }) {
   const current = known?.bible === bible ? known : null;
   const imprint = current?.imprint ?? null;
   const plainNames = current?.plainNames ?? false;
+  const read = current?.read ?? 0;
   useLayoutEffect(() => {
     if (imprint) document.documentElement.setAttribute('data-imprint', imprint);
   }, [imprint]);
   useLayoutEffect(() => () => document.documentElement.removeAttribute('data-imprint'), []);
-  const value = useMemo(() => (imprint ? { imprint, plainNames } : null), [imprint, plainNames]);
+  const value = useMemo(
+    () => (imprint ? { imprint, plainNames, read } : null),
+    [imprint, plainNames, read],
+  );
   if (!value) return null;
   return createElement(ImprintContext.Provider, { value }, props.children);
 }
