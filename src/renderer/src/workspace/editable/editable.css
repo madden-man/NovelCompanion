@@ -254,6 +254,12 @@ label.field {
   left: auto;
   right: 0;
 }
+/* Beside the field would run past the panel's edge: the tick sits inside its right end. */
+.editable > .editable-tick[data-inside] {
+  left: auto;
+  right: 0;
+  margin-left: 0;
+}
 
 /* Invalid: the explanation under the field in critical-ink, over what follows rather than pushing it. */
 .editable .editable-error {
