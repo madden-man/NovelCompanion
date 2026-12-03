@@ -142,3 +142,47 @@ export function lastSittingLine(last: Sitting | null, now: Date): string | null 
   if (!said || Number.isNaN(ended.getTime())) return null;
   return `Last sitting, ${dayWords(ended, now)}: ${said}.`;
 }
+
+/**
+ * EX-2: the notes of one sitting, one at a time. A note is sent only when
+ * the counts differ from the last one sent (every note raises `rev`, PH-9),
+ * never for a sitting that changed nothing, and a note asked for while one
+ * is on its way waits for it, then reads the counts again, so a caller that
+ * awaits `note` knows its counts have landed.
+ */
+export class SittingNotes {
+  private said: string | null = null;
+  private inflight: Promise<void> | null = null;
+
+  /** True when `counts` differ from the last counts sent. */
+  differs(counts: SittingCounts): boolean {
+    return JSON.stringify(counts) !== (this.said ?? '{}');
+  }
+
+  /**
+   * Send through `send` the counts `read` gives now, after any note still on
+   * its way. A failed send is tried again by the next note.
+   */
+  async note(
+    read: () => SittingCounts,
+    send: (counts: SittingCounts) => Promise<unknown>,
+  ): Promise<void> {
+    while (this.inflight) await this.inflight;
+    const counts = read();
+    if (!this.differs(counts)) return;
+    const was = this.said;
+    this.said = JSON.stringify(counts);
+    const sending: Promise<void> = send(counts)
+      .then(
+        () => undefined,
+        () => {
+          this.said = was;
+        },
+      )
+      .finally(() => {
+        if (this.inflight === sending) this.inflight = null;
+      });
+    this.inflight = sending;
+    await sending;
+  }
+}

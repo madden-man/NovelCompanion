@@ -427,7 +427,10 @@ function CloseFlush() {
   useEffect(
     () =>
       window.api.on('app.closeRequested', () => {
-        void Promise.all([flush(), noteSitting()])
+        // EX-2: the note counts the steps the flush records, so it goes after it.
+        void flush()
+          .catch(() => undefined)
+          .then(noteSitting)
           .catch(() => undefined)
           .finally(() => void call('app.flushed', {}));
       }),

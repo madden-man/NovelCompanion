@@ -15,7 +15,7 @@ import type { Op, UndoCommand, UndoIO } from '../../../shared/domain/undoRunner'
 import { undoIO } from '../../../shared/undoIO';
 import { questionCommand } from '../../../shared/domain/phoneQuestions';
 import { savedFieldText } from '../../../shared/domain/undoText';
-import { sittingCounts } from '../../../shared/domain/sitting';
+import { SittingNotes, sittingCounts } from '../../../shared/domain/sitting';
 import type { SittingCounts } from '../../../shared/domain/sitting';
 import { call, callIn, setWorkspaceBible, writesSettled } from '../api';
 import { entryChainsSettled } from './editable/chains';
@@ -115,8 +115,11 @@ interface Undo {
   flush(): Promise<void>;
   /**
    * EX-2: note the sitting's counts now when they changed since the last note,
-   * as the window closes. Not a `beforeunload` listener: one would make a hung
-   * page hold the closing window (BK-4).
+   * as the window closes (after the flush). Not a `beforeunload` listener:
+   * main gives a page two seconds to answer the close (`FLUSH_TIMEOUT_MS`,
+   * src/main/index.ts), and a `beforeunload` listener on a hung page would hold
+   * the window past it. A reload skips `app.closeRequested` and loses at most
+   * the last two seconds of counts.
    */
   noteSitting(): Promise<void>;
   /**
@@ -145,6 +148,8 @@ export type Flush = () => Promise<unknown>;
 const UndoContext = createContext<Undo | null>(null);
 
 let openBibleFlush: (() => Promise<string[]>) | null = null;
+/** EX-2: the open bible's sitting note, sent once every pending write has settled. */
+let openBibleNote: (() => Promise<void>) | null = null;
 
 /** The longest a bible switch waits for pending writes before it gives up and stays. */
 export const SWITCH_SAVE_LIMIT_MS = 12_000;
@@ -171,6 +176,8 @@ export async function saveBeforeSwitch(): Promise<void> {
       await entryChainsSettled();
       problems.push(...(await writesSettled()));
     } while (await entryChainsSettled());
+    // EX-2: the counts, with every step those writes recorded, land before the bible closes.
+    if (openBibleNote) await openBibleNote();
     return problems;
   })();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -224,15 +231,14 @@ export function UndoProvider({ children, bible }: { children: ReactNode; bible?:
     () => sittingCounts([...dropped.current, ...manager.current.stack.history().undo.reverse()]),
     [],
   );
-  /** EX-2: the counts last noted (as JSON, null before the first note) and the note waiting. */
-  const note = useRef<{ said: string | null; timer: ReturnType<typeof setTimeout> | null }>({
-    said: null,
-    timer: null,
-  });
+  /** EX-2: the note waiting for its two seconds. */
+  const note = useRef<{ timer: ReturnType<typeof setTimeout> | null }>({ timer: null });
   const noteCtx = useRef({ bible, startedAt, mayNote });
   useEffect(() => {
     noteCtx.current = { bible, startedAt, mayNote };
   }, [bible, startedAt, mayNote]);
+  /** EX-2: this sitting's notes, one at a time, each to the bible it belongs to. */
+  const [notes] = useState(() => new SittingNotes());
   /**
    * EX-2: keep the sitting's counts as the bible's last sitting, only when
    * they changed since the last note (every note raises `rev`, PH-9), and
@@ -244,28 +250,20 @@ export function UndoProvider({ children, bible }: { children: ReactNode; bible?:
     n.timer = null;
     const ctx = noteCtx.current;
     if (!ctx.bible || !ctx.mayNote || !alive.current) return;
-    const counts = countNow();
-    const said = JSON.stringify(counts);
-    if (said === (n.said ?? '{}')) return;
-    const was = n.said;
-    n.said = said;
-    try {
-      await callIn(ctx.bible, 'sitting.note', {
+    await notes.note(countNow, (counts) =>
+      callIn(ctx.bible ?? undefined, 'sitting.note', {
         startedAt: new Date(ctx.startedAt).toISOString(),
         endedAt: new Date().toISOString(),
         counts,
-      });
-    } catch {
-      // Not kept: the next change tries again.
-      n.said = was;
-    }
-  }, [countNow]);
+      }),
+    );
+  }, [countNow, notes]);
   /** EX-2: a note at most every two seconds, after the change that asked for it. */
   const noteSoon = useCallback(() => {
     const n = note.current;
-    if (n.timer || JSON.stringify(countNow()) === (n.said ?? '{}')) return;
+    if (n.timer || !notes.differs(countNow())) return;
     n.timer = setTimeout(() => void noteNow(), SITTING_NOTE_MS);
-  }, [countNow, noteNow]);
+  }, [countNow, noteNow, notes]);
   useEffect(() => {
     const n = note.current;
     return () => {
@@ -332,16 +330,16 @@ export function UndoProvider({ children, bible }: { children: ReactNode; bible?:
         problems.push(plainErrorMessage(e));
       }
     }
-    // EX-2: the sitting's counts land in the bible they belong to before it closes.
-    await noteNow();
     return problems;
-  }, [noteNow]);
+  }, []);
   useEffect(() => {
     openBibleFlush = flushForSwitch;
+    openBibleNote = noteNow;
     return () => {
       if (openBibleFlush === flushForSwitch) openBibleFlush = null;
+      if (openBibleNote === noteNow) openBibleNote = null;
     };
-  }, [flushForSwitch]);
+  }, [flushForSwitch, noteNow]);
 
   const step = useCallback(
     (direction: 'undo' | 'redo') => {

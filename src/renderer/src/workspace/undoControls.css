@@ -12,7 +12,8 @@
   max-height: none;
   overflow: visible;
 }
-/* The time first, in caption; the label after it. */
+/* The time first: the row wears `caption`, which its ::before draws the time in; the
+   label after it wears `body`. */
 .sitting-steps li[data-time] {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -21,10 +22,6 @@
 }
 .sitting-steps li[data-time]::before {
   content: attr(data-time);
-  /* caption */
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--ink-3);
 }

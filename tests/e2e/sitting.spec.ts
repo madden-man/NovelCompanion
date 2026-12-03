@@ -265,3 +265,26 @@ test('EX-2 a change made just before the window closes is noted as it closes', a
   expect(last?.counts).toEqual({ 'changed chapters': 1 });
   expect(last?.startedAt).not.toBe(before?.startedAt);
 });
+
+test('EX-2 typing not yet saved when the window closes is saved, then noted with its step', async () => {
+  test.setTimeout(120_000);
+  const before = (await invoke('sitting.last', {})).last;
+  const text = 'Iris writes on the archive door.';
+  const note = page
+    .locator('[data-testid="relevant-strand"][data-strand="CH1-present"]')
+    .getByTestId('scene-note');
+  await note.getByLabel('What happens in this scene').fill(text);
+  // No wait for Saved: the close flush saves it and records its step, and the note follows.
+  const closed = new Promise<void>((resolve) => app.process().once('exit', () => resolve()));
+  await app.evaluate(({ app: electron }) => electron.quit()).catch(() => undefined);
+  await closed;
+  ({ app, page } = await launch(db));
+  invoke = invokeVia(page);
+  await openBible();
+  expect((await invoke('entry.get', { collection: 'chapters', id: 'CH1' })).entry.sceneNote).toBe(
+    text,
+  );
+  const { last } = await invoke('sitting.last', {});
+  expect(last?.startedAt).not.toBe(before?.startedAt);
+  expect(last?.counts).toEqual({ 'changed chapters': 1 });
+});

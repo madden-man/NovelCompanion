@@ -126,23 +126,26 @@ export function UndoControls() {
 
 /**
  * EX-2: one step of This sitting. Its time is drawn by the stylesheet from
- * `data-time`, so the row's text stays the step's label. A step whose entry
- * still lives is a button that opens it.
+ * `data-time` in the row's `caption`, so the row's text stays the step's
+ * label, which wears `body`. A step whose entry still lives is a button that
+ * opens it.
  */
 function StepRow(props: { cmd: UndoCommand; redo: boolean; onOpened: () => void }) {
   const { cmd, redo } = props;
   const text = redo ? `Undone: ${cmd.label}` : cmd.label;
   return (
     <li
-      className={redo ? 'redo' : undefined}
+      className={redo ? 'redo caption' : 'caption'}
       data-time={cmd.at === undefined ? undefined : stepTime(cmd.at)}
       data-testid="sitting-step"
     >
-      {cmd.touched ? (
-        <OpenStep touched={cmd.touched} text={text} onOpened={props.onOpened} />
-      ) : (
-        text
-      )}
+      <span className="body">
+        {cmd.touched ? (
+          <OpenStep touched={cmd.touched} text={text} onOpened={props.onOpened} />
+        ) : (
+          text
+        )}
+      </span>
     </li>
   );
 }
