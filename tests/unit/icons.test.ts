@@ -47,7 +47,7 @@ describe('EX-6 the icons and the mark', () => {
     const notice = bytes('LICENSES/lucide.txt').toString('utf8');
     expect(notice).toContain('ISC License');
     expect(notice).toMatch(/Lucide\s+Contributors/);
-    expect(notice).not.toMatch(/—/);
+    expect(notice).not.toMatch(/\u2014/);
   });
 
   test('EX-6 the mark is one SVG with a page and a notched ribbon in literal colours, no currentColor', () => {

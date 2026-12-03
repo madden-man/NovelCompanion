@@ -49,7 +49,7 @@ describe('EX-7 the shortcuts table', () => {
 
   test('EX-7 the table has no em dash and every row is in sentence case', () => {
     for (const s of SHORTCUTS) {
-      for (const text of [s.keys, s.does, s.aria]) expect(text, s.id).not.toMatch(/—|--/);
+      for (const text of [s.keys, s.does, s.aria]) expect(text, s.id).not.toMatch(/\u2014|--/);
       expect(s.does[0], s.id).toBe(s.does[0]!.toUpperCase());
       // Claude is a name; every other word after the first is lower case.
       expect(s.does.slice(1).replace('Claude', 'claude'), s.id).not.toMatch(/\b[A-Z][a-z]/);
