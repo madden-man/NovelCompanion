@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ENTRY_COLLECTIONS, collectionInfo } from '../../../shared/schema';
 import type { EntryCollection } from '../../../shared/schema';
@@ -167,6 +167,7 @@ function Frame({ bibles }: { bibles: ReactNode }) {
   const { imprint, plainNames } = useImprint();
   const name = (screen: RailScreen) => railName(screen, imprint, plainNames);
   const [query, setQuery] = useState('');
+  const frame = useRoomChrome();
 
   // A50: moments have one door, Backstory. A moment opens there on its person with its dialog
   // open (Backstory finds whose it is), and the moments list is Backstory itself.
@@ -208,7 +209,7 @@ function Frame({ bibles }: { bibles: ReactNode }) {
     <ZhNavProvider value={open}>
       <CloseFlush />
       <CaptureBox />
-      <div className="ws-frame" data-testid="workspace">
+      <div className="ws-frame" data-testid="workspace" ref={frame}>
         <TopBar
           relevantActive={view.kind === 'relevant'}
           onRelevant={() => setView({ kind: 'relevant' })}
@@ -414,6 +415,37 @@ function Frame({ bibles }: { bibles: ReactNode }) {
       </div>
     </ZhNavProvider>
   );
+}
+
+/**
+ * DS-4: the room's chrome, measured. The panels between the top bar and the
+ * status bar scroll within `100vh - --ws-chrome`; the chrome is everything
+ * above the frame (the app header, any banner) plus the top bar, which grows
+ * to hold the dial, plus the status bar. `--ws-top` lets the frame reach the
+ * window's foot.
+ */
+function useRoomChrome() {
+  const frame = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = frame.current;
+    const top = el?.querySelector<HTMLElement>(':scope > .ws-topbar');
+    const status = el?.querySelector<HTMLElement>(':scope > .ws-status');
+    if (!el || !top || !status) return;
+    const measure = () => {
+      const above = el.getBoundingClientRect().top + window.scrollY;
+      el.style.setProperty('--ws-top', `${above}px`);
+      el.style.setProperty('--ws-chrome', `${above + top.offsetHeight + status.offsetHeight}px`);
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    for (const box of [top, status, el.parentElement ?? el]) watch.observe(box);
+    window.addEventListener('resize', measure);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+  return frame;
 }
 
 /**

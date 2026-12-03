@@ -229,12 +229,12 @@ test('NF-2 SM-6 KB-8 every screen in the rail and every App menu item opens from
     const left = await unreachable();
     if (left.length) missed[`${screen}: ${tab}`] = left;
   }
-  // Relevant to Session, from the top bar.
+  // The Desk, from the top bar's Desk button (DS-9; test id top-relevant).
   await fromTop();
-  await press(topBar().getByRole('button', { name: 'Relevant to Session' }));
+  await press(topBar().getByTestId('top-relevant'));
   await expect(page.getByTestId('relevant-view')).toBeVisible();
   const left = await unreachable();
-  if (left.length) missed['Relevant to Session'] = left;
+  if (left.length) missed['Desk'] = left;
   expect(missed).toEqual({});
 });
 
@@ -305,7 +305,7 @@ test('NF-2 ED-1 a new character is made, edited, and saved from the keyboard', a
   expect(saved.entries.some((e) => e.entry.role === 'Tacoma')).toBe(true);
 });
 
-test('NF-2 TM-3 the top bar: the story year box, the Writing picker, and Relevant to Session', async () => {
+test('NF-2 TM-3 the top bar: the story year box, the Writing picker, and the Desk button', async () => {
   await go('Questions');
   await fromTop();
   const year = topBar().getByRole('spinbutton', { name: 'Story year' });
@@ -319,11 +319,8 @@ test('NF-2 TM-3 the top bar: the story year box, the Writing picker, and Relevan
   await page.keyboard.type('Chapter 5');
   await expect(writing).not.toHaveValue('');
   await expect(status()).not.toContainText('Story time 2050');
-  await press(topBar().getByRole('button', { name: 'Relevant to Session' }));
-  await expect(topBar().getByRole('button', { name: 'Relevant to Session' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  await press(topBar().getByTestId('top-relevant'));
+  await expect(topBar().getByTestId('top-relevant')).toHaveAttribute('aria-current', 'page');
 });
 
 test('NF-2 FT-8 the tree: a person opens in the inspector with I, and Fit to window answers Enter', async () => {

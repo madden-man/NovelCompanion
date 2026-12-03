@@ -1,8 +1,9 @@
 /*
  * DS-4: the window is the room. On the desk (never the phone, which has no
  * .ws-frame) the app fills the window edge to edge: no page padding, no frame
- * edge, radius or shadow. The header row sits on bg above the top bar; the
- * header, top bar and status bar have fixed heights that --ws-chrome adds up.
+ * edge, radius or shadow. The header row sits on bg above the top bar. The
+ * top bar is at least space-7 and grows to hold the dial; the status bar is
+ * one fixed row. `useRoomChrome` in Workspace.tsx measures them into --ws-chrome.
  */
 body:has(.ws-frame) {
   padding: 0;
@@ -34,8 +35,7 @@ body:has(.ws-frame) {
 }
 .ws-frame > .ws-topbar {
   box-sizing: border-box;
-  height: var(--space-7);
-  flex-wrap: nowrap;
+  min-height: var(--space-7);
 }
 
 /* DS-4, DS-7: the ribbon line, one row; Undo, Redo, This sitting, Ask Claude and Add at its right. */
@@ -243,7 +243,6 @@ body:has(.ws-frame) {
   outline-offset: -2px;
 }
 @media (max-width: 760px) {
-  .ws-frame > .ws-topbar,
   .ws-status {
     height: auto;
     flex-wrap: wrap;

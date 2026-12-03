@@ -54,17 +54,18 @@ body {
 }
 .ws-frame {
   /*
-   * DS-4: the window is the room. The app header, the top bar and the status bar
-   * (shell.css gives each its fixed height): panels between scroll within the rest.
+   * DS-4: the window is the room. The app header, the top bar and the status bar:
+   * panels between scroll within the rest. `useRoomChrome` (Workspace.tsx) measures
+   * them into --ws-chrome and --ws-top; these are the values before it runs.
    */
   --ws-chrome: calc(var(--app-head-h) + var(--space-7) + var(--status-h));
   display: grid;
   grid-template-columns: 200px 230px minmax(0, 1fr);
-  grid-template-rows: var(--space-7) minmax(0, 1fr) var(--status-h);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     'top top top'
     'rail list editor';
-  height: calc(100vh - var(--app-head-h));
+  min-height: calc(100vh - var(--ws-top, var(--app-head-h)));
   background: var(--surface);
   overflow: hidden;
 }
@@ -544,8 +545,6 @@ legend.ed-label {
 @media (max-width: 1100px) {
   .ws-frame {
     grid-template-rows: none;
-    height: auto;
-    min-height: calc(100vh - var(--app-head-h));
     grid-template-columns: 200px minmax(0, 1fr);
     grid-template-areas:
       'top top'

@@ -7,6 +7,7 @@ import type { ElectronApplication, Locator, Page } from '@playwright/test';
 import { MongoClient } from 'mongodb';
 import { assembleGraph, buildGraph, generations, layoutTree } from '../../src/shared/domain/tree';
 import type { TreeGraph } from '../../src/shared/domain/tree';
+import { familyColorCss } from '../../src/shared/domain/lists';
 import type { Invoke } from '../helpers/t5';
 import { readFixture } from '../helpers/loadFixture';
 import { generatedTree } from '../helpers/generatedTree';
@@ -393,14 +394,16 @@ test('DS-16 a person carries a 3px thread of their first family on their tree ca
       probe.remove();
       return out;
     }, css);
-  const hale = await computed('var(--series-1)');
-  const zhou = await computed('var(--series-2)');
+  const colourOf = (name: string) =>
+    computed(familyColorCss(fixture.families!.find((f) => f.name === name)!.color)!);
+  const hale = await colourOf('Hale');
+  const zhou = await colourOf('Zhou');
   // The tree card: a 3px rect down the card's left edge, the full height, in the family colour.
-  const thread = node('Zhou Wei').locator('rect.tnode-fam');
+  const thread = byId('Z2').locator('rect.tnode-fam');
   await expect(thread).toHaveAttribute('width', '3');
   await expect(thread).toHaveAttribute('x', '0');
   expect(await thread.evaluate((el) => getComputedStyle(el).fill)).toBe(zhou);
-  const name = node('Zhou Wei').locator('text.tnode-name');
+  const name = byId('Z2').locator('text.tnode-name');
   expect(await name.evaluate((el) => getComputedStyle(el).fill)).not.toBe(zhou);
 
   // The Characters list: the row's left edge, the first family's colour; no family, no thread.
@@ -435,6 +438,9 @@ test('DS-16 a person carries a 3px thread of their first family on their tree ca
   expect(await person.evaluate((el) => getComputedStyle(el).color)).not.toBe(zhou);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
+  // The next tests start on the hand-built bible's tree.
+  await openBible(HAND);
+  await openTree();
 });
 
 test('FT-5 A45 the tree follows the story year: every node for 2040, 2041, and 2075 as in the TL-2 answers, and the unions', async () => {
@@ -908,9 +914,17 @@ test('FT-9 A45 one Export saves the tree as a PNG image through a save dialog, i
     }, file);
   // The app is in dark mode; exports still use the light theme.
   await page.emulateMedia({ colorScheme: 'dark' });
+  // A59: the dark ground is the imprint's dark bg token, whatever its value.
   await expect
-    .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
-    .toBe('rgb(15, 21, 28)');
+    .poll(() =>
+      page.evaluate(() => {
+        const [r, g, b] = getComputedStyle(document.body)
+          .backgroundColor.match(/\d+/g)!
+          .map(Number);
+        return r! + g! + b! < 150;
+      }),
+    )
+    .toBe(true);
   // A45: one Export button, and no PDF.
   await expect(page.getByRole('button', { name: /^Export (PNG|PDF)$/ })).toHaveCount(0);
   const png = join(dir, 'tree.png');

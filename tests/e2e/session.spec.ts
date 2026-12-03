@@ -134,11 +134,11 @@ const strand = (id: string) =>
 const groupIds = (scope: ReturnType<Page['locator']>, kind: string) =>
   scope.locator(`[data-testid="sel-group"][data-kind="${kind}"] [data-testid="sel-item"]`);
 
-test('SM-6 SM-11 OQ-1 the app opens on Characters, and Questions lists the open questions', async () => {
+test('SM-6 SM-11 OQ-1 DS-9 the app opens on the Desk, and Questions lists the open questions', async () => {
   await page.reload();
   await expect(page.getByTestId('workspace')).toBeVisible();
   await expect(page.getByTestId('rail')).toBeVisible();
-  await expect(rail(page, 'Characters')).toHaveAttribute('aria-current', 'page');
+  await expect(rail(page, 'Desk')).toHaveAttribute('aria-current', 'page');
   await rail(page, 'Questions').click();
   const view = page.getByTestId('questions-view');
   await expect(view.getByRole('heading', { name: 'Questions', level: 2 })).toBeVisible();

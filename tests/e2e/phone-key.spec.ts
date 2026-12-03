@@ -61,7 +61,7 @@ test('PH-5 the desk may use every channel, and every desk control still shows', 
   await expect(page.getByTestId('mongo-settings-section')).toBeVisible();
   await expect(page.getByTestId('settings-snapshots')).toBeVisible();
   await expect(
-    page.getByTestId('rail-main').getByRole('button', { name: 'Continuity checker' }),
+    page.getByTestId('rail-main').getByRole('button', { name: 'Continuity' }),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: /Ask Claude/ })).toBeVisible();
 });
