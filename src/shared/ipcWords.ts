@@ -35,4 +35,27 @@ export const wordsContract = {
       results: z.array(WordResultWire),
     }),
   },
+  /**
+   * EX-3, tests only: a fixed answer per lookup for the open process, so no
+   * test reaches Datamuse. `answers: null` takes the table away. A lookup the
+   * table does not hold answers `otherwise`: no results, or the plain words
+   * of an unreachable Datamuse. Never registered in a packaged app.
+   */
+  'test.words': {
+    request: z.strictObject({
+      answers: z
+        .array(
+          z.strictObject({
+            kind: WordKindWire,
+            word: z.string().min(1).max(80),
+            results: z.array(WordResultWire).max(100).default([]),
+            unreachable: z.boolean().default(false),
+          }),
+        )
+        .max(500)
+        .nullable(),
+      otherwise: z.enum(['empty', 'unreachable']).default('empty'),
+    }),
+    response: z.strictObject({}),
+  },
 } as const;

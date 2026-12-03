@@ -27,10 +27,33 @@ function strip(d: Record<string, unknown>): Record<string, unknown> {
 
 const screen = () => page.getByTestId('writing-tools-screen');
 
+type Answer = { kind: 'syllables' | 'rhymes'; word: string; syllables?: number; rhymes?: string[] };
+
+/** EX-3: the Datamuse answers for this process: a count per word, rhymes per end word. */
+async function stubWords(
+  answers: Answer[],
+  otherwise: 'empty' | 'unreachable' = 'empty',
+): Promise<void> {
+  await invoke('test.words', {
+    answers: answers.map((a) => ({
+      kind: a.kind,
+      word: a.word,
+      unreachable: false,
+      results:
+        a.kind === 'syllables'
+          ? [{ word: a.word, score: 1, partsOfSpeech: [], syllables: a.syllables ?? null }]
+          : (a.rhymes ?? []).map((w) => ({ word: w, score: 1, partsOfSpeech: [], syllables: 1 })),
+    })),
+    otherwise,
+  });
+}
+
 test.beforeAll(async () => {
   db = fileDb();
   ({ app, page } = await launch(db));
   invoke = invokeVia(page);
+  // EX-3: no row reaches Datamuse; every lookup is answered from the test table.
+  await stubWords([]);
   const { bibles } = await invoke('bible.list', {});
   if (!bibles.some((b) => b.id === SLUG))
     await invoke('bible.create', { slug: SLUG, name: 'Words' });
