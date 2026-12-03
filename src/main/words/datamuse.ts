@@ -41,12 +41,47 @@ function statusText(status: number): string {
   return DATAMUSE_REFUSED;
 }
 
+/** EX-3, tests only: the fixed answers `test.words` set, keyed `kind:word`; null when unset. */
+let testTable: {
+  answers: Map<string, WordResult[] | 'unreachable'>;
+  otherwise: 'empty' | 'unreachable';
+} | null = null;
+
+const testKey = (kind: WordKind, word: string) => `${kind}:${word.trim().toLowerCase()}`;
+
+/**
+ * EX-3: set (or with `answers: null` take away) the test answer table. Only
+ * the `test.words` channel calls this, and a packaged app never registers it,
+ * so outside a test run the table stays unset and every lookup reaches Datamuse.
+ */
+export function setTestWords(req: {
+  answers: { kind: WordKind; word: string; results: WordResult[]; unreachable: boolean }[] | null;
+  otherwise: 'empty' | 'unreachable';
+}): void {
+  testTable = req.answers
+    ? {
+        answers: new Map(
+          req.answers.map((a) => [
+            testKey(a.kind, a.word),
+            a.unreachable ? 'unreachable' : a.results,
+          ]),
+        ),
+        otherwise: req.otherwise,
+      }
+    : null;
+}
+
 export async function lookupWords(
   req: WordsRequest,
   fetchImpl: typeof fetch = fetch,
   timeoutMs: number = DATAMUSE_TIMEOUT_MS,
 ): Promise<WordsResponse> {
   const word = req.word.trim();
+  if (testTable) {
+    const answer = testTable.answers.get(testKey(req.kind, word)) ?? testTable.otherwise;
+    if (answer === 'unreachable') throw new Error(DATAMUSE_UNREACHABLE);
+    return { kind: req.kind, word, results: answer === 'empty' ? [] : answer };
+  }
   const url = wordUrl(req.kind, word);
   let res: Response;
   try {

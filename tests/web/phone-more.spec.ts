@@ -203,7 +203,7 @@ test('PH-35 PH-36 a tour of every More screen and section list: it renders, one 
     await expect(scope.getByTestId(ROOT[label])).toBeVisible();
     await checkScreen(page, scope, label);
     if (label === 'Cultural data') {
-      for (const tab of ['Eras', 'Places', 'Glossary']) {
+      for (const tab of ['Eras', 'Places']) {
         await scope.getByRole('tab', { name: tab }).tap();
         await expect(scope.getByRole('tab', { name: tab })).toHaveAttribute(
           'aria-selected',

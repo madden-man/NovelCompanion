@@ -29,7 +29,7 @@ import type { Channel } from '../../shared/ipc';
 import type { EventName, EventPayload, Response } from '../../shared/ipc';
 import { claudeContract } from '../../shared/claude';
 import { exportTree } from './exportTree';
-import { lookupWords } from '../words/datamuse';
+import { lookupWords, setTestWords } from '../words/datamuse';
 import { BIBLE_CHANNELS, bibleHandlers, testHandlers } from './bibleHandlers';
 import type { BibleChannel } from './bibleHandlers';
 import { setHandler } from './validate';
@@ -544,6 +544,8 @@ export function registerHandlers(host: Host): HandlerTable {
     const tests = testHandlers(() => current?.session ?? null);
     handle('test.propose', guard('test.propose', tests['test.propose']));
     handle('test.seed', guard('test.seed', tests['test.seed']));
+    // EX-3: the Datamuse answers for tests, so no test reaches the network.
+    handle('test.words', (req) => (setTestWords(req), {}));
   }
   return table;
 }

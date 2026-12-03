@@ -1,6 +1,6 @@
 import { createContext, useContext, useId, useMemo, useState } from 'react';
 import { useWriteGuard } from '../connection';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { createCommand } from '../../../shared/domain/undoRunner';
 import { zhPieces } from '../../../shared/domain/zh';
 import type { ZhTerm } from '../../../shared/domain/zh';
@@ -11,7 +11,23 @@ import { useUndo } from './undo';
 
 /** Opens an entry in its section; the workspace provides it so a name can link to its term (GL-3). */
 const NavContext = createContext<((collection: EntryCollection, id: string) => void) | null>(null);
-export const ZhNavProvider = NavContext.Provider;
+/** EX-4: where a term just added opens (the desk: the words screen's Your words, with its editor). */
+const GlossaryNavContext = createContext<((id: string) => void) | null>(null);
+
+/** `value` opens an entry; `glossary`, when given, opens a term just added by "Add to glossary". */
+export function ZhNavProvider(props: {
+  value: (collection: EntryCollection, id: string) => void;
+  glossary?: (id: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <NavContext.Provider value={props.value}>
+      <GlossaryNavContext.Provider value={props.glossary ?? null}>
+        {props.children}
+      </GlossaryNavContext.Provider>
+    </NavContext.Provider>
+  );
+}
 /** A55: the workspace's way to open an entry, for screens that are not handed one (a row editor). */
 export const useWorkspaceOpen = () => useContext(NavContext);
 
@@ -34,6 +50,7 @@ function ZhRun(props: { text: string; term: ZhTerm | null; actions: boolean }) {
   const { text, term, actions } = props;
   const tipId = useId();
   const nav = useContext(NavContext);
+  const toWords = useContext(GlossaryNavContext);
   const undo = useUndo();
   const languages = useList('languages');
   const [message, setMessage] = useState<string | null>(null);
@@ -56,7 +73,8 @@ function ZhRun(props: { text: string; term: ZhTerm | null; actions: boolean }) {
         data: { title: text, characters: text, language },
       });
       undo.record(createCommand('glossaryTerms', entry._id, text));
-      nav?.('glossaryTerms', entry._id);
+      if (toWords) toWords(entry._id);
+      else nav?.('glossaryTerms', entry._id);
     } catch (e) {
       setMessage(plainError(e));
     }

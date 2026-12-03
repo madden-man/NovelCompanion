@@ -50,6 +50,7 @@ export const CHANNEL_REACH = {
   // Never registered on the server at all (PH-3).
   'test.propose': 'desk',
   'test.seed': 'desk',
+  'test.words': 'desk',
   'tree.get': 'phone',
   'tree.savePositions': 'phone',
   'tree.lineage': 'phone',

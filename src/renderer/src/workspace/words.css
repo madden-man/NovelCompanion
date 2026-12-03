@@ -1,4 +1,4 @@
-/* WT-1: writing tools, the Datamuse lookups on the Cultural data screen. */
+/* WT-1, EX-3, EX-4: the words screen: its tabs, the Look up tab's Datamuse lookups. */
 .words-form {
   display: flex;
   flex-wrap: wrap;
@@ -93,4 +93,140 @@
   font-size: 18px;
   line-height: 24px;
   font-weight: 600;
+}
+
+/* EX-4: Your words. The Language row: Everything, then one chip per language among the terms. */
+.ww-languages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ww-languages-label {
+  color: var(--ink-2);
+  margin-right: var(--space-1);
+}
+.ww-chip {
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+  transition: background-color 120ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.ww-chip:hover {
+  border-color: var(--line-strong);
+}
+.ww-chip[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.ww-chip:active {
+  background: color-mix(in srgb, var(--surface-2) 94%, var(--ink));
+}
+.ww-chip[aria-pressed='true']:active {
+  background: color-mix(in srgb, var(--accent-soft) 94%, var(--ink));
+}
+.ww-chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* EX-3: Sound. The poem on the left, the scan on the right; below it when the screen is narrow. */
+.sound {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+.sound-source {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.sound-scan {
+  flex: 1.4 1 380px;
+  min-width: 0;
+}
+.sound-source select {
+  max-width: 100%;
+}
+.sound-text {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  resize: vertical;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+}
+.sound-lock {
+  color: var(--ink-2);
+}
+.sound-ms-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: none;
+  max-height: 36rem;
+  overflow: auto;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+}
+.sound-ms-text:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.sound-empty {
+  margin: 0;
+  color: var(--ink-2);
+}
+.sound-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.sound-table th {
+  text-align: left;
+  color: var(--ink-2);
+  background: var(--surface-2);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.sound-table td {
+  padding: 0 var(--space-2);
+  vertical-align: baseline;
+}
+.sound-table th.sound-count-head,
+.sound-count {
+  text-align: right;
+  white-space: nowrap;
+}
+.sound-letter {
+  width: 4ch;
+  color: var(--ink-2);
+}
+.sound-line {
+  max-width: none;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sound-count {
+  color: var(--ink);
+}
+.sound-blank td {
+  height: var(--space-2);
+  padding: 0;
+}
+.sound-stanza {
+  color: var(--ink-2);
+  padding-bottom: var(--space-2);
+}
+.sound-stanza [data-testid='sound-stanza-counts'] {
+  font-variant-numeric: tabular-nums;
+  margin-right: var(--space-3);
 }
