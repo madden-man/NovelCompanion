@@ -142,7 +142,9 @@ test('SM-6 SM-11 OQ-1 DS-9 the app opens on the Desk, and Questions lists the op
   await rail(page, 'Questions').click();
   const view = page.getByTestId('questions-view');
   await expect(view.getByRole('heading', { name: 'Questions', level: 2 })).toBeVisible();
-  await expect(view.getByLabel('Show questions').locator('option').nth(1)).toHaveText('Open (3)');
+  await expect(
+    view.getByRole('group', { name: 'Show questions' }).getByRole('button', { name: /^Open \d+$/ }),
+  ).toHaveText('Open 3');
   await expect(view.getByTestId('questions-list')).toBeVisible();
   // No inspector column beside the screen.
   await expect(page.getByTestId('inspector')).toHaveCount(0);
@@ -1245,6 +1247,8 @@ test('SM-3 A35 Relevant to Session lists the moments of the years before the sce
 
 test('SB-1 Relevant to Session takes places and other characters present for a story year and point of view', async () => {
   await writing().selectOption({ label: 'No chapter picked' });
+  // DS-6: a click opens the dial's year for typing; Enter commits it.
+  await page.getByTestId('top-year').click();
   await page.getByTestId('top-year').fill('2045');
   await page.getByTestId('top-year').press('Enter');
   await page.getByTestId('top-relevant').click();
