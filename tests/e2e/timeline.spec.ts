@@ -303,7 +303,8 @@ async function pointAt(rowKey: string, year: number) {
   const { ppy, from } = await axis();
   await grid()
     .locator(`.wg-row[data-row="${rowKey}"] .wg-row-label`)
-    .evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+    // The middle of the box, so the sticky year header never covers the row.
+    .evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
   await showYear(year);
   const track = grid().locator(`.wg-row[data-row="${rowKey}"] .wg-track`);
   const box = (await track.boundingBox())!;
@@ -687,8 +688,14 @@ test('SM-8 TM-3 the story year line and the writing band sit where the story tim
   await expect(band).toHaveAttribute('title', /Chapter 7: Rain in Guangzhou/);
   const { ppy, from } = await axis();
   const track = (await grid().locator('.wg-row[data-row="climate"] .wg-track').boundingBox())!;
+  // DS-11: the line slides to a new year over 320ms; it lands on the year's column.
+  await expect
+    .poll(async () => {
+      const at = (await line.boundingBox())!;
+      return Math.abs(at.x + at.width / 2 - (track.x + (2061 - from + 0.5) * ppy));
+    })
+    .toBeLessThan(1.5);
   const lb = (await line.boundingBox())!;
-  expect(Math.abs(lb.x + lb.width / 2 - (track.x + (2061 - from + 0.5) * ppy))).toBeLessThan(1.5);
   const bb = (await band.boundingBox())!;
   expect(Math.abs(bb.x - (track.x + (2060 - from) * ppy))).toBeLessThan(1.5);
   expect(bb.width).toBeCloseTo(4 * ppy, 0);

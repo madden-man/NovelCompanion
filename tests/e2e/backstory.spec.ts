@@ -1089,7 +1089,8 @@ test('DS-11 Backstory rows carry the family thread and the lifespan is dotted pa
   expect(hale.bg).toBe(await colour('var(--series-1)'));
   // Hale first, then Zhou: the first family's colour.
   expect((await thread('H5')).bg).toBe(hale.bg);
-  expect((await thread('Z1')).bg).toBe(await colour('#1baf7a'));
+  // The Zhou family's seeded colour draws through its series token (familyColorCss).
+  expect((await thread('Z1')).bg).toBe(await colour('var(--series-3)'));
   // Nobody's family, no thread.
   expect((await thread('X1')).bg).toBe('rgba(0, 0, 0, 0)');
   // The name in body-strong ink; the family headings are eyebrows.

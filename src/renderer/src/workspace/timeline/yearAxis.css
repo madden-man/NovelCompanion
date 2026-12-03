@@ -454,7 +454,14 @@
    story year's column in time-soft with a time rule under its year. The phone lists the years
    one under another (phone/world.css) and keeps its own look. */
 :root:not([data-phone]) .we-strip-wrap {
-  padding: 0 0 8px;
+  padding: 0;
+}
+:root:not([data-phone]) .we-strip {
+  /* Every column runs the strip's height, so the story year's column is one band. */
+  align-items: stretch;
+}
+:root:not([data-phone]) .we-col {
+  padding-bottom: 8px;
 }
 :root:not([data-phone]) .we-year {
   margin: 0 -8px 4px;

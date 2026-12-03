@@ -41,9 +41,8 @@
   max-height: none;
 }
 .bs-area > .legend {
-  flex-wrap: nowrap;
-  overflow: hidden;
-  white-space: nowrap;
+  /* Every key reads whole; a narrow section wraps them onto a second line. */
+  flex-wrap: wrap;
 }
 @media (max-width: 760px) {
   /* A phone screen scrolls the page, so the grid keeps a height of its own and the legend wraps. */
