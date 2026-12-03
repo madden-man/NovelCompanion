@@ -815,8 +815,8 @@ test('DS-9 the desk opens with the bookmark sentence for the chapter being writt
   const tiles = strand('CH6-present').locator('[data-kind="characters"] [data-testid="sel-item"]');
   const iris = tiles.and(page.locator('[data-id="H5"]'));
   const daniel = tiles.and(page.locator('[data-id="H3"]'));
-  // Story time, deepened toward ink so 15px text reads at 4.5:1 (NF-2).
-  const time = await tokenColour('color-mix(in oklab, var(--time) 70%, var(--ink))');
+  // Story time as small text: time-ink, which reads at 4.5:1 (NF-2).
+  const time = await tokenColour('--time-ink');
   for (const age of await tiles.getByTestId('tile-age').all()) {
     await expect(age).toHaveCSS('color', time);
     await expect(age).toHaveCSS('font-variant-numeric', 'tabular-nums');

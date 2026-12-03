@@ -163,6 +163,8 @@ describe('A59 DS-1 the six themes of tokens.json in theme.css', () => {
       for (const bg of ['bg', 'surface', 'surface-2']) {
         need('ink', bg, 4.5);
         need('ink-2', bg, 4.5);
+        // An age or a year as small text in the time hue.
+        need('time-ink', bg, 4.5);
       }
       for (const bg of ['bg', 'surface']) {
         need('ink-3', bg, 4.5);
