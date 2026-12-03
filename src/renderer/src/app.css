@@ -1914,3 +1914,24 @@ fieldset.write-group[disabled] {
 .sessions-list:has(.row-editor) {
   max-height: none;
 }
+
+/*
+ * EX-9: press. A control's fill darkens 6% in light and lightens 6% in dark: ink at 6% over
+ * whatever fill it rests on (ink is the dark one in light and the light one in dark), one rule
+ * for every button, control chip, menu row and rail item, whatever its resting fill. Under
+ * :root, so it outweighs a hover that sets the background shorthand.
+ */
+:root
+  :is(
+    .btn,
+    button.chip,
+    .rail button,
+    .picker button,
+    .bible-menu-row,
+    [role='menuitem']
+  ):active:not(:disabled, [aria-disabled='true']) {
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--ink) 6%, transparent),
+    color-mix(in oklab, var(--ink) 6%, transparent)
+  );
+}
