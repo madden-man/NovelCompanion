@@ -338,7 +338,7 @@ test('SM-10 ED-3 the scene note: typing within a pause is one undo step, typing 
   await expect(history.nth(1)).toHaveText(label);
 
   // Undo takes back one pause at a time, in the bible and in the box.
-  const undo = page.getByTestId('top-bar').getByRole('button', { name: 'Undo', exact: true });
+  const undo = page.getByTestId('top-undo');
   await undo.click();
   await expect.poll(stored).toBe(`${first} Rain. She waits.`);
   await expect(box).toHaveText(`${first} Rain. She waits.`);
@@ -451,8 +451,7 @@ test('SM-10 a tile opens to role, description, the three latest moments up to th
   });
 });
 
-const undoButton = () =>
-  page.getByTestId('top-bar').getByRole('button', { name: 'Undo', exact: true });
+const undoButton = () => page.getByTestId('top-undo');
 const entry = async (collection: string, id: string) =>
   (await invoke('entry.get', { collection: collection as never, id })).entry;
 const strandOf = async (chapterId: string, strandId: string) =>
