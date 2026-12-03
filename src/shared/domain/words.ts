@@ -18,6 +18,7 @@ export const WORD_KINDS = [
   'nounsFor',
   'homophones',
   'definition',
+  'syllables',
 ] as const;
 export type WordKind = (typeof WORD_KINDS)[number];
 
@@ -27,7 +28,7 @@ export interface WordKindInfo {
   label: string;
   /** One line under the form about what the lookup gives. */
   hint: string;
-  /** True when the results show syllable counts (the rhyme lookups). */
+  /** True when the results show syllable counts (the rhyme lookups and the syllables lookup). */
   syllables: boolean;
 }
 
@@ -89,6 +90,13 @@ export const KINDS: readonly WordKindInfo[] = [
     hint: 'A short dictionary entry with its parts of speech.',
     syllables: false,
   },
+  // EX-3: the Sound tab asks for one word's count; the Look up menu lists it too.
+  {
+    id: 'syllables',
+    label: 'Syllables',
+    hint: 'The syllable count of one word.',
+    syllables: true,
+  },
 ];
 
 export function kindInfo(kind: WordKind): WordKindInfo {
@@ -101,7 +109,7 @@ export function kindInfo(kind: WordKind): WordKindInfo {
 export const WORD_MAX = 40;
 
 /** The Datamuse query parameter each list lookup uses. */
-const PARAM: Record<Exclude<WordKind, 'definition'>, string> = {
+const PARAM: Record<Exclude<WordKind, 'definition' | 'syllables'>, string> = {
   synonyms: 'rel_syn',
   antonyms: 'rel_ant',
   meansLike: 'ml',
@@ -118,7 +126,8 @@ const PARAM: Record<Exclude<WordKind, 'definition'>, string> = {
 /**
  * The query string parameters for a lookup, in a fixed order so the URL is
  * the same for the same request. `md=ps` asks for parts of speech and
- * syllable counts; the definition adds `d` and asks for the one entry.
+ * syllable counts; the definition adds `d` and asks for the one entry; the
+ * syllables lookup (EX-3) asks for the one word with `md=s`, its count only.
  */
 export function wordQuery(kind: WordKind, word: string): [string, string][] {
   const w = word.trim();
@@ -126,6 +135,13 @@ export function wordQuery(kind: WordKind, word: string): [string, string][] {
     return [
       ['sp', w],
       ['md', 'dp'],
+      ['max', '1'],
+    ];
+  }
+  if (kind === 'syllables') {
+    return [
+      ['sp', w],
+      ['md', 's'],
       ['max', '1'],
     ];
   }
