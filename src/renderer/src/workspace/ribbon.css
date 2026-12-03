@@ -1,0 +1,55 @@
+/* A59 DS-8: the ribbon of the chapter being written, hanging from the top bar. */
+.ws-topbar {
+  position: relative;
+}
+
+.ribbon {
+  position: absolute;
+  top: 100%;
+  right: var(--space-5);
+  z-index: 5;
+  width: 14px;
+  height: 52px;
+  overflow: hidden;
+  background: var(--time);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  pointer-events: none;
+  animation: ribbon-drop 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.ribbon[data-leaving] {
+  height: 0;
+  animation: ribbon-lift 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes ribbon-drop {
+  from {
+    height: 0;
+  }
+  to {
+    height: 52px;
+  }
+}
+@keyframes ribbon-lift {
+  from {
+    height: 52px;
+  }
+  to {
+    height: 0;
+  }
+}
+
+.ribbon-number {
+  display: block;
+  padding-top: var(--space-1);
+  color: var(--on-time);
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  text-align: center;
+  line-height: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ribbon,
+  .ribbon[data-leaving] {
+    animation: none;
+  }
+}
