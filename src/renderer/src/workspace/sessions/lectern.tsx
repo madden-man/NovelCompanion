@@ -95,6 +95,8 @@ function plainParagraphs(md: string): string[] {
  * closes it.
  */
 export function Lectern(props: {
+  /** The selection is still loading: the page, its trap and Back show; the bookmark waits. */
+  loading?: boolean;
   selection: SelectionView | null;
   writing: Writing;
   year: number;
@@ -134,7 +136,9 @@ export function Lectern(props: {
     return () => document.removeEventListener('keydown', onKey, true);
   }, [onClose]);
 
-  const chapter = strand?.chapterId ? chapters.find((c) => c._id === strand.chapterId) : undefined;
+  // While loading, the chapter being written names the page already.
+  const chapterId = strand?.chapterId ?? (props.loading ? props.writing?.chapterId : undefined);
+  const chapter = chapterId ? chapters.find((c) => c._id === chapterId) : undefined;
   const number = chapter ? numbers.get(chapter._id) : undefined;
   const title = chapter ? entryTitle(chapter) || 'Untitled chapter' : (strand?.label ?? 'The desk');
   const note = typeof chapter?.sceneNote === 'string' ? plainParagraphs(chapter.sceneNote) : [];
@@ -177,6 +181,7 @@ export function Lectern(props: {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-busy={props.loading || undefined}
         data-testid="lectern"
       >
         <header className="lectern-head">
@@ -187,9 +192,11 @@ export function Lectern(props: {
             {title}
           </h2>
         </header>
-        <p className="verse" data-testid="lectern-bookmark">
-          {bookmark}
-        </p>
+        {!props.loading && (
+          <p className="verse" data-testid="lectern-bookmark">
+            {bookmark}
+          </p>
+        )}
         {props.error && (
           <p className="callout crit" role="alert">
             {props.error}

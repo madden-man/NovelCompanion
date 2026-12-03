@@ -1,7 +1,6 @@
 import { NotebookPageView } from '../notebook';
 import { WriteFieldset } from '../../connection';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { ReactNode } from 'react';
 import type { Request, Response } from '../../../../shared/ipc';
 import { characterName } from '../../../../shared/domain/timeline';
 import { call, plainError } from '../../api';
@@ -117,10 +116,11 @@ function OpenLectern() {
   const own = useSessionInput(null);
   const input = desk ? desk.input : own;
   const { result, error } = useSelection(input, desk?.overrides);
-  // Open on the loaded selection, so the page never reads "No chapter picked" while it loads.
-  if (input && !result && !error) return null;
+  // While the selection loads the page is there, with its trap and Back, and no bookmark yet.
+  const loading = !!input && !result && !error;
   return (
     <Lectern
+      loading={loading}
       selection={input ? (result?.selection ?? null) : null}
       writing={time.chapterId ? { chapterId: time.chapterId, strandId: time.strandId } : null}
       year={time.year}
@@ -132,9 +132,11 @@ function OpenLectern() {
 
 /**
  * DS-10: Cmd Shift L opens the lectern from any screen while a bible is open.
- * Mount it once in the workspace frame; it returns the lectern when open.
+ * Mounted once in the workspace frame, beside the capture box; it draws the
+ * lectern when open, and closes it (and forgets the desk's pick) when the
+ * frame goes, as on a bible switch.
  */
-export function useLecternShortcut(): ReactNode {
+export function LecternHost() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey) return;
@@ -146,7 +148,11 @@ export function useLecternShortcut(): ReactNode {
       openLectern(at instanceof HTMLElement && at !== document.body ? at : null);
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      closeLectern();
+      setDeskPick(null);
+    };
   }, []);
   return <LecternGate />;
 }

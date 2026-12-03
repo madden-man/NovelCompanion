@@ -5,7 +5,7 @@ import type { EntryCollection } from '../../../shared/schema';
 import { DataProvider } from './data';
 import { EntryPane } from './editor';
 import { NotebookPageView } from './notebook';
-import { RelevantView, useLecternShortcut } from './sessions/relevant';
+import { LecternHost, RelevantView } from './sessions/relevant';
 import { OverridesBible } from './sessions/overrides';
 import { QuestionsView } from './sessions/SessionsView';
 import { ContinuityView } from './sessions/ContinuityView';
@@ -210,7 +210,7 @@ function Frame({ bibles }: { bibles: ReactNode }) {
     <ZhNavProvider value={open}>
       <CloseFlush />
       <CaptureBox />
-      {useLecternShortcut()}
+      <LecternHost />
       <div className="ws-frame" data-testid="workspace" ref={frame}>
         <TopBar
           relevantActive={view.kind === 'relevant'}
