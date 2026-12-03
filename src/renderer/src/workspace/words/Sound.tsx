@@ -3,9 +3,11 @@ import { entryTitle } from '../../../../shared/schema';
 import { poemText } from '../../../../shared/domain/sound/poemText';
 import { scanPoem } from '../../../../shared/domain/sound/scan';
 import type { Scan } from '../../../../shared/domain/sound/scan';
+import { call, plainError } from '../../api';
 import { useChapterNumbers, useEntries } from '../data';
 import { useUndo } from '../undo';
 import { LockIcon } from '../sessions/Reimport';
+import { correct, scanOptions } from './soundLookups';
 import { keepSource, keepTyped, soundSitting } from './soundSitting';
 
 /** How long typing pauses before the typed lines are scanned again. */
@@ -45,7 +47,31 @@ export function Sound() {
   }, [typed]);
 
   const text = source ? chapterText : scannedTyped;
-  const scan = useMemo(() => scanPoem(text), [text]);
+  // Each Datamuse answer kept raises the tick, and the scan reads the caches again.
+  const [, setTick] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const scan = scanPoem(text, scanOptions(sitting));
+
+  // EX-3: after the local scan shows, Datamuse corrects the counts and the rhymes.
+  useEffect(() => {
+    if (!text.trim()) return;
+    let live = true;
+    void correct(
+      text,
+      sitting,
+      async (kind, word) => (await call('words.lookup', { kind, word })).results,
+      () => {
+        if (live) setTick((t) => t + 1);
+      },
+    ).then(({ asked, error: failure }) => {
+      if (!live) return;
+      if (failure) setError(plainError(failure));
+      else if (asked > 0) setError(null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [text, sitting]);
 
   const pick = (next: string) => {
     keepSource(bible, next);
@@ -108,6 +134,11 @@ export function Sound() {
         )}
       </div>
       <section className="sound-scan stack tight" aria-label="Scan" data-testid="sound-scan">
+        {error && (
+          <p className="callout crit" role="alert" data-testid="words-error">
+            {error}
+          </p>
+        )}
         {text.trim() === '' ? (
           <p className="sound-empty" data-testid="sound-empty">
             {chapter ? `${chapterName(chapter)} has no manuscript text.` : 'No lines yet.'}

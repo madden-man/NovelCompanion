@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
 import type { Invoke } from '../helpers/t5';
 import { readFixture } from '../helpers/loadFixture';
+import { DATAMUSE_UNREACHABLE } from '../../src/main/words/datamuse';
 import { fileDb, invokeVia, launch, rail, seedFixture } from './helpers';
 import type { TestDb } from './helpers';
 
@@ -275,4 +276,58 @@ test("EX-3 Sound scans a chapter's manuscript", async () => {
   // Back to the typed lines, which were kept.
   await poem.selectOption({ label: 'Typed lines' });
   await expect(screen().getByTestId('sound-text')).toHaveValue(/very very fat/);
+});
+
+test('EX-3 Datamuse answers correct the counts and the head reads Syllables', async () => {
+  // By hand: Datamuse counts fire as 2 where the estimate says 1, and gives through as a
+  // perfect rhyme of blue, which the spelling alone does not see.
+  await stubWords([
+    { kind: 'syllables', word: 'fire', syllables: 2 },
+    { kind: 'syllables', word: 'blue', syllables: 1 },
+    { kind: 'syllables', word: 'through', syllables: 1 },
+    { kind: 'rhymes', word: 'blue', rhymes: ['through', 'true'] },
+    { kind: 'rhymes', word: 'through', rhymes: [] },
+  ]);
+  await openSound();
+  await screen().getByLabel('Poem').selectOption({ label: 'Typed lines' });
+  await screen().getByTestId('sound-text').fill('fire blue\nfire through');
+  const scan = screen().getByTestId('sound-scan');
+  await expect(scan.getByTestId('sound-count')).toHaveText(['3', '3']);
+  await expect(scan.getByTestId('sound-letter')).toHaveText(['A', 'A']);
+  await expect(scan.getByTestId('sound-stanza-counts')).toHaveText(['3 3']);
+  await expect(scan.getByTestId('sound-stanza-pattern')).toHaveText(['AA']);
+  await expect(scan.getByTestId('sound-head')).toHaveText('Syllables');
+  await expect(scan.getByTestId('words-error')).toHaveCount(0);
+});
+
+test('EX-3 offline, Sound shows the estimates and the plain words', async () => {
+  await stubWords([], 'unreachable');
+  await openSound();
+  await screen().getByLabel('Poem').selectOption({ label: 'Typed lines' });
+  const box = screen().getByTestId('sound-text');
+  await box.fill('The lamp is on the hill\nThe cup is on the sill');
+  const scan = screen().getByTestId('sound-scan');
+  await expect(scan.getByTestId('words-error')).toHaveText(DATAMUSE_UNREACHABLE);
+  // The scan stands on the estimates, above which the plain words sit.
+  await expect(scan.getByTestId('sound-count')).toHaveText(['6', '6']);
+  await expect(scan.getByTestId('sound-letter')).toHaveText(['A', 'A']);
+  await expect(scan.getByTestId('sound-head')).toHaveText('Syllables, estimated');
+  expect(
+    await scan
+      .getByTestId('words-error')
+      .evaluate(
+        (el, table) => !!(el.compareDocumentPosition(table!) & Node.DOCUMENT_POSITION_FOLLOWING),
+        await scan.locator('table').elementHandle(),
+      ),
+  ).toBe(true);
+  // Back online, the words that failed are asked again and the plain words go.
+  await stubWords([
+    { kind: 'syllables', word: 'lamp', syllables: 1 },
+    { kind: 'syllables', word: 'hill', syllables: 1 },
+    { kind: 'syllables', word: 'cup', syllables: 1 },
+    { kind: 'syllables', word: 'sill', syllables: 1 },
+  ]);
+  await box.fill('The lamp is on the hill\nThe cup is on the sill\n');
+  await expect(scan.getByTestId('words-error')).toHaveCount(0);
+  await expect(scan.getByTestId('sound-count')).toHaveText(['6', '6']);
 });
