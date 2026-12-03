@@ -66,4 +66,96 @@
     background: var(--ornament);
     pointer-events: none;
   }
+
+  /*
+   * Fantasy: under every screen title (display-lg) a double hairline, two 1px lines space-1
+   * apart, with a lozenge (a 6px square turned 45 degrees) at the centre. One ::after draws
+   * all three: a fill in ornament cut to their outline. The title keeps space-2 of room
+   * between its text and the ornament. The first letter is set one size up (display-xl's
+   * size) as a drop initial in the same face and colour, never more.
+   */
+  :root[data-imprint='fantasy']:not([data-phone])
+    :is(
+      .list-head > h2,
+      .desk-title > h2,
+      .q-title-row > h2,
+      .backups-head > h2,
+      .nb-page-head h2,
+      [data-testid='settings-view'] > h2,
+      [data-testid='review-queue'] > h2,
+      [data-testid='lists-view'] > h2,
+      [data-testid='trash-view'] > h2,
+      [data-testid='romanization-view'] > h2,
+      [data-testid='cultural-data'] .ws-wide > h2,
+      [data-testid='writing-tools-screen'] .ws-wide > h2
+    ) {
+    position: relative;
+    padding-bottom: calc(var(--space-2) + 10px);
+  }
+  :root[data-imprint='fantasy']:not([data-phone])
+    :is(
+      .list-head > h2,
+      .desk-title > h2,
+      .q-title-row > h2,
+      .backups-head > h2,
+      .nb-page-head h2,
+      [data-testid='settings-view'] > h2,
+      [data-testid='review-queue'] > h2,
+      [data-testid='lists-view'] > h2,
+      [data-testid='trash-view'] > h2,
+      [data-testid='romanization-view'] > h2,
+      [data-testid='cultural-data'] .ws-wide > h2,
+      [data-testid='writing-tools-screen'] .ws-wide > h2
+    )::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    /* The lines run at 2 to 3px and 7 to 8px; the lozenge's points reach 0.76px and 9.24px. */
+    height: 10px;
+    background: var(--ornament);
+    clip-path: polygon(
+      0 2px,
+      calc(50% - 1.24px) 2px,
+      50% 0.76px,
+      calc(50% + 1.24px) 2px,
+      100% 2px,
+      100% 3px,
+      calc(50% + 2.24px) 3px,
+      calc(50% + 4.24px) 5px,
+      calc(50% + 2.24px) 7px,
+      100% 7px,
+      100% 8px,
+      calc(50% + 1.24px) 8px,
+      50% 9.24px,
+      calc(50% - 1.24px) 8px,
+      0 8px,
+      0 7px,
+      calc(50% - 2.24px) 7px,
+      calc(50% - 4.24px) 5px,
+      calc(50% - 2.24px) 3px,
+      0 3px
+    );
+    pointer-events: none;
+  }
+  :root[data-imprint='fantasy']:not([data-phone])
+    :is(
+      .list-head > h2,
+      .desk-title > h2,
+      .q-title-row > h2,
+      .backups-head > h2,
+      .nb-page-head h2,
+      [data-testid='settings-view'] > h2,
+      [data-testid='review-queue'] > h2,
+      [data-testid='lists-view'] > h2,
+      [data-testid='trash-view'] > h2,
+      [data-testid='romanization-view'] > h2,
+      [data-testid='cultural-data'] .ws-wide > h2,
+      [data-testid='writing-tools-screen'] .ws-wide > h2
+    )::first-letter {
+    /* display-xl's size on the title's own 40px line, so the row keeps its height. */
+    font-size: 56px;
+    line-height: 40px;
+  }
 }
