@@ -951,6 +951,18 @@ test('EX-1 EX-9 the tile age counts to its new value when the dial moves and jum
   }
 });
 
+test('EX-6 the title bar shows the ribbon mark at 20px beside the app name', async () => {
+  const mark = page.getByTestId('app-mark');
+  await expect(mark).toBeVisible();
+  await expect(mark).toHaveAttribute('alt', '');
+  expect(await mark.evaluate((el: HTMLImageElement) => [el.width, el.height])).toEqual([20, 20]);
+  // The file loaded under the app's content security policy.
+  await expect
+    .poll(() => mark.evaluate((el: HTMLImageElement) => el.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Novel Companion');
+});
+
 test('DS-10 the lectern shows the desk as one reading page, nothing editable, and Escape returns focus', async () => {
   await page.getByTestId('top-relevant').click();
   await invoke('entry.update', {

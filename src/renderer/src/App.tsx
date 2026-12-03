@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import type { Response } from '../../shared/ipc';
 import { plainError } from './api';
 import { BibleMenu } from './bibleMenu';
+import { AppMark } from './mark';
 import { uniqueSlug } from './bibleSlug';
 import { Workspace } from './workspace/Workspace';
 import { ConnectionBanner, ConnectionProvider, useConnection } from './connection';
@@ -139,7 +140,10 @@ function Shell() {
       {/* A58 U1: on the phone the bible's name is in the phone's own top bar. */}
       {!(phone && current) && (
         <header className={current ? 'app-head' : 'stack'}>
-          <h1>Novel Companion</h1>
+          <h1>
+            <AppMark />
+            Novel Companion
+          </h1>
           {current && (
             <BibleMenu
               current={current}
