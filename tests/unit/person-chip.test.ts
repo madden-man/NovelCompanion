@@ -1,11 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { chipAge } from '../../src/shared/domain/bookmark';
-import { stateIn } from '../../src/shared/domain/timeline';
-import {
-  countAt,
-  startCount,
-  type FrameClock,
-} from '../../src/renderer/src/workspace/useCountingNumber';
+import { countAt, reducedMotion, startCount } from '../../src/shared/domain/counting';
+import type { FrameClock } from '../../src/shared/domain/counting';
 
 /** A frame clock the test advances by hand, as `requestAnimationFrame` would. */
 function fakeClock() {
@@ -30,36 +26,49 @@ function fakeClock() {
   return { clock, tick, pending: () => waiting.size };
 }
 
-const H1 = {
-  _id: 'H1',
-  names: { full: 'Margaret Hale' },
-  birth: { year: 1958 },
-  death: { year: 2041 },
-};
-const U1 = { _id: 'U1', names: { full: 'The Archivist' }, birth: { unknown: true }, death: null };
+// The fixture's Margaret Hale (H1, 1958 to 2041) and The Archivist (U1, no birth year), as LifeState.
 
 describe('EX-1 chipAge', () => {
   test('EX-1 chipAge gives the number while alive', () => {
-    expect(chipAge(stateIn(H1, 2040))).toEqual({ text: '82', warn: false });
+    expect(chipAge({ state: 'alive', age: 82, dyingThisYear: false })).toEqual({
+      text: '82',
+      warn: false,
+    });
     // TL-4: alive in the year of death.
-    expect(chipAge(stateIn(H1, 2041))).toEqual({ text: '83', warn: false });
+    expect(chipAge({ state: 'alive', age: 83, dyingThisYear: true })).toEqual({
+      text: '83',
+      warn: false,
+    });
   });
 
   test('EX-1 chipAge says born and the birth year before birth', () => {
-    expect(chipAge(stateIn(H1, 1950))).toEqual({ text: 'born 1958', warn: false });
+    expect(chipAge({ state: 'unborn', birthYear: 1958 })).toEqual({
+      text: 'born 1958',
+      warn: false,
+    });
   });
 
   test('EX-1 chipAge says died and the death year after death', () => {
-    expect(chipAge(stateIn(H1, 2050))).toEqual({ text: 'died 2041', warn: false });
+    expect(chipAge({ state: 'dead', deathYear: 2041 })).toEqual({ text: 'died 2041', warn: false });
   });
 
   test('EX-1 chipAge says age unknown with a warning when there is no birth year', () => {
-    expect(chipAge(stateIn(U1, 2040))).toEqual({ text: 'age unknown', warn: true });
+    expect(chipAge({ state: 'unknown' })).toEqual({ text: 'age unknown', warn: true });
     expect(chipAge({ state: 'unknown' })).toEqual({ text: 'age unknown', warn: true });
   });
 });
 
 describe('EX-9 the counting number', () => {
+  test('EX-9 reducedMotion reads the answer or asks the media query', () => {
+    expect(reducedMotion(true)).toBe(true);
+    expect(reducedMotion(false)).toBe(false);
+    expect(reducedMotion(undefined)).toBe(false);
+    expect(reducedMotion((q) => ({ matches: q === '(prefers-reduced-motion: reduce)' }))).toBe(
+      true,
+    );
+    expect(reducedMotion(() => ({ matches: false }))).toBe(false);
+  });
+
   test('EX-9 countAt starts at the old value, ends on the new one, and only moves forward', () => {
     expect(countAt(14, 44, 0, 320)).toBe(14);
     expect(countAt(14, 44, 320, 320)).toBe(44);
