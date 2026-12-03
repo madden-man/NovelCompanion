@@ -331,3 +331,22 @@ test('EX-3 offline, Sound shows the estimates and the plain words', async () => 
   await expect(scan.getByTestId('words-error')).toHaveCount(0);
   await expect(scan.getByTestId('sound-count')).toHaveText(['6', '6']);
 });
+
+test('EX-3 a bible switch ends the sitting: Words, another bible, Words again has no typed lines', async () => {
+  await openSound();
+  await screen().getByLabel('Poem').selectOption({ label: 'Typed lines' });
+  await screen().getByTestId('sound-text').fill('The cat sat on the mat');
+  await expect(screen().getByTestId('sound-line')).toHaveText(['The cat sat on the mat']);
+  const { bibles } = await invoke('bible.list', {});
+  if (!bibles.some((b) => b.id === 'words-other'))
+    await invoke('bible.create', { slug: 'words-other', name: 'Words other' });
+  // Sound is never opened in the other bible.
+  await invoke('bible.open', { slug: 'words-other' });
+  await expect(page.getByTestId('workspace')).toBeVisible();
+  await invoke('bible.open', { slug: SLUG });
+  await expect(page.getByTestId('workspace')).toBeVisible();
+  await openSound();
+  await expect(screen().getByLabel('Poem')).toHaveValue('');
+  await expect(screen().getByTestId('sound-text')).toHaveValue('');
+  await expect(screen().getByTestId('sound-empty')).toHaveText('No lines yet.');
+});

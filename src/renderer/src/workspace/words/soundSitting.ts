@@ -1,7 +1,9 @@
 /**
  * EX-3: what the Sound tab keeps for a sitting, in memory only: the typed
  * lines (stored nowhere), the poem picked, and the Datamuse answers. A
- * different bible starts a new sitting, so a bible switch clears it all.
+ * sitting ends at a bible switch (EX-2): the workspace calls
+ * `startSoundSitting` each time a bible's frame mounts, so the lines and the
+ * poem picked are gone after any switch, even back to the same bible.
  */
 import type { SoundCaches } from './soundLookups';
 
@@ -20,9 +22,17 @@ const fresh = (bible: string | null): SoundSitting => ({
   syllables: new Map(),
   rhymes: new Map(),
   pending: new Set(),
+  inFlight: 0,
+  waiting: [],
 });
 
 let sitting: SoundSitting = fresh(null);
+
+/** A new sitting for the bible just opened: empty lines, no poem picked, no answers kept. */
+export function startSoundSitting(bible: string | null): SoundSitting {
+  sitting = fresh(bible);
+  return sitting;
+}
 
 /** The sitting of this bible; another bible than the last one starts a new one. */
 export function soundSitting(bible: string | null): SoundSitting {

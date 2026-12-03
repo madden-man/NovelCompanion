@@ -30,6 +30,7 @@ import { EntryList, ListsView, NewEntryForm, TrashView } from './views';
 import { CulturalDataView, GlossaryTable, PlacesView, RomanizationView } from './culture';
 import type { CultureTab } from './culture';
 import { WritingToolsScreen } from './words';
+import { startSoundSitting } from './words/soundSitting';
 import type { WordsTab } from './words';
 import { BackupsView } from './backups';
 import { AskClaudeButton, ClaudePanelGate, useClaudeNavigation } from './claude';
@@ -165,6 +166,9 @@ function Frame({ bibles }: { bibles: ReactNode }) {
   const can = useCapabilities();
   // DS-9: a bible opens on the Desk.
   const [view, setView] = useState<View>({ kind: 'relevant' });
+  // EX-3: a sitting ends at a bible switch, and with it the Sound tab's typed lines.
+  const { bible } = useUndo();
+  useState(() => startSoundSitting(bible));
   // DS-5: the rail and the screen titles wear the imprint's vocabulary.
   const { imprint, plainNames } = useImprint();
   const name = (screen: RailScreen) => railName(screen, imprint, plainNames);
