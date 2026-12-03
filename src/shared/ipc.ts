@@ -27,6 +27,8 @@ import { guardContract } from './ipcGuard';
 import { pwaContract } from './ipcPwa';
 
 const BibleSummary = z.strictObject({ id: z.string().min(1), name: z.string().min(1) });
+/** A60 (EX-10): a bible on the shelf wears its own imprint. */
+const BibleShelfItem = BibleSummary.extend({ imprint: z.enum(IMPRINTS) });
 
 export const CollectionName = z.enum(ENTRY_COLLECTIONS as [EntryCollection, ...EntryCollection[]]);
 
@@ -531,7 +533,7 @@ export const contract = {
       connection: z.enum(['connected', 'unavailable']),
       /** A plain-language explanation when the connection is unavailable. */
       message: z.string().optional(),
-      bibles: z.array(BibleSummary),
+      bibles: z.array(BibleShelfItem),
     }),
   },
   /** Register a new, empty bible (ARCH-8). It does not open it. */
