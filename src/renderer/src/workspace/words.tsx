@@ -3,6 +3,7 @@ import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from '
 import { KINDS, kindInfo, posText } from '../../../shared/domain/words';
 import type { WordKind, WordResult } from '../../../shared/domain/words';
 import { call, plainError } from '../api';
+import { Sound } from './words/Sound';
 import { YourWords } from './words/YourWords';
 import './words.css';
 
@@ -231,9 +232,14 @@ export function WritingToolsScreen(props: {
     onTab(target);
     refs.current[target]?.focus();
   };
-  let panel: ReactNode = null;
-  if (tab === 'yours') panel = <YourWords termId={props.termId} />;
-  else if (tab === 'lookup') panel = <WritingToolsView />;
+  const panel: ReactNode =
+    tab === 'yours' ? (
+      <YourWords termId={props.termId} />
+    ) : tab === 'lookup' ? (
+      <WritingToolsView />
+    ) : (
+      <Sound />
+    );
   return (
     <div className="ws-wide-area" data-testid="writing-tools-screen" data-tab={tab}>
       <div className="ws-wide stack">

@@ -132,3 +132,101 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* EX-3: Sound. The poem on the left, the scan on the right; below it when the screen is narrow. */
+.sound {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+.sound-source {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.sound-scan {
+  flex: 1.4 1 380px;
+  min-width: 0;
+}
+.sound-source select {
+  max-width: 100%;
+}
+.sound-text {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  resize: vertical;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+}
+.sound-lock {
+  color: var(--ink-2);
+}
+.sound-ms-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: none;
+  max-height: 36rem;
+  overflow: auto;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+}
+.sound-ms-text:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.sound-empty {
+  margin: 0;
+  color: var(--ink-2);
+}
+.sound-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.sound-table th {
+  text-align: left;
+  color: var(--ink-2);
+  background: var(--surface-2);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.sound-table td {
+  padding: 0 var(--space-2);
+  vertical-align: baseline;
+}
+.sound-table th.sound-count-head,
+.sound-count {
+  text-align: right;
+  white-space: nowrap;
+}
+.sound-letter {
+  width: 4ch;
+  color: var(--ink-2);
+}
+.sound-line {
+  max-width: none;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sound-count {
+  color: var(--ink);
+}
+.sound-blank td {
+  height: var(--space-2);
+  padding: 0;
+}
+.sound-stanza {
+  color: var(--ink-2);
+  padding-bottom: var(--space-2);
+}
+.sound-stanza [data-testid='sound-stanza-counts'] {
+  font-variant-numeric: tabular-nums;
+  margin-right: var(--space-3);
+}

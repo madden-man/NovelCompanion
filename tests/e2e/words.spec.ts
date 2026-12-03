@@ -121,3 +121,135 @@ test('EX-4 Cultural data has three tabs and no glossary', async () => {
   await expect(culture).toHaveAttribute('data-tab', 'places');
   await expect(culture.getByTestId('glossary-table')).toHaveCount(0);
 });
+
+/** Written by hand: six syllables a line, rhymes mat and fat, sun and done, tree and sea, west and rest. */
+const QUATRAINS = [
+  'The cat sat on the mat',
+  'The dog ran in the sun',
+  'The rat was very fat',
+  'The day was nearly done',
+  '',
+  'A bird sang in the tree',
+  'The wind blew from the west',
+  'The bee flew to the sea',
+  'The sun went down to rest',
+].join('\n');
+
+async function openSound(): Promise<void> {
+  await rail(page, 'Writing tools').click();
+  await screen().getByTestId('words-tab-sound').click();
+  await expect(screen().getByTestId('words-tab-sound')).toHaveAttribute('aria-selected', 'true');
+}
+
+test('EX-3 Sound scans typed lines: counts, letters and stanza patterns', async () => {
+  await openSound();
+  const poem = screen().getByLabel('Poem');
+  await expect(poem).toHaveValue('');
+  await expect(poem.locator('option').first()).toHaveText('Typed lines');
+  const scan = screen().getByTestId('sound-scan');
+  await expect(scan.getByTestId('sound-empty')).toHaveText('No lines yet.');
+  const box = screen().getByTestId('sound-text');
+  await expect(box).toHaveClass(/\bverse\b/);
+  await box.fill(QUATRAINS);
+  await expect(scan.getByTestId('sound-line')).toHaveText(QUATRAINS.split('\n').filter(Boolean));
+  await expect(scan.getByTestId('sound-letter')).toHaveText([
+    'A',
+    'B',
+    'A',
+    'B',
+    'C',
+    'D',
+    'C',
+    'D',
+  ]);
+  await expect(scan.getByTestId('sound-count')).toHaveText(Array(8).fill('6'));
+  await expect(scan.getByTestId('sound-count').first()).toHaveClass(/\bnumeral\b/);
+  // The blank line is a thin row between the stanzas, and each stanza has its caption.
+  await expect(scan.locator('tr.sound-blank')).toHaveCount(1);
+  await expect(scan.getByTestId('sound-stanza-counts')).toHaveText(['6 6 6 6', '6 6 6 6']);
+  await expect(scan.getByTestId('sound-stanza-pattern')).toHaveText(['ABAB', 'CDCD']);
+  await expect(scan.getByTestId('sound-stanza').first()).toHaveClass(/\bcaption\b/);
+  await expect(scan.getByTestId('sound-head')).toHaveText('Syllables, estimated');
+  // The rhyme letter is a label in ink-2, never ink-3.
+  const colours = await scan
+    .getByTestId('sound-letter')
+    .first()
+    .evaluate((el) => {
+      const probe = (v: string) => {
+        const p = document.createElement('span');
+        p.style.color = `var(${v})`;
+        el.appendChild(p);
+        const c = getComputedStyle(p).color;
+        p.remove();
+        return c;
+      };
+      return { letter: getComputedStyle(el).color, ink2: probe('--ink-2'), ink3: probe('--ink-3') };
+    });
+  expect(colours.letter).toBe(colours.ink2);
+  expect(colours.letter).not.toBe(colours.ink3);
+  // A changed line scans again after the pause in typing.
+  await box.fill(QUATRAINS.replace('The rat was very fat', 'The rat was very very fat'));
+  await expect(scan.getByTestId('sound-count').nth(2)).toHaveText('8');
+  await expect(scan.getByTestId('sound-stanza-counts').first()).toHaveText('6 6 8 6');
+  // The typed lines stay for the sitting while the tabs change.
+  await screen().getByTestId('words-tab-yours').click();
+  await screen().getByTestId('words-tab-sound').click();
+  await expect(screen().getByTestId('sound-text')).toHaveValue(/very very fat/);
+});
+
+test("EX-3 Sound scans a chapter's manuscript", async () => {
+  const held = await invoke('entry.get', { collection: 'chapters', id: 'SND1' }).catch(() => null);
+  if (!held) {
+    await seedFixture(invoke, [
+      { collection: 'parts', data: strip(fixture.parts!.find((p) => p._id === 'PT1')!) },
+      {
+        collection: 'chapters',
+        data: {
+          _id: 'SND1',
+          title: 'Night Songs',
+          partId: 'PT1',
+          readingOrder: 1,
+          strands: [
+            {
+              id: 'SND1-present',
+              label: 'present',
+              startYear: 2045,
+              endYear: null,
+              primary: true,
+              povCharacterId: null,
+              characterIds: [],
+              placeIds: [],
+            },
+          ],
+          manuscriptText:
+            'The cat sat on the mat\nThe dog ran in the sun\n\nA *bird* sang in the tree\nThe bee flew to the sea',
+        },
+      },
+    ]);
+  }
+  await openSound();
+  const poem = screen().getByLabel('Poem');
+  await expect(poem.locator('option')).toHaveText(['Typed lines', 'Chapter 1, Night Songs']);
+  await poem.selectOption({ label: 'Chapter 1, Night Songs' });
+  // The manuscript shows read only, with the lock, and no box to type in.
+  await expect(screen().getByTestId('sound-text')).toHaveCount(0);
+  await expect(screen().getByTestId('sound-locked')).toContainText('Manuscript text');
+  const ms = screen().getByTestId('sound-manuscript');
+  await expect(ms).toHaveText(
+    'The cat sat on the mat\nThe dog ran in the sun\n\nA bird sang in the tree\nThe bee flew to the sea',
+  );
+  await expect(ms).toHaveClass(/\bverse\b/);
+  expect(await ms.evaluate((el) => (el as HTMLElement).isContentEditable)).toBe(false);
+  const scan = screen().getByTestId('sound-scan');
+  await expect(scan.getByTestId('sound-line')).toHaveText([
+    'The cat sat on the mat',
+    'The dog ran in the sun',
+    'A bird sang in the tree',
+    'The bee flew to the sea',
+  ]);
+  await expect(scan.getByTestId('sound-stanza-pattern')).toHaveText(['AB', 'CC']);
+  await expect(scan.getByTestId('sound-stanza-counts')).toHaveText(['6 6', '6 6']);
+  // Back to the typed lines, which were kept.
+  await poem.selectOption({ label: 'Typed lines' });
+  await expect(screen().getByTestId('sound-text')).toHaveValue(/very very fat/);
+});
