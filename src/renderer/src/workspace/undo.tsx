@@ -220,7 +220,8 @@ export function UndoProvider({ children, bible }: { children: ReactNode; bible?:
 
   const record = useCallback(
     (cmd: UndoCommand) => {
-      manager.current.record(cmd);
+      // EX-2: a step carries when it was made; one made without a time is made now.
+      manager.current.record(cmd.at === undefined ? { ...cmd, at: Date.now() } : cmd);
       // A toast's Undo names the step before this one; it goes, the words stay.
       setNoticeText((n) => (n?.undo ? { text: n.text, undo: false } : n));
       refresh();
