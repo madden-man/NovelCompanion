@@ -35,6 +35,7 @@ import type { SaveInfo } from '../editable';
 import { SaveState, useAutosave } from '../editor';
 import { useStoryTime } from '../storyTime';
 import { useUndo } from '../undo';
+import { useCountingNumber } from '../useCountingNumber';
 import { Zh } from '../Zh';
 import { threadProps } from '../views';
 import { RichText } from '../richText/RichText';
@@ -63,13 +64,15 @@ type Relatives = Response<'character.page'>['page']['relatives'];
 /** The groups shown open, in this order; everything else folds under "More" (A35). */
 const LEAD = new Set(['eventsWindow', 'characters', 'culture']);
 
-/** A character's age in the strand's year, and nothing else (A35). */
-function ageText(item: Item): string {
+/** A character's age in the strand's year, and nothing else (A35); a living age counts (EX-1, EX-9). */
+function ageText(item: Item, counted: number | null): string {
   const s = item.state;
   if (!s) return '';
   switch (s.state) {
-    case 'alive':
-      return s.dyingThisYear ? `${s.age}, dies this year` : String(s.age);
+    case 'alive': {
+      const n = counted ?? s.age;
+      return s.dyingThisYear ? `${n}, dies this year` : String(n);
+    }
     case 'dead':
       return `died ${s.deathYear}`;
     case 'unborn':
@@ -187,7 +190,8 @@ function Tile(props: {
     };
   }, [open, item.id, version]);
   const unionLabel = (id: string) => unions?.items.find((i) => i.id === id)?.label ?? 'a union';
-  const age = ageText(item);
+  const counted = useCountingNumber(item.state?.state === 'alive' ? item.state.age : null);
+  const age = ageText(item, counted);
   const common = {
     collection: 'characters' as const,
     id: item.id,

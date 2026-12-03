@@ -114,6 +114,8 @@ export const WRITE_CHANNELS = [
   // A58 U5 (PH-28): sentences that wait for the desk, in meta.
   'capture.wait',
   'capture.takeBack',
+  // A60 (EX-2): the last sitting's counts, in meta.
+  'sitting.note',
   'bible.create',
   'entry.create',
   'entry.createMany',

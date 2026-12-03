@@ -59,6 +59,8 @@ describe('PH-3 every channel of the contract is marked phone or desk', () => {
       'snapshot.restore',
       'tree.export',
       'chapter.summarize',
+      // A60 (EX-2): the phone keeps its own undo, so only the desk notes a sitting.
+      'sitting.note',
     ] as const) {
       expect(CHANNEL_REACH[c], c).toBe('desk');
     }
@@ -77,6 +79,8 @@ describe('PH-3 every channel of the contract is marked phone or desk', () => {
       'tree.get',
       'outline.get',
       'storyTime.set',
+      // A60 (EX-2): the last sitting, read only.
+      'sitting.last',
     ] as const) {
       expect(isPhoneChannel(c), c).toBe(true);
     }

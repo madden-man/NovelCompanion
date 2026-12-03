@@ -151,7 +151,7 @@ test('ARCH-8 a bible created through window.api appears in bible.list and in the
   const list = await page.evaluate(() => window.api.invoke('bible.list', {}));
   expect(list).toEqual({
     connection: 'connected',
-    bibles: [{ id: 'tide-lines', name: 'Tide Lines' }],
+    bibles: [{ id: 'tide-lines', name: 'Tide Lines', imprint: 'saga' }],
   });
   await expect(page.getByTestId('bible-list')).toContainText('Tide Lines');
   expect(await page.evaluate(() => window.api.invoke('bible.current', {}))).toEqual({

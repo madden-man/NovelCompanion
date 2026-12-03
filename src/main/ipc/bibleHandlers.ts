@@ -141,7 +141,10 @@ export type BibleChannel =
   // A58 U5
   | 'capture.waiting'
   | 'capture.wait'
-  | 'capture.takeBack';
+  | 'capture.takeBack'
+  // A60 (EX-2)
+  | 'sitting.note'
+  | 'sitting.last';
 
 /** Channels that exist only outside a packaged app. */
 export type TestChannel = 'test.propose' | 'test.seed';
@@ -724,6 +727,12 @@ export function bibleHandlers(
       await repo.setPhoneWaits([], ids);
       return waitingWire(repo);
     },
+    // A60 (EX-2): the last sitting's counts, in the `meta` document `sittings`.
+    'sitting.note': async (sitting) => {
+      await session().repo.noteSitting(sitting);
+      return {};
+    },
+    'sitting.last': () => ({ last: session().repo.lastSitting() }),
   };
 }
 

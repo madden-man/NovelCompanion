@@ -899,6 +899,70 @@ test('DS-9 the desk opens with the bookmark sentence for the chapter being writt
   );
 });
 
+test('EX-1 EX-9 the tile age counts to its new value when the dial moves and jumps under reduced motion', async () => {
+  await writing().selectOption({ label: 'Chapter 6: The Letter, present (2045)' });
+  await page.getByTestId('top-relevant').click();
+  const iris = strand('CH6-present')
+    .locator('[data-kind="characters"] [data-testid="sel-item"]')
+    .and(page.locator('[data-id="H5"]'));
+  const age = iris.getByTestId('tile-age');
+  await expect(age).toHaveText('14');
+  /** Every text the age shows from now on, as the page draws it. */
+  const watch = () =>
+    age.evaluate((el) => {
+      const seen: string[] = [el.textContent ?? ''];
+      (window as unknown as { seenAges: string[] }).seenAges = seen;
+      new MutationObserver(() => seen.push(el.textContent ?? '')).observe(el, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    });
+  const seen = () => page.evaluate(() => (window as unknown as { seenAges: string[] }).seenAges);
+  // The desk follows the strand being written: its year is the dial's year (IP-2).
+  const dial = async (year: string) => {
+    await fillEditable(strand('CH6-present').getByTestId('relevant-year'), year);
+    await expect(page.getByTestId('top-year')).toHaveValue(year);
+    await page.keyboard.press('Escape');
+  };
+
+  // 2045 to 2075: Iris goes from 14 to 44 through the ages between.
+  await watch();
+  await dial('2075');
+  await expect(age).toHaveText('44');
+  const counted = await seen();
+  expect(counted[0]).toBe('14');
+  expect(counted.at(-1)).toBe('44');
+  const between = counted.map(Number).filter((n) => n > 14 && n < 44);
+  expect(between.length, counted.join(' ')).toBeGreaterThan(2);
+  // Only forward, never past the new value.
+  expect(counted.map(Number)).toEqual([...counted.map(Number)].sort((a, b) => a - b));
+
+  // Under reduced motion the age switches: no age between the two.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  try {
+    await watch();
+    await dial('2045');
+    await expect(age).toHaveText('14');
+    const jumped = (await seen()).map(Number).filter((n) => n > 14 && n < 44);
+    expect(jumped).toEqual([]);
+  } finally {
+    await page.emulateMedia({ reducedMotion: null });
+  }
+});
+
+test('EX-6 the title bar shows the ribbon mark at 20px beside the app name', async () => {
+  const mark = page.getByTestId('app-mark');
+  await expect(mark).toBeVisible();
+  await expect(mark).toHaveAttribute('alt', '');
+  expect(await mark.evaluate((el: HTMLImageElement) => [el.width, el.height])).toEqual([20, 20]);
+  // The file loaded under the app's content security policy.
+  await expect
+    .poll(() => mark.evaluate((el: HTMLImageElement) => el.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Novel Companion');
+});
+
 test('DS-10 the lectern shows the desk as one reading page, nothing editable, and Escape returns focus', async () => {
   await page.getByTestId('top-relevant').click();
   await invoke('entry.update', {
