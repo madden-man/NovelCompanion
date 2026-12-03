@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { span } from './common';
+import './yearAxis.css';
 
 /** One event on the strip: what the selection and the chart both carry. */
 export interface StripEvent {

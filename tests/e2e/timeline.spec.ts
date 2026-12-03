@@ -713,6 +713,160 @@ test('SM-8 TM-3 the story year line and the writing band sit where the story tim
   await invoke('entry.update', { collection: 'chapters', id: 'CH7', patch: { strands } });
 });
 
+/** A token's colour as the page computes it. */
+const tokenColor = (token: string) =>
+  page.evaluate((t) => {
+    const p = document.createElement('span');
+    p.style.color = `var(--${t})`;
+    document.body.append(p);
+    const c = getComputedStyle(p).color;
+    p.remove();
+    return c;
+  }, token);
+
+/** Resolves with the property of the next transition the element runs, or "none" after a wait. */
+async function watchTransition(target: Locator, ms: number) {
+  await target.evaluate((el, wait) => {
+    (window as unknown as { ncRan: Promise<string> }).ncRan = new Promise((done) => {
+      el.addEventListener('transitionrun', (e) => done((e as TransitionEvent).propertyName), {
+        once: true,
+      });
+      setTimeout(() => done('none'), wait);
+    });
+  }, ms);
+  return () => page.evaluate(() => (window as unknown as { ncRan: Promise<string> }).ncRan);
+}
+
+test('DS-11 the World events grid draws the story line, the era band and the writing band, and the line slides when the year changes', async () => {
+  await invoke('storyTime.set', {
+    time: { year: 2061, chapterId: 'CH7', strandId: 'CH7-present' },
+  });
+  await rail(page, 'Timeline').click();
+  await zoomTo('Close');
+  const line = grid().getByTestId('grid-story-year');
+  await expect(line).toHaveAttribute('data-year', '2061');
+  await showYear(2061);
+  const { ppy, from } = await axis();
+  const trackBox = async () =>
+    (await grid().locator('.wg-row[data-row="climate"] .wg-track').boundingBox())!;
+
+  // The year header row on surface-2 with a 1px grid-axis rule under it; the years in label ink-2.
+  expect(
+    await grid()
+      .locator('.wg-head')
+      .evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).toBe(await tokenColor('surface-2'));
+  expect(
+    await grid()
+      .locator('.wg-years')
+      .evaluate((el) => [
+        getComputedStyle(el).borderBottomWidth,
+        getComputedStyle(el).borderBottomColor,
+      ]),
+  ).toEqual(['1px', await tokenColor('grid-axis')]);
+  expect(
+    await grid()
+      .locator('.wg-tick')
+      .first()
+      .evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).fontSize]),
+  ).toEqual([await tokenColor('ink-2'), '13px']);
+
+  // Decade lines in grid-line on every tenth year, at the year's left edge.
+  const decades = grid().locator('.ya-decade');
+  const years = await decades.evaluateAll((els) =>
+    els.map((e) => Number((e as HTMLElement).dataset.year)),
+  );
+  expect(years.length).toBeGreaterThan(3);
+  for (const y of years) expect(y % 10).toBe(0);
+  expect(await decades.first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    await tokenColor('grid-line'),
+  );
+  const d2060 = (await grid().locator('.ya-decade[data-year="2060"]').boundingBox())!;
+  expect(Math.abs(d2060.x - ((await trackBox()).x + (2060 - from) * ppy))).toBeLessThan(1.5);
+
+  // The era band sits under the year header row, its names in label ink on surface-2.
+  const era = grid().getByTestId('era-band').locator('.wg-era').first();
+  expect(
+    await era.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]),
+  ).toEqual([await tokenColor('ink'), await tokenColor('surface-2')]);
+  const yearsRow = (await grid().locator('.wg-years').boundingBox())!;
+  expect((await era.boundingBox())!.y).toBeGreaterThanOrEqual(yearsRow.y + yearsRow.height - 0.5);
+
+  // The writing band in time-soft and the story line, 2px of time, both under the markers.
+  const band = grid().getByTestId('grid-writing');
+  await expect(band).toHaveAttribute('data-from', '2060');
+  expect(await band.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    await tokenColor('time-soft'),
+  );
+  const markerZ = await grid()
+    .locator('.wg-marker')
+    .first()
+    .evaluate((el) => Number(getComputedStyle(el).zIndex));
+  const layerZ = (l: Locator) =>
+    l.evaluate((el) => Number(getComputedStyle(el.parentElement!).zIndex));
+  expect(await layerZ(band)).toBeLessThan(markerZ);
+  expect(await layerZ(line)).toBeLessThan(markerZ);
+  const drawn = () =>
+    line.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        bg: s.backgroundColor,
+        width: el.getBoundingClientRect().width,
+        property: s.transitionProperty,
+        duration: s.transitionDuration,
+      };
+    });
+  expect((await drawn()).bg).toBe(await tokenColor('time'));
+  expect((await drawn()).width).toBeCloseTo(2, 0);
+
+  // A new year: the line slides there over 320ms and lands on the year's column.
+  let ran = await watchTransition(line, 3000);
+  await invoke('storyTime.set', {
+    time: { year: 2066, chapterId: 'CH7', strandId: 'CH7-present' },
+  });
+  expect(await ran()).toBe('left');
+  await expect(line).toHaveAttribute('data-year', '2066');
+  expect(await drawn()).toEqual(expect.objectContaining({ property: 'left', duration: '0.32s' }));
+  await expect
+    .poll(async () => {
+      const lb = (await line.boundingBox())!;
+      return Math.abs(lb.x + lb.width / 2 - ((await trackBox()).x + (2066 - from + 0.5) * ppy));
+    })
+    .toBeLessThan(1.5);
+  // A new scale (a zoom) draws the line in place at once; it never slides with the axis.
+  ran = await watchTransition(line, 800);
+  await zoomTo('Medium');
+  expect(await ran()).toBe('none');
+  const medium = await axis();
+  await showYear(2066);
+  const lb = (await line.boundingBox())!;
+  expect(
+    Math.abs(
+      lb.x + lb.width / 2 - ((await trackBox()).x + (2066 - medium.from + 0.5) * medium.ppy),
+    ),
+  ).toBeLessThan(1.5);
+
+  // Fantasy: a compass rose in ornament in the grid's corner, drawn under the rows; off under
+  // prefers-contrast: more, and in the other imprints.
+  const imprint0 = await page.evaluate(() => document.documentElement.getAttribute('data-imprint'));
+  const rose = () => grid().evaluate((el) => getComputedStyle(el).backgroundImage);
+  try {
+    expect(await rose()).not.toContain('conic-gradient');
+    await page.evaluate(() => document.documentElement.setAttribute('data-imprint', 'fantasy'));
+    expect(await rose()).toContain('conic-gradient');
+    expect(await rose()).toContain(await tokenColor('ornament'));
+    await page.emulateMedia({ contrast: 'more' });
+    expect(await rose()).toBe('none');
+  } finally {
+    await page.emulateMedia({ contrast: null });
+    await page.evaluate((t) => {
+      if (t === null) document.documentElement.removeAttribute('data-imprint');
+      else document.documentElement.setAttribute('data-imprint', t);
+    }, imprint0);
+  }
+  await invoke('storyTime.set', { time: { year: 2040 } });
+});
+
 test('SM-8 A33 "The world around" lists the five-year window and a title opens the event; the grid opens on the story year', async () => {
   await invoke('storyTime.set', { time: { year: 2051 } });
   const around = view().getByTestId('world-around');
@@ -846,6 +1000,7 @@ test('SM-8 NF-2 the whole screen works from the keyboard and its labels use the 
   await expect(inspector()).toHaveAttribute('data-entry-id', 'ERA-2040');
 
   // Labels: the primary text colour, never a muted grey, and 4.5:1 on their background.
+  // DS-11: the axis years and the legend are labels in the secondary text colour.
   const labels = [
     '.wg-row-label',
     '.wg-group-label',
@@ -853,16 +1008,21 @@ test('SM-8 NF-2 the whole screen works from the keyboard and its labels use the 
     '.wg-corner',
     '.wg-era',
     '.wg-toolbar-label',
+    '.ya-legend',
   ];
+  const secondary = new Set(['.wg-tick', '.ya-legend']);
   const theme0 = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
   for (const theme of ['light', 'dark'] as const) {
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
     const read = await page.evaluate((sels) => {
-      const probe = document.createElement('span');
-      probe.style.color = 'var(--fg)';
-      document.body.append(probe);
-      const fg = getComputedStyle(probe).color;
-      probe.remove();
+      const token = (name: string) => {
+        const probe = document.createElement('span');
+        probe.style.color = `var(--${name})`;
+        document.body.append(probe);
+        const c = getComputedStyle(probe).color;
+        probe.remove();
+        return c;
+      };
       const bgOf = (el: Element | null): string => {
         for (let e = el; e; e = e.parentElement) {
           const b = getComputedStyle(e).backgroundColor;
@@ -871,7 +1031,8 @@ test('SM-8 NF-2 the whole screen works from the keyboard and its labels use the 
         return getComputedStyle(document.body).backgroundColor;
       };
       return {
-        fg,
+        fg: token('ink'),
+        fg2: token('ink-2'),
         found: sels.map((s) => {
           const el = document.querySelector(`[data-testid="timeline-view"] ${s}`);
           return { s, color: el ? getComputedStyle(el).color : '', bg: bgOf(el) };
@@ -879,7 +1040,7 @@ test('SM-8 NF-2 the whole screen works from the keyboard and its labels use the 
       };
     }, labels);
     for (const f of read.found) {
-      expect(f.color, `${f.s} in ${theme}`).toBe(read.fg);
+      expect(f.color, `${f.s} in ${theme}`).toBe(secondary.has(f.s) ? read.fg2 : read.fg);
       expect(
         contrast(parseRgb(f.color), parseRgb(f.bg)),
         `${f.s} in ${theme}`,

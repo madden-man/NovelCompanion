@@ -7,18 +7,21 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .wg-around h3 {
-  font-size: 0.95rem;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
   margin: 0;
-  color: var(--fg);
+  color: var(--ink);
 }
 .wg-toolbar {
   align-items: center;
   gap: 8px 20px;
 }
 .wg-toolbar-label {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--fg);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ink);
 }
 .wg-regions {
   flex-wrap: wrap;
@@ -26,20 +29,20 @@
 .wg-toolbar .btn[aria-pressed='true'] {
   background: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--fg);
+  color: var(--ink);
 }
 .wg-toolbar .btn[aria-pressed='false'] {
   background: transparent;
   border-style: dashed;
 }
 .wg-chip {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 .wg-key {
   display: inline-block;
   margin-right: 6px;
   vertical-align: middle;
-  background: var(--fg-2);
+  background: var(--ink-2);
 }
 .wg-key.dot {
   width: 10px;
@@ -50,12 +53,12 @@
   width: 14px;
   height: 14px;
   background: var(--accent);
-  border: 2px solid var(--fg);
+  border: 2px solid var(--ink);
 }
 .wg-key.bar {
   width: 24px;
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .wg-key.story {
   width: 2px;
@@ -72,12 +75,12 @@
   align-items: end;
 }
 .wg-categories label {
-  color: var(--fg);
+  color: var(--ink);
   font-weight: 700;
 }
 .wg-coverage summary {
   cursor: pointer;
-  color: var(--fg);
+  color: var(--ink);
 }
 .wg-coverage[open] summary {
   margin-bottom: 6px;

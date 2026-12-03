@@ -1,0 +1,469 @@
+/* A59 DS-11: one year axis. The one stylesheet for the axis of the World events grid, the
+   Backstory grid and the desk's world events strip: the year header, the decade lines, the era
+   band, the story line, the writing band, the rows, the markers and the lifespan. Geometry stays
+   where it was (worldGrid.ts lays the grids out); this is the look. Tokens only. */
+
+/* ---------- the grid's frame ---------- */
+.wg-scroll {
+  position: relative;
+  flex-shrink: 0;
+  overflow: auto;
+  max-height: max(320px, calc(100vh - var(--ws-chrome, 120px) - 260px));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--grid-surface);
+}
+.wg-canvas {
+  position: relative;
+}
+
+/* ---------- the year header: years on surface-2, the axis rule, the era band ---------- */
+.wg-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+}
+.wg-corner {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  flex: none;
+  width: var(--wg-label);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px 10px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  background: var(--surface-2);
+  border-right: 1px solid var(--line-strong);
+}
+.wg-corner-sub {
+  color: var(--ink-2);
+}
+.wg-years {
+  position: absolute;
+  left: var(--wg-label);
+  top: 0;
+  height: 26px;
+  /* The axis rule under the year header row. */
+  border-bottom: 1px solid var(--grid-axis);
+}
+.wg-tick {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.wg-tick.end,
+.wg-story-tag.end {
+  /* The last label ends at the right edge so the header never scrolls the grid sideways. */
+  transform: translateX(-100%);
+}
+.wg-story-tag {
+  position: absolute;
+  top: 3px;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--time-soft);
+  border: 1px solid var(--time);
+  white-space: nowrap;
+}
+.wg-eras {
+  position: absolute;
+  left: var(--wg-label);
+  top: 28px;
+  height: 24px;
+}
+.wg-era {
+  all: unset;
+  position: absolute;
+  top: 0;
+  height: 22px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+.wg-era:hover {
+  background: var(--accent-soft);
+}
+.wg-era:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+/* ---------- rows: names in body-strong on surface, group headings as eyebrows ---------- */
+.wg-line {
+  display: flex;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--grid-line);
+}
+.wg-label {
+  all: unset;
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  flex: none;
+  width: var(--wg-label);
+  box-sizing: border-box;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  border-right: 1px solid var(--line-strong);
+  cursor: pointer;
+}
+.wg-label:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.wg-label:hover {
+  background: var(--surface-2);
+}
+.wg-label:disabled {
+  cursor: default;
+}
+.wg-group-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--surface-2);
+}
+.wg-row-label {
+  padding-left: 26px;
+}
+.wg-caret {
+  width: 10px;
+  color: var(--ink);
+}
+.wg-group {
+  background: var(--surface-2);
+}
+.wg-track {
+  position: relative;
+  flex: none;
+  height: 100%;
+}
+.wg-track.addable {
+  cursor: copy;
+}
+
+/* The family thread (DS-16): 3px of the person's first family colour (--thread, set on the row)
+   on the left of a row's name cell, over the cell's own fill. */
+.ya-thread::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 3px;
+  background: var(--thread, transparent);
+  pointer-events: none;
+}
+
+/* ---------- markers: circles with a 2px surface ring ---------- */
+.wg-marker {
+  all: unset;
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  background: var(--ink-2);
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  scroll-margin-left: calc(var(--wg-label) + 16px);
+}
+/* A World events marker rings outside its size, so the dot keeps its fill (Backstory's ring is
+   its border, A51). */
+.wg-marker:not(.bs-marker) {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.wg-marker.bar {
+  /* A world event that spans years is a bar with radius-xs ends. */
+  border-radius: var(--radius-xs);
+}
+.wg-marker.big {
+  background: var(--accent);
+  border: 2px solid var(--ink);
+}
+.wg-marker:not(.bs-marker):hover {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.wg-marker:focus-visible,
+.wg-marker.selected {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.wg-marker.dragging {
+  cursor: grabbing;
+  z-index: 6;
+}
+.wg-mlabel {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.wg-drag-year {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--ink);
+  white-space: nowrap;
+}
+
+/* ---------- over and under the rows: decades, the writing band, the story line ---------- */
+.wg-overlay {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+/* Under the lifespans and the markers, over the rows' ground. */
+.wg-overlay.ya-under {
+  z-index: 0;
+}
+.ya-decade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--grid-line);
+}
+.wg-writing {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--time-soft);
+}
+.wg-story {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--time);
+}
+/* The story line slides to a new year (the dial's settle, set per imprint by yearDial.css), and
+   so does its tag in the header; a new scale draws them in place (useAxisSlide). */
+.wg-story.ya-slide,
+.wg-story-tag.ya-slide {
+  transition: left 320ms var(--settle, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+@media (prefers-reduced-motion: reduce) {
+  .wg-story.ya-slide,
+  .wg-story-tag.ya-slide {
+    transition: none;
+  }
+}
+
+/* ---------- legends: label in ink-2, kind dots at 10px ---------- */
+.ya-legend {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+}
+
+/* ---------- fantasy: a compass rose in the empty bottom right corner of each grid ---------- */
+/* Drawn as the scroll box's own background, so it stays in the corner while the grid scrolls,
+   sits under every row, label and marker, and takes no pointer. A 120px circle: two rings, four
+   long points and four short ones, all in --ornament. */
+:root[data-imprint='fantasy'] .wg-scroll {
+  background:
+    radial-gradient(
+        circle closest-side,
+        transparent calc(100% - 2px),
+        var(--ornament) calc(100% - 2px) calc(100% - 0.5px),
+        transparent 100%
+      )
+      right 16px bottom 16px / 120px 120px no-repeat,
+    radial-gradient(
+        circle closest-side,
+        transparent calc(100% - 2px),
+        var(--ornament) calc(100% - 2px) calc(100% - 0.5px),
+        transparent 100%
+      )
+      right 52px bottom 52px / 48px 48px no-repeat,
+    conic-gradient(from 168deg at 50% 0, var(--ornament) 0 24deg, transparent 0) right 64px bottom
+      76px / 24px 60px no-repeat,
+    conic-gradient(from -12deg at 50% 100%, var(--ornament) 0 24deg, transparent 0) right 64px
+      bottom 16px / 24px 60px no-repeat,
+    conic-gradient(from 258deg at 100% 50%, var(--ornament) 0 24deg, transparent 0) right 16px
+      bottom 64px / 60px 24px no-repeat,
+    conic-gradient(from 78deg at 0 50%, var(--ornament) 0 24deg, transparent 0) right 76px bottom
+      64px / 60px 24px no-repeat,
+    conic-gradient(from 215deg at 100% 0, var(--ornament) 0 20deg, transparent 0) right 42px bottom
+      76px / 34px 34px no-repeat,
+    conic-gradient(from 125deg at 0 0, var(--ornament) 0 20deg, transparent 0) right 76px bottom
+      76px / 34px 34px no-repeat,
+    conic-gradient(from 305deg at 100% 100%, var(--ornament) 0 20deg, transparent 0) right 42px
+      bottom 42px / 34px 34px no-repeat,
+    conic-gradient(from 35deg at 0 100%, var(--ornament) 0 20deg, transparent 0) right 76px bottom
+      42px / 34px 34px no-repeat,
+    var(--grid-surface);
+}
+@media (prefers-contrast: more) {
+  :root[data-imprint='fantasy'] .wg-scroll {
+    background: var(--grid-surface);
+  }
+}
+
+/* ---------- the world events strip (A33): the same axis on year columns ---------- */
+.we-strip-wrap {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--grid-surface);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 6px;
+}
+.we-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  min-width: max-content;
+}
+.we-col {
+  flex: 1 1 0;
+  min-width: 150px;
+  max-width: 260px;
+  padding: 0 8px;
+  border-left: 1px solid var(--grid-line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* Only the whole-span strip collapses its empty years; a five year window keeps even columns. */
+.we-strip-wrap.sparse .we-col.empty {
+  min-width: 44px;
+  max-width: 44px;
+  flex: none;
+}
+.we-col:first-child {
+  border-left: 0;
+}
+.we-year {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.we-col.current .we-year {
+  color: var(--ink);
+  font-weight: 600;
+}
+.we-col.current {
+  background: var(--time-soft);
+}
+.we-gap {
+  color: var(--ink-2);
+  letter-spacing: 0.1em;
+}
+.we-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.we-event {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.we-event.formative {
+  font-weight: 700;
+}
+/* On the desk the strip's head is the axis: the years on surface-2 over a grid-axis rule, the
+   story year's column in time-soft with a time rule under its year. The phone lists the years
+   one under another (phone/world.css) and keeps its own look. */
+:root:not([data-phone]) .we-strip-wrap {
+  padding: 0 0 8px;
+}
+:root:not([data-phone]) .we-year {
+  margin: 0 -8px 4px;
+  padding: 4px 8px 3px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--grid-axis);
+}
+:root:not([data-phone]) .we-col.current .we-year {
+  background: var(--time-soft);
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--time);
+}

@@ -1616,6 +1616,8 @@ function ChapterBar(p: BarProps) {
   const doc = stored.find((c) => c._id === row.id);
   const title = doc ? entryTitle(doc) : row.title;
   const off = writes.ro.off;
+  // DS-11: the chapter being written wears the time band and a time outline on the track.
+  const writingNow = useStoryTime().time?.chapterId === row.id;
   const [strandOpen, setStrandOpen] = useState(false);
   const chip = useRef<HTMLButtonElement | null>(null);
   const closeStrand = useCallback((refocus: boolean) => {
@@ -1682,7 +1684,7 @@ function ChapterBar(p: BarProps) {
   return (
     <>
       <div
-        className={`cbar${p.moving ? ' moving' : ''}${off ? ' off' : ''}`}
+        className={`cbar${p.moving ? ' moving' : ''}${off ? ' off' : ''}${writingNow ? ' writing' : ''}`}
         style={p.dy ? { transform: `translateY(${p.dy}px)` } : undefined}
         role="group"
         tabIndex={0}
@@ -1692,6 +1694,7 @@ function ChapterBar(p: BarProps) {
         data-testid="chapter-bar"
         data-chapter={row.id}
         data-written={written ? 'true' : 'false'}
+        data-writing={writingNow ? 'true' : undefined}
         onKeyDown={onKeyDown}
         onFocus={(e) => {
           if (e.target === e.currentTarget) p.onFocusBar();
