@@ -30,6 +30,7 @@ import { EntryList, ListsView, NewEntryForm, TrashView } from './views';
 import { CulturalDataView, GlossaryTable, PlacesView, RomanizationView } from './culture';
 import type { CultureTab } from './culture';
 import { WritingToolsScreen } from './words';
+import type { WordsTab } from './words';
 import { BackupsView } from './backups';
 import { AskClaudeButton, ClaudePanelGate, useClaudeNavigation } from './claude';
 import { CaptureBox, CaptureButton } from './capture';
@@ -69,7 +70,7 @@ type View =
   /** SM-11: cultural entries by community, and the era states. */
   | { kind: 'culture'; tab: CultureTab }
   /** A42, WT-1: synonyms, rhymes and related words. */
-  | { kind: 'words' }
+  | { kind: 'words'; tab?: WordsTab }
   /** SM-10, DS-9: Relevant to Session, the Desk: first in the rail and the screen a bible opens on. */
   | { kind: 'relevant' }
   | { kind: 'trash' }
@@ -378,7 +379,11 @@ function Frame({ bibles }: { bibles: ReactNode }) {
             onTab={(tab) => setView({ kind: 'culture', tab })}
           />
         ) : view.kind === 'words' ? (
-          <WritingToolsScreen title={name('words')} />
+          <WritingToolsScreen
+            title={name('words')}
+            tab={view.tab}
+            onTab={(tab) => setView({ kind: 'words', tab })}
+          />
         ) : view.kind === 'places' || view.kind === 'romanization' || view.kind === 'glossary' ? (
           <ReferenceScreen key={view.kind} kind={view.kind} />
         ) : (

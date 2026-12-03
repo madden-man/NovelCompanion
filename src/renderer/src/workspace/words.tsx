@@ -1,11 +1,14 @@
 import { useId, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { KINDS, kindInfo, posText } from '../../../shared/domain/words';
 import type { WordKind, WordResult } from '../../../shared/domain/words';
 import { call, plainError } from '../api';
 import './words.css';
 
 type Shown = { kind: WordKind; word: string; results: WordResult[] };
+
+/** EX-3: the syllables lookup is for the Sound tab's scan, so the Look up menu leaves it out. */
+const LOOKUP_KINDS = KINDS.filter((k) => k.id !== 'syllables');
 
 /**
  * WT-1: writing tools. Type a word, pick a lookup, and read the results from
@@ -74,7 +77,7 @@ export function WritingToolsView() {
         <div className="field">
           <label htmlFor={ids.kind}>Look up</label>
           <select id={ids.kind} value={kind} onChange={(e) => setKind(e.target.value as WordKind)}>
-            {KINDS.map((k) => (
+            {LOOKUP_KINDS.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.label}
               </option>
@@ -178,13 +181,83 @@ function Definitions(props: { results: WordResult[] }) {
   );
 }
 
-/** A42, SM-6: Writing tools as its own screen in the rail. Lookups change nothing in the bible. */
-export function WritingToolsScreen({ title = 'Writing tools' }: { title?: string }) {
+/** EX-3, EX-4: the words screen's tabs, in this order in every imprint. */
+export type WordsTab = 'yours' | 'lookup' | 'sound';
+
+const TABS: { tab: WordsTab; label: string }[] = [
+  { tab: 'yours', label: 'Your words' },
+  { tab: 'lookup', label: 'Look up' },
+  { tab: 'sound', label: 'Sound' },
+];
+
+/**
+ * A42, SM-6: Writing tools as its own screen in the rail. EX-3, EX-4: on the
+ * desk it has three tabs, Your words, Look up and Sound, with the
+ * `screen-tabs` pattern of Cultural data. Without `onTab` (the phone) it is
+ * the Look up screen alone, as before. Lookups change nothing in the bible.
+ */
+export function WritingToolsScreen(props: {
+  title?: string;
+  tab?: WordsTab;
+  onTab?: (tab: WordsTab) => void;
+}) {
+  const { title = 'Writing tools', onTab } = props;
+  const tab = props.tab ?? 'yours';
+  const refs = useRef<Partial<Record<WordsTab, HTMLButtonElement | null>>>({});
+  const baseId = useId();
+  if (!onTab) {
+    return (
+      <div className="ws-wide-area" data-testid="writing-tools-screen">
+        <div className="ws-wide stack">
+          <h2>{title}</h2>
+          <WritingToolsView />
+        </div>
+      </div>
+    );
+  }
+  const onKey = (e: ReactKeyboardEvent, i: number) => {
+    let next: number | null = null;
+    if (e.key === 'ArrowRight') next = i + 1;
+    else if (e.key === 'ArrowLeft') next = i - 1;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = TABS.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    const target = TABS[(next + TABS.length) % TABS.length]?.tab;
+    if (!target) return;
+    onTab(target);
+    refs.current[target]?.focus();
+  };
+  let panel: ReactNode = null;
+  if (tab === 'lookup') panel = <WritingToolsView />;
   return (
-    <div className="ws-wide-area" data-testid="writing-tools-screen">
+    <div className="ws-wide-area" data-testid="writing-tools-screen" data-tab={tab}>
       <div className="ws-wide stack">
-        <h2>{title}</h2>
-        <WritingToolsView />
+        <h2 id={`${baseId}-title`}>{title}</h2>
+        <div className="screen-tabs" role="tablist" aria-labelledby={`${baseId}-title`}>
+          {TABS.map((t, i) => (
+            <button
+              key={t.tab}
+              ref={(el) => {
+                refs.current[t.tab] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-${t.tab}`}
+              aria-selected={tab === t.tab}
+              aria-controls={`${baseId}-panel`}
+              tabIndex={tab === t.tab ? 0 : -1}
+              data-testid={`words-tab-${t.tab}`}
+              onClick={() => onTab(t.tab)}
+              onKeyDown={(e) => onKey(e, i)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div id={`${baseId}-panel`} role="tabpanel" aria-labelledby={`${baseId}-tab-${tab}`}>
+          {panel}
+        </div>
       </div>
     </div>
   );

@@ -1366,6 +1366,8 @@ test('A57 Review queue, Trash, Lists, Search and Writing tools open with no intr
 
   await rail(page, 'Writing tools').click();
   const tools = page.getByTestId('writing-tools-screen');
+  // EX-4: the words screen opens on Your words; the lookups are the Look up tab.
+  await tools.getByTestId('words-tab-lookup').click();
   await noLede(tools);
   await expect(tools).not.toContainText('Datamuse, a free service');
   await expect(tools.getByRole('button', { name: 'Look up' })).toBeDisabled();
