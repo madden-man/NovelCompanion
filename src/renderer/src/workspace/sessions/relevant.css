@@ -35,6 +35,9 @@
 .rel-strand {
   gap: var(--space-5);
   padding: var(--space-4);
+  /* Nothing in a strand runs out sideways (a Saved tick beside a full-width field, as the
+     window narrows): the desk never scrolls sideways. Clip, so it makes no scroll box. */
+  overflow-x: clip;
 }
 .rel-strand > .sel-group > h4,
 .rel-strand > .nb-section > h3,
