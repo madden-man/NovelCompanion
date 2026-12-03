@@ -673,3 +673,211 @@ test('A57 the age box takes digits only and the year moves as it is typed; a str
   await closeDialog();
   await invoke('storyTime.set', { time: { year: 2040 } });
 });
+
+// ---------- A59 DS-6, DS-8: the year dial and the ribbon in the top bar ----------
+
+const statusTime = () => page.getByTestId('status-time');
+const timeColour = () =>
+  page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--time)';
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  });
+
+test('DS-6 the dial drags, wheels, steps and types the year, and the era button opens the year', async () => {
+  await rail(page, 'Characters').click();
+  await invoke('storyTime.set', { time: { year: 2045 } });
+  const bar = page.getByTestId('top-bar');
+  const year = bar.getByTestId('top-year');
+  await expect(year).toHaveValue('2045');
+  await expect(statusTime()).toContainText('Story time 2045');
+  // The slider and the separate year box are gone; the year is one spinbutton.
+  await expect(bar.getByTestId('top-year-slider')).toHaveCount(0);
+  await expect(bar.getByRole('slider')).toHaveCount(0);
+  await expect(bar.getByRole('spinbutton', { name: 'Story year' })).toHaveCount(1);
+  await expect(year).toHaveAttribute('aria-valuenow', '2045');
+  const min = Number(await year.getAttribute('aria-valuemin'));
+  const max = Number(await year.getAttribute('aria-valuemax'));
+  expect(min).toBeLessThan(2045);
+  expect(max).toBeGreaterThan(2045);
+  await expect(bar).toContainText('Story time');
+  // The year is display-xl in the time colour, at a fixed width.
+  await expect(year).toHaveCSS('font-size', '56px');
+  await expect(year).toHaveCSS('color', await timeColour());
+  await expect(year).toHaveCSS('font-variant-numeric', 'lining-nums tabular-nums');
+  await expect(year).not.toBeEditable();
+  const width = (await year.boundingBox())!.width;
+
+  // A drag sideways: six pixels a year, right later and left earlier. A drag never opens the year.
+  const at = async () => {
+    const b = (await year.boundingBox())!;
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  let p = await at();
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.down();
+  await page.mouse.move(p.x + 31, p.y, { steps: 6 });
+  await expect(year).toHaveValue('2050');
+  await expect(statusTime()).toContainText('Story time 2050');
+  await expect(year).toHaveAttribute('data-dragging', 'true');
+  await page.mouse.move(p.x - 30, p.y, { steps: 6 });
+  await page.mouse.up();
+  await expect(year).toHaveValue('2040');
+  await expect(statusTime()).toContainText('Story time 2040');
+  await expect(year).not.toBeEditable();
+  await expect(year).not.toHaveAttribute('data-dragging');
+  expect((await year.boundingBox())!.width).toBe(width);
+
+  // The wheel: one a notch, up later and down earlier.
+  p = await at();
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.wheel(0, -100);
+  await expect(year).toHaveValue('2041');
+  await expect(statusTime()).toContainText('Story time 2041');
+  await page.mouse.wheel(0, 100);
+  await page.mouse.wheel(0, 100);
+  await expect(year).toHaveValue('2039');
+  await expect(statusTime()).toContainText('Story time 2039');
+
+  // Left and Right by one, Shift by ten. Each committed change settles the year.
+  await year.focus();
+  const settled = await year.getAttribute('data-settle');
+  await page.keyboard.press('ArrowRight');
+  await expect(year).toHaveValue('2040');
+  await expect(year).toHaveAttribute('aria-valuenow', '2040');
+  await expect(year).not.toHaveAttribute('data-settle', settled ?? '');
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(statusTime()).toContainText('Story time 2050');
+  await page.keyboard.press('ArrowLeft');
+  await expect(statusTime()).toContainText('Story time 2049');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(statusTime()).toContainText('Story time 2039');
+
+  // Enter opens the typed year in place: digits only, committed on Enter, never per keystroke.
+  await page.keyboard.press('Enter');
+  await expect(year).toBeEditable();
+  await expect(year).toBeFocused();
+  await page.keyboard.type('2x04a5');
+  await expect(year).toHaveValue('2045');
+  await expect(statusTime()).toContainText('Story time 2039');
+  await page.keyboard.press('Enter');
+  await expect(statusTime()).toContainText('Story time 2045');
+  await expect(year).not.toBeEditable();
+  // Escape puts the year back.
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('1999');
+  await page.keyboard.press('Escape');
+  await expect(year).toHaveValue('2045');
+  await expect(year).not.toBeEditable();
+  await expect(statusTime()).toContainText('Story time 2045');
+
+  // Digits typed on the dial open it with what is typed.
+  await page.keyboard.type('2047');
+  await expect(year).toBeEditable();
+  await expect(year).toHaveValue('2047');
+  await expect(statusTime()).toContainText('Story time 2045');
+  await page.keyboard.press('Enter');
+  await expect(statusTime()).toContainText('Story time 2047');
+  await expect(year).not.toBeEditable();
+
+  // A click without a drag opens it too, and leaving the box commits.
+  await year.click();
+  await expect(year).toBeEditable();
+  await year.fill('2032');
+  await expect(statusTime()).toContainText('Story time 2047');
+  await bar.getByTestId('top-writing').focus();
+  await expect(statusTime()).toContainText('Story time 2032');
+  await expect(year).toHaveValue('2032');
+  await expect.poll(async () => (await invoke('storyTime.get', {})).time).toEqual({ year: 2032 });
+
+  // The era beside the year is the button that opens the year (KB-2).
+  await invoke('storyTime.set', { time: { year: 2045 } });
+  const era = bar.getByTestId('top-open-year');
+  await expect(era).toHaveText('The forties');
+  await expect(era).toHaveAccessibleName('Open the year, The forties');
+  await expect(era).toHaveAttribute('aria-keyshortcuts', 'Meta+T');
+  await expect(era).toHaveCSS('font-weight', '600');
+  await era.click();
+  await expect(dialog()).toBeVisible();
+  await expect(dialog().getByTestId('time-now')).toHaveText('2045');
+  await closeDialog();
+
+  // The settle eases per imprint (saga out, fantasy overshoot, poetry linear) over 320ms.
+  const ease = () =>
+    page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--settle').trim(),
+    );
+  expect(await ease()).toBe('cubic-bezier(0.2, 0.7, 0.2, 1)');
+  await page.evaluate(() => document.documentElement.setAttribute('data-imprint', 'fantasy'));
+  expect(await ease()).toBe('cubic-bezier(0.3, 1.4, 0.5, 1)');
+  await page.evaluate(() => document.documentElement.setAttribute('data-imprint', 'poetry'));
+  expect(await ease()).toBe('linear');
+  await page.evaluate(() => document.documentElement.setAttribute('data-imprint', 'saga'));
+  await year.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(year).toHaveCSS('animation-duration', '0.32s');
+  // Under reduced motion the year switches.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.keyboard.press('ArrowLeft');
+  await expect(year).toHaveCSS('animation-name', 'none');
+  await page.emulateMedia({ reducedMotion: null });
+  await expect(statusTime()).toContainText('Story time 2045');
+
+  // The top bar holds the dial, Writing and the Desk only.
+  await expect(bar.getByTestId('top-undo')).toHaveCount(0);
+  await expect(bar.getByTestId('top-redo')).toHaveCount(0);
+  await expect(bar.getByTestId('top-changes')).toHaveCount(0);
+  await expect(bar.getByRole('button')).toHaveText(['The forties', 'Desk']);
+  await expect(bar.getByTestId('top-relevant')).toHaveText('Desk');
+});
+
+test('DS-8 picking a chapter in Writing hangs the ribbon with its number, and clearing it takes the ribbon down', async () => {
+  await invoke('storyTime.set', { time: { year: 2045 } });
+  const bar = page.getByTestId('top-bar');
+  const writing = bar.getByTestId('top-writing');
+  const ribbon = page.getByTestId('ribbon');
+  await expect(writing).toHaveValue('');
+  await expect(ribbon).toHaveCount(0);
+
+  await writing.selectOption({ label: 'Chapter 2: Two Kitchens, backstory (2032)' });
+  await expect(ribbon).toBeVisible();
+  await expect(ribbon).toHaveAttribute('aria-label', 'Writing chapter 2');
+  await expect(ribbon).toHaveText('2');
+  await expect(statusTime()).toContainText('Story time 2032');
+  await expect(bar.getByTestId('top-year')).toHaveValue('2032');
+  // A 14 by 52 strip of the time colour hanging from the bar's lower edge at its right.
+  await expect(ribbon).toHaveCSS('width', '14px');
+  await expect(ribbon).toHaveCSS('height', '52px');
+  await expect(ribbon).toHaveCSS('background-color', await timeColour());
+  await expect(ribbon).toHaveCSS('clip-path', /polygon/);
+  const b = (await bar.boundingBox())!;
+  const r = (await ribbon.boundingBox())!;
+  expect(Math.abs(r.y - (b.y + b.height))).toBeLessThanOrEqual(1);
+  expect(r.x).toBeGreaterThan(b.x + b.width / 2);
+  expect(r.x + r.width).toBeLessThanOrEqual(b.x + b.width);
+  // It drops in over 200ms.
+  await expect(ribbon).toHaveCSS('animation-duration', '0.2s');
+  await expect(ribbon).toHaveCSS('animation-name', 'ribbon-drop');
+
+  await writing.selectOption({ label: 'Chapter 6: The Letter, present (2045)' });
+  await expect(ribbon).toHaveAttribute('aria-label', 'Writing chapter 6');
+  await expect(ribbon).toHaveText('6');
+  await expect(statusTime()).toContainText('Story time 2045');
+
+  await writing.selectOption('');
+  await expect(ribbon).toHaveCount(0);
+  await expect(statusTime()).toContainText('Story time 2045');
+  await expect.poll(async () => (await invoke('storyTime.get', {})).time).toEqual({ year: 2045 });
+
+  // Under reduced motion it simply appears.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await writing.selectOption({ label: 'Chapter 2: Two Kitchens, present (2045)' });
+  await expect(ribbon).toHaveCSS('animation-name', 'none');
+  await expect(ribbon).toHaveCSS('height', '52px');
+  await writing.selectOption('');
+  await expect(ribbon).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: null });
+});
