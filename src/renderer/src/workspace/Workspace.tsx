@@ -423,15 +423,15 @@ function Frame({ bibles }: { bibles: ReactNode }) {
  * pending edits first; `app.flushed` tells main it may close.
  */
 function CloseFlush() {
-  const { flush } = useUndo();
+  const { flush, noteSitting } = useUndo();
   useEffect(
     () =>
       window.api.on('app.closeRequested', () => {
-        void flush()
+        void Promise.all([flush(), noteSitting()])
           .catch(() => undefined)
           .finally(() => void call('app.flushed', {}));
       }),
-    [flush],
+    [flush, noteSitting],
   );
   return null;
 }
