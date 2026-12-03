@@ -541,9 +541,14 @@ function ImprintSettings() {
   const undo = useUndo();
   const ro = useWriteGuard();
   const [error, setError] = useState<string | null>(null);
-  // The pick shows at once; the stored value takes over when it arrives.
-  const [shown, setShown] = useState<{ imprint?: Imprint; plainNames?: boolean }>({});
-  useEffect(() => setShown({}), [settings.imprint, settings.plainNames]);
+  // The pick shows at once; the stored value takes over when it arrives (the key moves).
+  type Shown = { imprint?: Imprint; plainNames?: boolean };
+  const key = `${settings.imprint}:${settings.plainNames}`;
+  const [pending, setPending] = useState<{ key: string; shown: Shown }>({ key, shown: {} });
+  if (pending.key !== key) setPending({ key, shown: {} });
+  const shown: Shown = pending.key === key ? pending.shown : {};
+  const setShown = (next: Shown) =>
+    setPending({ key, shown: Object.keys(next).length ? { ...shown, ...next } : {} });
   const change = async (write: () => Promise<void>) => {
     try {
       await undo.flush();
@@ -556,7 +561,7 @@ function ImprintSettings() {
   };
   const pick = (after: Imprint) =>
     change(async () => {
-      setShown((s) => ({ ...s, imprint: after }));
+      setShown({ imprint: after });
       const before = settings.imprint;
       if (before === after) return;
       await call('settings.set', { imprint: after });
@@ -565,7 +570,7 @@ function ImprintSettings() {
     });
   const plain = (after: boolean) =>
     change(async () => {
-      setShown((s) => ({ ...s, plainNames: after }));
+      setShown({ plainNames: after });
       const before = settings.plainNames;
       if (before === after) return;
       await call('settings.set', { plainNames: after });

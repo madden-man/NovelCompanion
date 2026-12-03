@@ -267,7 +267,7 @@ function NewBible(props: { taken: readonly string[]; onError: (message: string |
             required
           />
         </label>
-        <fieldset className="stack tight" data-testid="new-bible-imprint">
+        <fieldset className="panel stack tight" data-testid="new-bible-imprint">
           <legend className="label">Imprint</legend>
           <ImprintChoices value={imprint} testId="new-bible-imprint" onPick={setImprint} />
         </fieldset>

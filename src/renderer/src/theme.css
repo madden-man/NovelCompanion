@@ -792,6 +792,10 @@ input[type='range'] {
   padding: 0;
   accent-color: var(--time);
 }
+input[type='radio'],
+input[type='checkbox'] {
+  accent-color: var(--accent);
+}
 textarea {
   resize: vertical;
 }

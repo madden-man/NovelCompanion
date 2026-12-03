@@ -191,8 +191,7 @@ test('ST-1 appearance applies live, light, dark, or the system, without a reload
   }
 });
 
-/** A59: the root element's imprint, and a token as the root resolves it. */
-const imprintOf = () => page.locator('html').getAttribute('data-imprint');
+/** A59: a token as the root element resolves it. */
 const rootToken = (name: string) =>
   page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
 /** True once the bundled face of this family has loaded. */
