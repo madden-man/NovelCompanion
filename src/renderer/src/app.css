@@ -54,25 +54,22 @@ body {
 }
 .ws-frame {
   /*
-   * DS-4: the window is the room. The app header, the top bar and the status bar:
-   * panels between scroll within the rest. `useRoomChrome` (Workspace.tsx) measures
-   * them into --ws-chrome and --ws-top; these are the values before it runs.
+   * DS-4: the window is the room. The shell is a 100vh column (shell.css); the frame
+   * takes what the app header leaves, and the panels between the top bar and the
+   * status bar scroll inside the middle row.
    */
-  --ws-chrome: calc(var(--app-head-h) + var(--space-7) + var(--status-h));
   display: grid;
   grid-template-columns: 200px 230px minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     'top top top'
     'rail list editor';
-  min-height: calc(100vh - var(--ws-top, var(--app-head-h)));
   background: var(--surface);
   overflow: hidden;
 }
 .ws-rail {
   grid-area: rail;
   overflow-y: auto;
-  max-height: calc(100vh - var(--ws-chrome));
 }
 .rail-group {
   display: flex;
@@ -89,7 +86,6 @@ body {
   gap: 8px;
   min-width: 0;
   overflow-y: auto;
-  max-height: calc(100vh - var(--ws-chrome));
 }
 .list-head {
   display: flex;
@@ -150,7 +146,6 @@ body {
   padding: 14px 18px;
   min-width: 0;
   overflow-y: auto;
-  max-height: calc(100vh - var(--ws-chrome));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -454,7 +449,6 @@ legend.ed-label {
   grid-column: 2 / -1;
   padding: 14px 18px;
   overflow-y: auto;
-  max-height: calc(100vh - var(--ws-chrome));
   min-width: 0;
 }
 .ws-wide {
@@ -544,7 +538,7 @@ legend.ed-label {
 }
 @media (max-width: 1100px) {
   .ws-frame {
-    grid-template-rows: none;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-columns: 200px minmax(0, 1fr);
     grid-template-areas:
       'top top'
@@ -564,6 +558,7 @@ legend.ed-label {
 @media (max-width: 760px) {
   .ws-frame {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     grid-template-areas: 'top' 'rail' 'list' 'editor';
   }
   .ws-rail {
@@ -576,11 +571,6 @@ legend.ed-label {
   .ws-wide-area {
     grid-column: auto;
     grid-row: auto;
-  }
-  .ws-editor,
-  .ws-list,
-  .ws-wide-area {
-    max-height: none;
   }
 }
 @media (max-width: 400px) {
@@ -604,10 +594,10 @@ legend.ed-label {
   padding: 14px 18px;
   min-width: 0;
   overflow-y: auto;
-  max-height: calc(100vh - var(--ws-chrome));
 }
 .tree-main.fill {
-  height: calc(100vh - var(--ws-chrome));
+  height: 100%;
+  box-sizing: border-box;
 }
 /*
  * A45: the family tree screen is one toolbar row and the tree, which takes the
@@ -644,7 +634,6 @@ legend.ed-label {
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
-  max-height: calc(100vh - var(--ws-chrome));
   min-width: 0;
 }
 .tree-inspector h3 {

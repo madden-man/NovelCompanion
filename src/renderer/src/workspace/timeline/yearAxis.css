@@ -8,7 +8,8 @@
   position: relative;
   flex-shrink: 0;
   overflow: auto;
-  max-height: max(320px, calc(100vh - var(--ws-chrome, 120px) - 260px));
+  /* The window less the room's chrome (about 180px) and the screen's head (260px). */
+  max-height: max(320px, calc(100vh - 440px));
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--grid-surface);

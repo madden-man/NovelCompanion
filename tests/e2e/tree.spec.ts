@@ -774,9 +774,13 @@ test('FT-8 A26 A45 the tree fills the middle column with no page scroll, Full sc
       const pad = getComputedStyle(main);
       const m = main.getBoundingClientRect();
       const w = wrap.getBoundingClientRect();
+      const top = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect();
+      const status = document.querySelector('[data-testid="status-bar"]')!.getBoundingClientRect();
       return {
         inner: window.innerHeight,
-        chrome: parseFloat(pad.getPropertyValue('--ws-chrome')),
+        // DS-4: the room between the top bar and the status bar, which sits at the window's foot.
+        room: status.top - top.bottom,
+        statusBottom: status.bottom,
         main: m.height,
         // What is left below the tree inside the panel, and beside it.
         below: m.bottom - parseFloat(pad.paddingBottom) - w.bottom,
@@ -787,8 +791,9 @@ test('FT-8 A26 A45 the tree fills the middle column with no page scroll, Full sc
       };
     });
   const z = await sizes();
-  // The panel is the window minus the chrome, and the tree takes all of it below the toolbar.
-  expect(Math.abs(z.main - (z.inner - z.chrome))).toBeLessThanOrEqual(2);
+  // The panel is the room between the bars, and the tree takes all of it below the toolbar.
+  expect(Math.abs(z.statusBottom - z.inner)).toBeLessThanOrEqual(1);
+  expect(Math.abs(z.main - z.room)).toBeLessThanOrEqual(2);
   expect(Math.abs(z.below)).toBeLessThanOrEqual(1);
   expect(Math.abs(z.side)).toBeLessThanOrEqual(1);
   // The inspector keeps the right column, and the page itself does not scroll.
