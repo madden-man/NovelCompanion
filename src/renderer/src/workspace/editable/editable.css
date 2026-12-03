@@ -360,11 +360,11 @@ label.field {
   position: relative;
   display: inline-block;
   font-size: 13px;
-  line-height: 18px;
 }
 .editable-combo .editable-sizer {
   min-width: 8em;
-  padding: 2px var(--space-2);
+  /* As tall as the Add button it replaces, so the line under it stays put. */
+  padding: 3px var(--space-2);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);
   background: var(--surface-2);

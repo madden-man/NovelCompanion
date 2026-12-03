@@ -460,6 +460,84 @@ test('A57 CR-6 a clear cultural line shows its chips and diff while typing, befo
   );
 });
 
+test('DS-14 the capture slip opens over the scrim with the story time line and files as before', async () => {
+  const TEA = 'Teenagers in Portland start to drink cold tea by 2040.';
+  const token = (name: string, prop: 'color' | 'backgroundColor' = 'color') =>
+    page.evaluate(
+      ({ name, prop }) => {
+        const probe = document.createElement('span');
+        probe.style[prop] = `var(${name})`;
+        document.body.append(probe);
+        const v = getComputedStyle(probe)[prop];
+        probe.remove();
+        return v;
+      },
+      { name, prop },
+    );
+  await type(TEA, 1);
+  // The slip: surface, radius-md, shadow-2, at most 560px wide, over the scrim.
+  const slip = box();
+  await expect(slip.locator('..')).toHaveCSS(
+    'background-color',
+    await token('--scrim', 'backgroundColor'),
+  );
+  await expect(slip).toHaveCSS('background-color', await token('--surface', 'backgroundColor'));
+  await expect(slip).toHaveCSS('border-top-left-radius', '10px');
+  await expect(slip).toHaveCSS('padding-top', '24px');
+  const shadow2 = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--shadow-2').trim(),
+  );
+  expect(shadow2).not.toBe('');
+  expect(await slip.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
+  expect((await slip.boundingBox())!.width).toBeLessThanOrEqual(560);
+  // "Add to the bible" in title, the story time line in caption ink-2, the field in verse on surface-2.
+  const title = slip.getByRole('heading', { name: 'Add to the bible' });
+  await expect(title).toHaveCSS('font-size', '24px');
+  await expect(title).toHaveCSS('line-height', '30px');
+  const time = slip.getByTestId('capture-time');
+  await expect(time).toContainText('Story time 2034');
+  await expect(time).toHaveCSS('font-size', '12px');
+  await expect(time).toHaveCSS('color', await token('--ink-2'));
+  await expect(input()).toHaveCSS('font-size', '17px');
+  await expect(input()).toHaveCSS('line-height', '28px');
+  await expect(input()).toHaveCSS(
+    'background-color',
+    await token('--surface-2', 'backgroundColor'),
+  );
+  await expect(input()).toHaveCSS('border-top-color', await token('--line-strong'));
+  // The routing chips are pills, the Section chip with its kind dot; File carries its key.
+  const card = facts().first();
+  const section = chip(card, 'section');
+  await expect(section).toContainText('Cultural data');
+  await expect(section).toHaveCSS('border-top-left-radius', '999px');
+  await expect(section).toHaveCSS(
+    'background-color',
+    await token('--surface-2', 'backgroundColor'),
+  );
+  await expect(section.locator('.capture-kind-dot')).toHaveAttribute(
+    'data-section',
+    'culturalEntries',
+  );
+  await expect(section.locator('.capture-kind-dot')).toHaveCSS('width', '8px');
+  const file = slip.getByTestId('capture-file');
+  await expect(file).toHaveClass(/\bbtn\b.*\bprimary\b/);
+  await expect(file).toHaveText('File 1 Enter');
+  // It files as before, as one undo step.
+  await input().press('Enter');
+  await expect(slip.getByTestId('capture-filed')).toBeVisible();
+  await expect
+    .poll(
+      async () => (await lineTitled('Teenagers in Portland start to drink cold tea'))?.startYear,
+    )
+    .toBe(2040);
+  await page.keyboard.press('Escape');
+  await expect(box()).toBeHidden();
+  await page.keyboard.press('Meta+z');
+  await expect
+    .poll(async () => lineTitled('Teenagers in Portland start to drink cold tea'))
+    .toBeUndefined();
+});
+
 test('A57 CR-6 Enter before the preview shows files nothing; the next Enter does what the button says', async () => {
   const line = 'Teenagers in Guangzhou start to eat mooncakes with coffee by 2050.';
   const title = 'Teenagers in Guangzhou start to eat mooncakes with coffee';

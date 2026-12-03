@@ -65,18 +65,27 @@ test.afterAll(async () => {
 
 const sessions = () => page.getByTestId('questions-view');
 const questions = () => sessions().getByTestId('questions-list');
-const pick = (name: RegExp | string) => questions().getByRole('button', { name });
-/** A43: a log or a question opens in place, under its row. */
+/** DS-13: a question is an index card, found by its question. */
+const card = (name: RegExp | string) =>
+  questions()
+    .getByTestId('question-card')
+    .filter({ has: page.getByTestId('question-title-text').filter({ hasText: name }) });
+const more = (name: RegExp | string) => card(name).getByRole('button', { name: 'More' });
+/** A43: More opens the full editor on the card. */
 const rowEditor = () => sessions().getByTestId('session-row-editor');
 const saved = () => expect(rowEditor().getByTestId('autosave')).toHaveText('Saved');
-const questionRows = () => questions().locator('.entry-row');
+const questionCards = () => questions().getByTestId('question-card');
+const filter = (name: 'Open' | 'Decided') =>
+  sessions()
+    .getByRole('group', { name: 'Show questions' })
+    .getByRole('button', { name: new RegExp(`^${name} \\d+$`) });
 
 test('OQ-1 SM-11 on Questions, an open question is made, marked decided, warns until it has a decision, and filters by state', async () => {
   await rail(page, 'Questions').click();
   await expect(sessions().getByTestId('questions-empty')).toHaveText('No questions yet.');
   for (const title of ['Who wrote the second letter?', 'Does Iris go back to Guangzhou?']) {
     await sessions().getByRole('button', { name: 'New question', exact: true }).click();
-    // A43: the form opens at the top of the questions, and the new question opens under its row.
+    // A43: the form opens as the first card, and the new question then opens its editor.
     const form = sessions().getByTestId('question-new').getByTestId('new-entry');
     await field(form, 'title').locator(':scope > input').fill(title);
     await form.getByRole('button', { name: 'Create open question' }).click();
@@ -84,15 +93,15 @@ test('OQ-1 SM-11 on Questions, an open question is made, marked decided, warns u
     await expect(
       rowEditor().getByTestId('editor').getByRole('heading', { name: title }),
     ).toBeVisible();
-    await expect(pick(title)).toHaveAttribute('aria-expanded', 'true');
+    await expect(more(title)).toHaveAttribute('aria-expanded', 'true');
     await saved();
   }
-  await pick(/Who wrote/).click();
-  // One row is open at a time: picking another closes the first.
+  await more(/Who wrote/).click();
+  // One card is open at a time: picking another closes the first.
   await expect(rowEditor()).toHaveCount(1);
   const editor = rowEditor().getByTestId('editor');
-  await expect(pick(/Who wrote/)).toHaveAttribute('aria-expanded', 'true');
-  await expect(pick(/Does Iris go back/)).toHaveAttribute('aria-expanded', 'false');
+  await expect(more(/Who wrote/)).toHaveAttribute('aria-expanded', 'true');
+  await expect(more(/Does Iris go back/)).toHaveAttribute('aria-expanded', 'false');
   await field(editor, 'state').locator(':scope > select').selectOption('decided');
   await saved();
   await expect(field(editor, 'decision')).toContainText('marked decided, but no decision');
@@ -101,26 +110,149 @@ test('OQ-1 SM-11 on Questions, an open question is made, marked decided, warns u
     .fill('Peter wrote it in 2029.');
   await saved();
   await expect(field(editor, 'decision')).not.toContainText('marked decided, but no decision');
-  // Close puts the editor away and gives the focus back to the row.
+  // Close puts the editor away and gives the focus back to More.
   await editor.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(rowEditor()).toHaveCount(0);
-  await expect(pick(/Who wrote/)).toBeFocused();
-  const show = sessions().getByLabel('Show questions');
-  await expect(pick(/Who wrote/)).toContainText('decided');
-  await expect(show.locator('option')).toHaveText(['All (2)', 'Open (1)', 'Decided (1)']);
-  await show.selectOption('open');
-  await expect(questionRows()).toHaveCount(1);
-  await expect(pick(/Does Iris go back/)).toBeVisible();
-  await show.selectOption('decided');
-  await expect(questionRows()).toHaveCount(1);
-  await expect(pick(/Who wrote/)).toBeVisible();
-  await show.selectOption('all');
-  await expect(questionRows()).toHaveCount(2);
-  // A question links to any entry from the Links field.
+  await expect(more(/Who wrote/)).toBeFocused();
+  await expect(card(/Who wrote/)).toHaveAttribute('data-state', 'decided');
+  // DS-13: Open and Decided are two chips, both on at first.
+  await expect(filter('Open')).toHaveText('Open 1');
+  await expect(filter('Decided')).toHaveText('Decided 1');
+  await expect(filter('Open')).toHaveAttribute('aria-pressed', 'true');
+  await expect(filter('Decided')).toHaveAttribute('aria-pressed', 'true');
+  await filter('Decided').click();
+  await expect(questionCards()).toHaveCount(1);
+  await expect(card(/Does Iris go back/)).toBeVisible();
+  await filter('Decided').click();
+  await filter('Open').click();
+  await expect(questionCards()).toHaveCount(1);
+  await expect(card(/Who wrote/)).toBeVisible();
+  await filter('Decided').click();
+  await expect(sessions().getByTestId('questions-empty')).toHaveText(
+    'No question is in this state.',
+  );
+  await filter('Open').click();
+  await filter('Decided').click();
+  await expect(questionCards()).toHaveCount(2);
   const stored = (
     await invoke('entry.list', { collection: 'openQuestions', trash: 'exclude' })
   ).entries.find((e) => e.entry.title === 'Who wrote the second letter?')!;
   expect(stored.entry).toMatchObject({ state: 'decided', decision: 'Peter wrote it in 2029.' });
+});
+
+test('DS-13 questions are index cards; Decide opens the decision on the card and the decided card wears its stamp and keeps the text', async () => {
+  const iris = card(/Does Iris go back/);
+  const id = (
+    await invoke('entry.list', { collection: 'openQuestions', trash: 'exclude' })
+  ).entries.find((e) => e.entry.title === 'Does Iris go back to Guangzhou?')!.entry._id;
+  const question = async () =>
+    (await invoke('entry.get', { collection: 'openQuestions', id })).entry;
+  /** The steps Cmd+Z would take back, newest first. */
+  const steps = async () => {
+    const list = await changes(page);
+    const items = await list.locator('li:not(.empty):not(.redo)').allTextContents();
+    await page.keyboard.press('Escape');
+    return items;
+  };
+  const token = (name: string, prop: 'color' | 'backgroundColor' = 'color') =>
+    page.evaluate(
+      ({ name, prop }) => {
+        const probe = document.createElement('span');
+        probe.style[prop] = `var(${name})`;
+        document.body.append(probe);
+        const v = getComputedStyle(probe)[prop];
+        probe.remove();
+        return v;
+      },
+      { name, prop },
+    );
+
+  // A grid of cards, newest first: surface, a line edge, radius-md, ruled under the verse text.
+  await expect(questions()).toHaveCSS('display', 'grid');
+  await expect(questionCards().first()).toContainText('Does Iris go back to Guangzhou?');
+  await expect(iris).toHaveCSS('background-color', await token('--surface', 'backgroundColor'));
+  await expect(iris).toHaveCSS('border-top-color', await token('--line'));
+  await expect(iris).toHaveCSS('border-top-left-radius', '10px');
+  await expect(iris.locator('.q-ruled')).toHaveCSS('background-image', /repeating-linear-gradient/);
+  await expect(iris.getByTestId('question-title-text')).toHaveCSS('font-size', '17px');
+  await expect(iris.getByTestId('question-title-text')).toHaveCSS('line-height', '28px');
+  await expect(iris.getByTestId('question-stamp')).toHaveCount(0);
+
+  // The About chips sit under the question.
+  const character = (await invoke('entry.list', { collection: 'characters', trash: 'exclude' }))
+    .entries[0]!.entry;
+  await invoke('entry.update', {
+    collection: 'openQuestions',
+    id,
+    patch: { aboutIds: [character._id] },
+  });
+  await expect(iris.getByRole('list', { name: 'About' }).locator('.chip')).toHaveText([
+    String(character.title),
+  ]);
+
+  // Decide opens the decision as a field on the card; Escape writes nothing.
+  const n0 = (await steps()).length;
+  await iris.getByRole('button', { name: 'Decide' }).click();
+  const box = iris.getByTestId('question-decision').locator('[contenteditable="true"]');
+  await expect(box).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(iris.getByTestId('question-decision')).toHaveCount(0);
+  expect((await question()).state).toBe('open');
+
+  // Saving the decision marks the question decided, as one step.
+  await iris.getByRole('button', { name: 'Decide' }).click();
+  await expect(box).toBeFocused();
+  await page.keyboard.type('She stays in Portland.');
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await question()).state).toBe('decided');
+  expect((await question()).decision).toBe('She stays in Portland.');
+  const after = await steps();
+  expect(after.length).toBe(n0 + 1);
+  expect(after[0]).toBe('Changed Decision on Does Iris go back to Guangzhou?');
+
+  // The decided card wears its stamp at the top right and keeps its decision.
+  const stamp = iris.getByTestId('question-stamp');
+  await expect(stamp).toHaveText('Decided');
+  await expect(stamp).toHaveCSS('text-transform', 'uppercase');
+  await expect(stamp).toHaveCSS('color', await token('--accent'));
+  await expect(stamp).toHaveCSS('outline-color', await token('--accent'));
+  await expect(stamp).toHaveCSS('outline-width', '2px');
+  await expect(stamp).toHaveCSS('transform', /^matrix\(0\.99/);
+  const [c, s] = [await iris.boundingBox(), await stamp.boundingBox()];
+  expect(s!.x + s!.width).toBeGreaterThan(c!.x + c!.width - 40);
+  expect(s!.y).toBeLessThan(c!.y + 40);
+  await expect(iris.getByTestId('question-decision-text')).toHaveText('She stays in Portland.');
+
+  // Cmd+Z takes the decision and the state back together.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('Meta+z');
+  await expect.poll(async () => (await question()).state).toBe('open');
+  expect((await question()).decision).toBe('');
+  await expect(iris.getByTestId('question-stamp')).toHaveCount(0);
+  await page.keyboard.press('Meta+Shift+z');
+  await expect.poll(async () => (await question()).state).toBe('decided');
+
+  // Open again reverses it and keeps the text; Decide then stamps the kept decision at once.
+  await iris.getByRole('button', { name: 'Open again' }).click();
+  await expect.poll(async () => (await question()).state).toBe('open');
+  expect((await question()).decision).toBe('She stays in Portland.');
+  await expect(iris.getByTestId('question-stamp')).toHaveCount(0);
+  await expect(iris.getByTestId('question-decision-text')).toHaveText('She stays in Portland.');
+  await iris.getByRole('button', { name: 'Decide' }).click();
+  await expect.poll(async () => (await question()).state).toBe('decided');
+  await expect(iris.getByTestId('question-stamp')).toBeVisible();
+
+  // The question itself edits in place on the card, as one step.
+  const title = iris.getByTestId('question-title');
+  await title.locator('.editable-text').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' Ever');
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(async () => (await question()).title)
+    .toBe('Does Iris go back to Guangzhou? Ever');
+  await page.keyboard.press('Meta+z');
+  await expect.poll(async () => (await question()).title).toBe('Does Iris go back to Guangzhou?');
 });
 
 test('SR-1 one search box finds entries, chapter text, and Chinese by characters and by tone-free romanization', async () => {
