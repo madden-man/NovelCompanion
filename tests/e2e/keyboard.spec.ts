@@ -8,6 +8,7 @@ import type { Invoke } from '../helpers/t5';
 import {
   APP_MENU_ITEMS,
   RAIL_SCREENS,
+  changes,
   fileDb,
   invokeVia,
   launch,
@@ -228,12 +229,12 @@ test('NF-2 SM-6 KB-8 every screen in the rail and every App menu item opens from
     const left = await unreachable();
     if (left.length) missed[`${screen}: ${tab}`] = left;
   }
-  // Relevant to Session, from the top bar.
+  // The Desk, from the top bar's Desk button (DS-9; test id top-relevant).
   await fromTop();
-  await press(topBar().getByRole('button', { name: 'Relevant to Session' }));
+  await press(topBar().getByTestId('top-relevant'));
   await expect(page.getByTestId('relevant-view')).toBeVisible();
   const left = await unreachable();
-  if (left.length) missed['Relevant to Session'] = left;
+  if (left.length) missed['Desk'] = left;
   expect(missed).toEqual({});
 });
 
@@ -304,7 +305,7 @@ test('NF-2 ED-1 a new character is made, edited, and saved from the keyboard', a
   expect(saved.entries.some((e) => e.entry.role === 'Tacoma')).toBe(true);
 });
 
-test('NF-2 TM-3 the top bar: the story year box, the Writing picker, and Relevant to Session', async () => {
+test('NF-2 TM-3 the top bar: the story year box, the Writing picker, and the Desk button', async () => {
   await go('Questions');
   await fromTop();
   const year = topBar().getByRole('spinbutton', { name: 'Story year' });
@@ -318,11 +319,8 @@ test('NF-2 TM-3 the top bar: the story year box, the Writing picker, and Relevan
   await page.keyboard.type('Chapter 5');
   await expect(writing).not.toHaveValue('');
   await expect(status()).not.toContainText('Story time 2050');
-  await press(topBar().getByRole('button', { name: 'Relevant to Session' }));
-  await expect(topBar().getByRole('button', { name: 'Relevant to Session' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  await press(topBar().getByTestId('top-relevant'));
+  await expect(topBar().getByTestId('top-relevant')).toHaveAttribute('aria-current', 'page');
 });
 
 test('NF-2 FT-8 the tree: a person opens in the inspector with I, and Fit to window answers Enter', async () => {
@@ -685,4 +683,82 @@ test('NF-2 CC-1 CC-4 the alignment screen: run, Stop, Manuscript wins and its di
   await press(structural.first().getByRole('button', { name: 'Dismiss' }));
   await expect(structural).toHaveCount(before - 1);
   expect(await unreachable('[data-testid="alignment-view"]')).toEqual([]);
+});
+
+test('DS-7 Undo and Redo on the status bar and in the Edit menu undo one step each, never two', async () => {
+  await go('Characters');
+  const list = page.getByTestId('entry-list');
+  const row = (name: string) => list.getByRole('button', { name: new RegExp(name) });
+  const add = page.getByTestId('find-or-add');
+  // Two changes, each one step: two characters made from the find-or-add box.
+  for (const name of ['Ada Sittings', 'Bram Sittings']) {
+    await tabTo(add);
+    await page.keyboard.type(name);
+    await page.keyboard.press('Enter');
+    await expect(row(name)).toBeVisible();
+  }
+  await fromTop();
+  // This sitting lists them newest first; nothing is undone yet.
+  const sitting = status().getByTestId('top-changes');
+  await expect(sitting).toHaveText('This sitting');
+  const history = await changes(page);
+  await expect(page.getByTestId('changes-popover')).toContainText('This sitting, newest first');
+  await expect(history.locator('li').first()).toContainText('Bram Sittings');
+  await expect(history.locator('li.redo')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await fromTop();
+  const undone = async () => (await changes(page)).locator('li.redo');
+
+  // Cmd+Z once is one step: Bram goes, Ada stays.
+  await page.keyboard.press('Meta+z');
+  await expect(row('Bram Sittings')).toHaveCount(0);
+  await expect(row('Ada Sittings')).toBeVisible();
+  await expect(await undone()).toHaveCount(1);
+
+  // The status bar's Undo is one more step.
+  await status().getByTestId('top-undo').click();
+  await expect(row('Ada Sittings')).toHaveCount(0);
+  await expect(await undone()).toHaveCount(2);
+  await page.keyboard.press('Escape');
+
+  // The Edit menu holds Undo and Redo on Cmd+Z and Shift+Cmd+Z, then cut, copy, paste and select all.
+  const edit = await app.evaluate(({ Menu }) => {
+    const menu = Menu.getApplicationMenu();
+    const items = menu?.items.find((i) => i.label === 'Edit')?.submenu?.items ?? [];
+    return items.map((i) => ({ id: i.id, label: i.label, role: i.role, key: i.accelerator }));
+  });
+  expect(edit.filter((i) => i.label !== '').map((i) => (i.role ?? i.label).toLowerCase())).toEqual([
+    'undo',
+    'redo',
+    'cut',
+    'copy',
+    'paste',
+    'selectall',
+  ]);
+  expect(edit.slice(0, 2).map((i) => i.key)).toEqual(['CmdOrCtrl+Z', 'Shift+CmdOrCtrl+Z']);
+  const menuItem = (id: string) =>
+    app.evaluate(({ Menu }, itemId) => {
+      Menu.getApplicationMenu()?.getMenuItemById(itemId)?.click();
+    }, id);
+
+  // Redo from the menu brings Ada back, one step.
+  await menuItem('app-redo');
+  await expect(row('Ada Sittings')).toBeVisible();
+  await expect(row('Bram Sittings')).toHaveCount(0);
+  await expect(await undone()).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  // Undo from the menu takes her again, one step.
+  await menuItem('app-undo');
+  await expect(row('Ada Sittings')).toHaveCount(0);
+  await expect(await undone()).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  // Shift+Cmd+Z once redoes one step, then the status bar's Redo one more.
+  await fromTop();
+  await page.keyboard.press('Shift+Meta+z');
+  await expect(row('Ada Sittings')).toBeVisible();
+  await expect(row('Bram Sittings')).toHaveCount(0);
+  await expect(await undone()).toHaveCount(1);
+  await status().getByTestId('top-redo').click();
+  await expect(row('Bram Sittings')).toBeVisible();
+  await expect(await undone()).toHaveCount(0);
 });

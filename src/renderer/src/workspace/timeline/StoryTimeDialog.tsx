@@ -16,6 +16,8 @@ import { formatMoment, useStoryTime } from '../storyTime';
 import { Zh } from '../Zh';
 import { useFocusTrap } from '../focusTrap';
 import { FamilyChips, StateText, span, useFamilies, useYearView } from './common';
+import { familyColorCss } from '../../../../shared/domain/lists';
+import { threadProps } from '../views';
 import { CompareView } from './CompareView';
 import { LivedThrough } from './LivedThrough';
 import { WorldEventsStrip } from './WorldEventsStrip';
@@ -591,7 +593,7 @@ export function StoryTimeDialog(props: {
               <tbody>
                 {(view?.rows ?? []).map((r) => (
                   <tr key={r.id} data-person={r.id}>
-                    <td>
+                    <td {...threadProps(familyColorCss(families.get(r.familyIds[0] ?? '')?.color))}>
                       <button
                         type="button"
                         className="link-btn year-person"

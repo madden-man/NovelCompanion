@@ -1,4 +1,4 @@
-import { BrowserWindow, app, clipboard, dialog, nativeTheme, shell } from 'electron';
+import { BrowserWindow, Menu, app, clipboard, dialog, nativeTheme, shell } from 'electron';
 import { wireEvent } from '../../shared/ipc';
 import { claudeDeps } from '../claude';
 import { claudeHandlers } from '../claude/handlers';
@@ -7,11 +7,54 @@ import { KeychainMongoUriStore, KeychainPhoneKeyStore } from '../secrets';
 import type { Host } from './types';
 
 /**
+ * DS-7: the application menu, with Undo and Redo in Edit. They reach the
+ * page's undo through `app.command`, the event Cmd+Z already sends. The key
+ * itself never fires these items: `before-input-event` in `index.ts` takes
+ * Cmd+Z first and prevents the menu shortcut, so one press is one step.
+ */
+function installAppMenu(): void {
+  const send = (command: 'undo' | 'redo') => {
+    const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+    win?.webContents.send(wireEvent('app.command'), { command });
+  };
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      { role: 'appMenu' },
+      {
+        label: 'Edit',
+        submenu: [
+          {
+            id: 'app-undo',
+            label: 'Undo',
+            accelerator: 'CmdOrCtrl+Z',
+            click: () => send('undo'),
+          },
+          {
+            id: 'app-redo',
+            label: 'Redo',
+            accelerator: 'Shift+CmdOrCtrl+Z',
+            click: () => send('redo'),
+          },
+          { type: 'separator' },
+          { role: 'cut' },
+          { role: 'copy' },
+          { role: 'paste' },
+          { role: 'selectAll' },
+        ],
+      },
+      { role: 'viewMenu' },
+      { role: 'windowMenu' },
+    ]),
+  );
+}
+
+/**
  * A58: the Electron main process as a host. This is what `ipc/handlers.ts`
  * took from `electron` and the keychain before the seam, moved here unchanged.
  * Make it after `app.setPath('userData', ...)` has run.
  */
 export function electronHost(): Host {
+  installAppMenu();
   return {
     userData: app.getPath('userData'),
     isPackaged: app.isPackaged,

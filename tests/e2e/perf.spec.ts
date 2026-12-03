@@ -50,8 +50,8 @@ test.beforeAll(async () => {
 test.afterAll(async () => {});
 
 /**
- * One launch: from starting Electron to the rail drawn beside the character
- * list the app opens on, including connecting to MongoDB, opening the bible, loading the read model
+ * One launch: from starting Electron to the rail drawn beside the Desk the
+ * app opens on (DS-9), including connecting to MongoDB, opening the bible, loading the read model
  * and the search index, and the first render. The bible is opened from the
  * list with the keyboard, as a person would, unless the app opened it itself.
  */
@@ -66,8 +66,8 @@ async function launchToRail(): Promise<{ app: ElectronApplication; page: Page; m
     await page.keyboard.press('Enter');
   }
   await expect(railNav).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId('entry-list')).toBeVisible();
-  // Two frames: the browser has laid out and painted the rail and the list.
+  await expect(page.getByTestId('relevant-view')).toBeVisible();
+  // Two frames: the browser has laid out and painted the rail and the Desk.
   await page.evaluate(
     () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))),
   );
@@ -82,6 +82,7 @@ test('NF-1 T-6 launch to the rail with 5,000 entries and 100 chapters takes unde
     samples.push(ms);
     await expect(page.getByTestId('current-bible')).toHaveText(BIG_NAME);
     // The character list shows the generated characters, so the read model is loaded.
+    await rail(page, 'Characters').click();
     await expect(page.getByTestId('entry-list').locator('li').first()).toBeVisible();
     await app.close();
   }

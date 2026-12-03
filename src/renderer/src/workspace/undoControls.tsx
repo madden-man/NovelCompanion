@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useUndo } from './undo';
 
 /**
- * ED-3, A43: Undo and Redo for the whole app, on every screen, with a Changes
- * popover listing this session's steps newest first. Steps that were undone
+ * ED-3, A43: Undo and Redo for the whole app, on every screen, with a This
+ * sitting popover (DS-7) listing this session's steps newest first. Steps that were undone
  * sit on top, marked Undone, until Redo takes them again or a new change drops
  * them. Cmd+Z and Shift+Cmd+Z do the same as the buttons.
  */
@@ -78,7 +78,7 @@ export function UndoControls() {
         onClick={() => setOpen((o) => !o)}
         data-testid="top-changes"
       >
-        Changes
+        This sitting
       </button>
       {open && (
         <div
@@ -86,10 +86,10 @@ export function UndoControls() {
           id={popId}
           className="changes-pop stack tight"
           role="dialog"
-          aria-label="Changes this session"
+          aria-label="This sitting"
           data-testid="changes-popover"
         >
-          <span className="eyebrow">Changes this session, newest first</span>
+          <span className="eyebrow">This sitting, newest first</span>
           <ul className="stack-list" data-testid="undo-history">
             {items.length === 0 ? (
               <li className="empty">No changes yet. The last 100 are kept.</li>

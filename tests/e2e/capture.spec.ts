@@ -115,6 +115,7 @@ async function sendAll(text: string) {
 
 test('KB-6 NF-2 Cmd+K opens the box from Characters and from the tree with the story time; Escape closes it', async () => {
   await expect(page.getByTestId('rail')).toBeVisible();
+  await rail(page, 'Characters').click();
   await page.keyboard.press('Meta+k');
   await expect(box()).toBeVisible();
   await expect(box().getByRole('heading', { name: 'Add to the bible' })).toBeVisible();

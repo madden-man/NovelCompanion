@@ -1,7 +1,7 @@
 import { createCommand, restoreCommand } from '../../../shared/domain/undoRunner';
 import { WriteFieldset, useWriteGuard } from '../connection';
 import { useEffect, useId, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
 import {
   collectionInfo,
   entrySchemas,
@@ -17,7 +17,8 @@ import type { FieldIssue } from '../../../shared/domain/issues';
 import { filterQuestions, questionCounts } from '../../../shared/domain/questions';
 import type { QuestionFilter } from '../../../shared/domain/questions';
 import { call, plainError } from '../api';
-import { useStore } from './data';
+import { useEntries, useStore } from './data';
+import { familyColorCss } from '../../../shared/domain/lists';
 import type { Entry } from './data';
 import { Field } from './fields';
 import { Zh } from './Zh';
@@ -83,6 +84,36 @@ function storable(collection: EntryCollection, draft: Record<string, unknown>): 
 }
 
 /**
+ * DS-16: a person's first family colour as CSS, for the 3px `.thread` on the
+ * left of their row, tree card or tile; null with no family or no colour.
+ */
+export function useFamilyThread(): (familyIds: unknown) => string | null {
+  const families = useEntries('families');
+  return useMemo(() => {
+    const colors = new Map(families.map((f) => [f._id, familyColorCss(f.color)]));
+    return (ids) => {
+      const first: unknown = Array.isArray(ids) ? ids[0] : undefined;
+      return typeof first === 'string' ? (colors.get(first) ?? null) : null;
+    };
+  }, [families]);
+}
+
+/**
+ * DS-16: the class and inline colour that draw a thread, beside the element's
+ * own classes; with no colour, the classes alone.
+ */
+export function threadProps(
+  color: string | null | undefined,
+  className = '',
+): { className?: string; style?: CSSProperties } {
+  if (!color) return className ? { className } : {};
+  return {
+    className: className ? `${className} thread` : 'thread',
+    style: { '--thread': color } as CSSProperties,
+  };
+}
+
+/**
  * The entries of one section. The filter box finds or adds: a name that is
  * not a title yet offers "New <singular> <name>" with Enter on it (A57). The
  * list opens the entry last open in the section, else the first one.
@@ -97,6 +128,8 @@ export function EntryList(props: {
   autoOpen?: boolean;
   /** A57: open this entry unless something else was opened meanwhile. */
   onAutoOpen?: (id: string) => void;
+  /** DS-5: the screen title, the rail's name for it; else the section's plural. */
+  title?: string;
 }) {
   const { collection, selected, autoOpen, onSelect, onAutoOpen } = props;
   const { version } = useStore();
@@ -122,7 +155,8 @@ export function EntryList(props: {
   const filterId = useId();
   const stateId = useId();
   const addErrorId = useId();
-  const heading = info.plural;
+  const heading = props.title ?? info.plural;
+  const thread = useFamilyThread();
 
   useEffect(() => {
     let live = true;
@@ -294,74 +328,78 @@ export function EntryList(props: {
         ) : null
       ) : (
         <ul className="entry-list" data-testid="entry-list">
-          {shown.map(({ entry, warnings }) => (
-            <li key={entry._id}>
-              {renaming === entry._id ? (
-                <div className="entry-row entry-row-renaming" data-testid="row-rename">
-                  <EntryEditable
-                    collection={collection}
-                    id={entry._id}
-                    path={rename.path}
-                    label={rename.label}
-                    kind="text"
-                    allowEmpty={false}
-                    autoOpen
-                    entry={entry}
-                    extraPatch={rename.extraPatch}
-                    onClose={() => {
-                      const id = entry._id;
-                      setRenaming(null);
-                      // The row comes back under the caret, so the keyboard carries on from it,
-                      // unless the field closed because the writer clicked or tabbed elsewhere.
-                      requestAnimationFrame(() => {
-                        const at = document.activeElement;
-                        if (at && at !== document.body) return;
-                        document
-                          .querySelector<HTMLElement>(`.entry-row[data-entry-id="${id}"]`)
-                          ?.focus();
-                      });
-                    }}
-                  />
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="entry-row"
-                  data-entry-id={entry._id}
-                  aria-current={selected === entry._id ? 'true' : undefined}
-                  aria-keyshortcuts={!ro.off ? 'F2' : undefined}
-                  onClick={() => onSelect(entry._id)}
-                  onDoubleClick={!ro.off ? () => setRenaming(entry._id) : undefined}
-                  onKeyDown={
-                    !ro.off
-                      ? (e) => {
-                          if (e.key === 'F2') {
-                            e.preventDefault();
-                            setRenaming(entry._id);
+          {shown.map(({ entry, warnings }) => {
+            // DS-16: a person's row carries their first family's thread.
+            const color = collection === 'characters' ? thread(entry.familyIds) : null;
+            return (
+              <li key={entry._id}>
+                {renaming === entry._id ? (
+                  <div className="entry-row entry-row-renaming" data-testid="row-rename">
+                    <EntryEditable
+                      collection={collection}
+                      id={entry._id}
+                      path={rename.path}
+                      label={rename.label}
+                      kind="text"
+                      allowEmpty={false}
+                      autoOpen
+                      entry={entry}
+                      extraPatch={rename.extraPatch}
+                      onClose={() => {
+                        const id = entry._id;
+                        setRenaming(null);
+                        // The row comes back under the caret, so the keyboard carries on from it,
+                        // unless the field closed because the writer clicked or tabbed elsewhere.
+                        requestAnimationFrame(() => {
+                          const at = document.activeElement;
+                          if (at && at !== document.body) return;
+                          document
+                            .querySelector<HTMLElement>(`.entry-row[data-entry-id="${id}"]`)
+                            ?.focus();
+                        });
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    {...threadProps(color, 'entry-row')}
+                    data-entry-id={entry._id}
+                    aria-current={selected === entry._id ? 'true' : undefined}
+                    aria-keyshortcuts={!ro.off ? 'F2' : undefined}
+                    onClick={() => onSelect(entry._id)}
+                    onDoubleClick={!ro.off ? () => setRenaming(entry._id) : undefined}
+                    onKeyDown={
+                      !ro.off
+                        ? (e) => {
+                            if (e.key === 'F2') {
+                              e.preventDefault();
+                              setRenaming(entry._id);
+                            }
                           }
-                        }
-                      : undefined
-                  }
-                >
-                  <span className="entry-title">
-                    <Zh text={entryTitle(entry)} actions={false} />
-                  </span>
-                  <span className="row tight">
-                    {collection === 'openQuestions' && (
-                      <span className="chip" data-state={String(entry.state ?? 'open')}>
-                        {entry.state === 'decided' ? 'decided' : 'open'}
-                      </span>
-                    )}
-                    {warnings.length > 0 && (
-                      <span className="chip warn-chip">
-                        {warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'}
-                      </span>
-                    )}
-                  </span>
-                </button>
-              )}
-            </li>
-          ))}
+                        : undefined
+                    }
+                  >
+                    <span className="entry-title">
+                      <Zh text={entryTitle(entry)} actions={false} />
+                    </span>
+                    <span className="row tight">
+                      {collection === 'openQuestions' && (
+                        <span className="chip" data-state={String(entry.state ?? 'open')}>
+                          {entry.state === 'decided' ? 'decided' : 'open'}
+                        </span>
+                      )}
+                      {warnings.length > 0 && (
+                        <span className="chip warn-chip">
+                          {warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ENTRY_COLLECTIONS, collectionInfo } from '../../../shared/schema';
 import type { EntryCollection } from '../../../shared/schema';
@@ -15,6 +15,7 @@ import { SearchView } from './search';
 import { ReviewQueue } from './review';
 import { NotebookTray } from './tray';
 import { UndoNotice, UndoProvider, useUndo } from './undo';
+import { UndoControls } from './undoControls';
 import { StoryTimeProvider, formatMoment, useStoryTime } from './storyTime';
 import { StoryTimeDialog, useStrandOptions } from './timeline/StoryTimeDialog';
 import { TimelineView } from './timeline/TimelineView';
@@ -39,6 +40,8 @@ import { AppMenu } from './AppMenu';
 import { EditableGallery } from './editable/Gallery';
 import { usePhone } from '../phone';
 import { useImprint } from '../appearance';
+import { railName } from '../../../shared/imprints';
+import type { RailScreen } from '../../../shared/imprints';
 import { PhoneFrame } from './phone/PhoneFrame';
 import type { PhoneChooser } from './phone/PhoneFrame';
 import './shell.css';
@@ -67,7 +70,7 @@ type View =
   | { kind: 'culture'; tab: CultureTab }
   /** A42, WT-1: synonyms, rhymes and related words. */
   | { kind: 'words' }
-  /** SM-10: Relevant to Session, from the top bar. */
+  /** SM-10, DS-9: Relevant to Session, the Desk: first in the rail and the screen a bible opens on. */
   | { kind: 'relevant' }
   | { kind: 'trash' }
   | { kind: 'lists' }
@@ -124,7 +127,7 @@ const APP_MENU: { label: string; items: { label: string; kind: Simple }[] }[] = 
   },
 ];
 
-/** The app frame for an open bible: the top bar, the nine screens in the rail, the screen (A43: no inspector column). */
+/** The app frame for an open bible: the top bar, the ten screens in the rail, the screen (A43: no inspector column). */
 export function Workspace(props: { bibleId: string; bibles: ReactNode; chooser?: PhoneChooser }) {
   const phone = usePhone();
   useImprint();
@@ -158,13 +161,13 @@ const DESK_SCREENS = {
 
 function Frame({ bibles }: { bibles: ReactNode }) {
   const can = useCapabilities();
-  const [view, setView] = useState<View>({
-    kind: 'section',
-    collection: 'characters',
-    selected: null,
-    creating: false,
-  });
+  // DS-9: a bible opens on the Desk.
+  const [view, setView] = useState<View>({ kind: 'relevant' });
+  // DS-5: the rail and the screen titles wear the imprint's vocabulary.
+  const { imprint, plainNames } = useImprint();
+  const name = (screen: RailScreen) => railName(screen, imprint, plainNames);
   const [query, setQuery] = useState('');
+  const frame = useRoomChrome();
 
   // A50: moments have one door, Backstory. A moment opens there on its person with its dialog
   // open (Backstory finds whose it is), and the moments list is Backstory itself.
@@ -190,9 +193,15 @@ function Frame({ bibles }: { bibles: ReactNode }) {
     entry: open,
   });
 
-  const railButton = (label: string, active: boolean, onClick: () => void) => (
-    <button key={label} type="button" aria-current={active ? 'page' : undefined} onClick={onClick}>
-      {label}
+  const railButton = (screen: RailScreen, active: boolean, onClick: () => void) => (
+    <button
+      key={screen}
+      type="button"
+      data-screen={screen}
+      aria-current={active ? 'page' : undefined}
+      onClick={onClick}
+    >
+      {name(screen)}
     </button>
   );
 
@@ -201,7 +210,7 @@ function Frame({ bibles }: { bibles: ReactNode }) {
       <CloseFlush />
       <CaptureBox />
       {useLecternShortcut()}
-      <div className="ws-frame" data-testid="workspace">
+      <div className="ws-frame" data-testid="workspace" ref={frame}>
         <TopBar
           relevantActive={view.kind === 'relevant'}
           onRelevant={() => setView({ kind: 'relevant' })}
@@ -224,31 +233,30 @@ function Frame({ bibles }: { bibles: ReactNode }) {
             />
           </div>
           <div className="rail-group rail-main" data-testid="rail-main">
+            {railButton('desk', view.kind === 'relevant', () => setView({ kind: 'relevant' }))}
             {railButton(
-              'Characters',
+              'characters',
               view.kind === 'section' && view.collection === 'characters',
               () => openSection('characters'),
             )}
-            {railButton('Family tree', view.kind === 'tree', () => setView({ kind: 'tree' }))}
-            {railButton('Outline', view.kind === 'outline', () => setView({ kind: 'outline' }))}
-            {railButton('World events', view.kind === 'timeline', () =>
-              setView({ kind: 'timeline' }),
-            )}
+            {railButton('tree', view.kind === 'tree', () => setView({ kind: 'tree' }))}
+            {railButton('outline', view.kind === 'outline', () => setView({ kind: 'outline' }))}
+            {railButton('timeline', view.kind === 'timeline', () => setView({ kind: 'timeline' }))}
             {/* A50: Backstory again from the rail is everyone, also from a person's timeline. */}
-            {railButton('Backstory', view.kind === 'backstory', () =>
+            {railButton('backstory', view.kind === 'backstory', () =>
               setView(everyoneOnBackstory()),
             )}
             {can('continuity.findings') &&
-              railButton('Continuity checker', view.kind === 'continuity', () =>
+              railButton('continuity', view.kind === 'continuity', () =>
                 setView({ kind: 'continuity', tab: 'alignment' }),
               )}
-            {railButton('Questions', view.kind === 'questions', () =>
+            {railButton('questions', view.kind === 'questions', () =>
               setView({ kind: 'questions' }),
             )}
-            {railButton('Cultural data', view.kind === 'culture', () =>
+            {railButton('culture', view.kind === 'culture', () =>
               setView({ kind: 'culture', tab: 'communities' }),
             )}
-            {railButton('Writing tools', view.kind === 'words', () => setView({ kind: 'words' }))}
+            {railButton('words', view.kind === 'words', () => setView({ kind: 'words' }))}
           </div>
           <AppMenu
             groups={[
@@ -283,6 +291,7 @@ function Frame({ bibles }: { bibles: ReactNode }) {
           <>
             <EntryList
               collection={view.collection}
+              title={view.collection === 'characters' ? name('characters') : undefined}
               selected={view.selected}
               autoOpen={!view.creating}
               onAutoOpen={(id) =>
@@ -347,24 +356,29 @@ function Frame({ bibles }: { bibles: ReactNode }) {
             </div>
           </div>
         ) : view.kind === 'tree' ? (
-          <TreeView onOpen={open} focus={view.focus} />
+          <TreeView onOpen={open} focus={view.focus} title={name('tree')} />
         ) : view.kind === 'timeline' ? (
-          <TimelineView />
+          <TimelineView title={name('timeline')} />
         ) : view.kind === 'backstory' ? (
           <BackstoryView
+            title={name('backstory')}
             characterId={view.characterId}
             momentId={view.momentId}
             openedAt={view.at}
             onOpen={open}
           />
         ) : view.kind === 'outline' ? (
-          <OutlineView onOpen={open} />
+          <OutlineView onOpen={open} title={name('outline')} />
         ) : view.kind === 'questions' ? (
           <QuestionsView />
         ) : view.kind === 'culture' ? (
-          <CulturalDataView tab={view.tab} onTab={(tab) => setView({ kind: 'culture', tab })} />
+          <CulturalDataView
+            title={name('culture')}
+            tab={view.tab}
+            onTab={(tab) => setView({ kind: 'culture', tab })}
+          />
         ) : view.kind === 'words' ? (
-          <WritingToolsScreen />
+          <WritingToolsScreen title={name('words')} />
         ) : view.kind === 'places' || view.kind === 'romanization' || view.kind === 'glossary' ? (
           <ReferenceScreen key={view.kind} kind={view.kind} />
         ) : (
@@ -405,6 +419,37 @@ function Frame({ bibles }: { bibles: ReactNode }) {
 }
 
 /**
+ * DS-4: the room's chrome, measured. The panels between the top bar and the
+ * status bar scroll within `100vh - --ws-chrome`; the chrome is everything
+ * above the frame (the app header, any banner) plus the top bar, which grows
+ * to hold the dial, plus the status bar. `--ws-top` lets the frame reach the
+ * window's foot.
+ */
+function useRoomChrome() {
+  const frame = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = frame.current;
+    const top = el?.querySelector<HTMLElement>(':scope > .ws-topbar');
+    const status = el?.querySelector<HTMLElement>(':scope > .ws-status');
+    if (!el || !top || !status) return;
+    const measure = () => {
+      const above = el.getBoundingClientRect().top + window.scrollY;
+      el.style.setProperty('--ws-top', `${above}px`);
+      el.style.setProperty('--ws-chrome', `${above + top.offsetHeight + status.offsetHeight}px`);
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    for (const box of [top, status, el.parentElement ?? el]) watch.observe(box);
+    window.addEventListener('resize', measure);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+  return frame;
+}
+
+/**
  * When the window closes or the app quits, main asks the page to save its
  * pending edits first; `app.flushed` tells main it may close.
  */
@@ -441,6 +486,8 @@ function StoryTimeGate({ onOpen }: { onOpen: (collection: EntryCollection, id: s
 /**
  * TM-3: the current story time, its era, and the chapter being written, on
  * every screen. A43: what the last undo or redo did, or why it could not (ED-3).
+ * DS-4, DS-7: the ribbon line, with Undo, Redo, This sitting, Ask Claude and
+ * Add as quiet buttons at its right.
  */
 function StatusBar() {
   const can = useCapabilities();
@@ -465,8 +512,11 @@ function StatusBar() {
       <button type="button" className="btn small" onClick={story.openDialog}>
         Story time <kbd>Cmd T</kbd>
       </button>
-      {can('claude.status') && <AskClaudeButton />}
-      <CaptureButton />
+      <div className="status-actions">
+        <UndoControls />
+        {can('claude.status') && <AskClaudeButton />}
+        <CaptureButton />
+      </div>
     </footer>
   );
 }

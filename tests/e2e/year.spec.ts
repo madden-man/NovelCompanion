@@ -93,12 +93,13 @@ async function fromTop() {
 
 /** What each screen of the rail shows when it opens. */
 const SCREEN_SHOWS: Record<(typeof RAIL_SCREENS)[number], () => Locator> = {
+  Desk: () => page.getByTestId('relevant-view'),
   Characters: () => page.getByRole('heading', { name: 'Characters', level: 2 }),
   'Family tree': () => page.getByTestId('tree-view'),
   Outline: () => page.getByTestId('outline-view'),
   'World events': () => page.getByTestId('world-grid'),
   Backstory: () => page.getByTestId('backstory-view'),
-  'Continuity checker': () => page.getByTestId('continuity-view'),
+  Continuity: () => page.getByTestId('continuity-view'),
   Questions: () => page.getByTestId('questions-view'),
   'Cultural data': () => page.getByTestId('cultural-data'),
   'Writing tools': () => page.getByTestId('writing-tools-screen'),
@@ -119,10 +120,10 @@ const MENU_SHOWS: Record<(typeof APP_MENU_ITEMS)[number], () => Locator> = {
   'Glossary table': () => page.getByTestId('glossary-table'),
 };
 
-test('SM-6 the rail is the nine screens in order under the search box, with no More, and the app opens on Characters', async () => {
-  // A53: the app opens on Characters.
-  await expect(page.getByRole('heading', { name: 'Characters', level: 2 })).toBeVisible();
-  await expect(rail(page, 'Characters')).toHaveAttribute('aria-current', 'page');
+test('SM-6 DS-9 the rail is the ten screens in order under the search box, with no More, and the app opens on the Desk', async () => {
+  // DS-9: the app opens on the Desk (A53 opened on Characters).
+  await expect(page.getByTestId('relevant-view')).toBeVisible();
+  await expect(rail(page, 'Desk')).toHaveAttribute('aria-current', 'page');
   await expect(nav().getByTestId('rail-main').getByRole('button')).toHaveText([...RAIL_SCREENS]);
   // The search box sits above the nine.
   const search = nav().getByRole('searchbox', { name: 'Search the bible' });
@@ -165,7 +166,7 @@ test('SM-6 the rail is the nine screens in order under the search box, with no M
   }
 });
 
-test('SM-6 each of the nine screens opens from its rail button', async () => {
+test('SM-6 each of the ten screens opens from its rail button', async () => {
   for (const screen of RAIL_SCREENS) {
     await rail(page, screen).click();
     await expect(rail(page, screen)).toHaveAttribute('aria-current', 'page');
@@ -176,7 +177,7 @@ test('SM-6 each of the nine screens opens from its rail button', async () => {
   await expect(rail(page, 'World events')).toHaveAttribute('aria-current', 'page');
   // A name the rail does not have fails at once, naming the valid ones, instead of timing out.
   expect(() => rail(page, 'Dashboard')).toThrow(
-    /"Dashboard" is not in the rail\. The rail screens are Characters, Family tree, Outline, World events, Backstory, Continuity checker, Questions, Cultural data, Writing tools \("Timeline" still names World events\)/,
+    /"Dashboard" is not in the rail\. The rail screens are Desk, Characters, Family tree, Outline, World events, Backstory, Continuity, Questions, Cultural data, Writing tools \("Timeline" still names World events\)/,
   );
 });
 

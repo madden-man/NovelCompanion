@@ -226,8 +226,8 @@ const TreeNode = memo(function TreeNode(p: NodeProps) {
   const showCard = (e: { currentTarget: Element }) => {
     if (cardText) p.onCard({ text: cardText, el: e.currentTarget });
   };
-  const stripes = p.colors.length ? p.colors : ['none'];
-  const h = NODE_H / stripes.length;
+  // DS-16: the first family's colour is a 3px thread on the card's left edge; no family, no thread.
+  const thread = p.colors[0];
   return (
     <g
       className={`tnode ${s.state}${s.state === 'alive' && s.dyingThisYear ? ' dying' : ''}${p.selected ? ' selected' : ''}${p.collapsed ? ' collapsed' : ''}${p.lifted ? ' lifted' : ''}`}
@@ -251,18 +251,17 @@ const TreeNode = memo(function TreeNode(p: NodeProps) {
     >
       <title>{aria}</title>
       <rect className="tnode-box" width={NODE_W} height={NODE_H} rx={6} />
-      {stripes.map((c, i) => (
+      {thread && (
         <rect
-          key={i}
-          className={c.startsWith('#') ? 'tnode-fam fam-hex' : `tnode-fam fam-${c}`}
-          style={c.startsWith('#') ? { fill: c } : undefined}
+          className={thread.startsWith('#') ? 'tnode-fam fam-hex' : `tnode-fam fam-${thread}`}
+          style={thread.startsWith('#') ? { fill: thread } : undefined}
           x={0}
-          y={i * h}
-          width={6}
-          height={h}
-          data-family={c}
+          y={0}
+          width={3}
+          height={NODE_H}
+          data-family={thread}
         />
-      ))}
+      )}
       <text className="tnode-name" x={14} y={20}>
         {clip(label, 21)}
       </text>
@@ -351,6 +350,8 @@ const TreeNode = memo(function TreeNode(p: NodeProps) {
 export function TreeView(props: {
   onOpen: (collection: EntryCollection, id: string) => void;
   focus?: string;
+  /** DS-5: the rail's name for this screen. */
+  title?: string;
 }) {
   const { version } = useStore();
   const { year } = useStoryTime();
@@ -1081,7 +1082,7 @@ export function TreeView(props: {
       ref={area}
     >
       {/* A45: no heading or count; the toolbar and the tree fill the middle column. */}
-      <section className="tree-main fill" aria-label="Family tree">
+      <section className="tree-main fill" aria-label={props.title ?? 'Family tree'}>
         <div className="tree-bar" role="toolbar" aria-label="Family tree tools">
           {!phone && (
             <button

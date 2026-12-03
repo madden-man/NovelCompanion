@@ -103,7 +103,11 @@ const TABS: { tab: CultureTab; label: string }[] = [
  * place. Tabs Places and Glossary (IP-13): the place tree and the glossary
  * table, the same components the App menu opens.
  */
-export function CulturalDataView(props: { tab: CultureTab; onTab: (tab: CultureTab) => void }) {
+export function CulturalDataView(props: {
+  tab: CultureTab;
+  onTab: (tab: CultureTab) => void;
+  title?: string;
+}) {
   const eraFlag = eraIssuesLabel(useEraIssues());
   const refs = useRef<Partial<Record<CultureTab, HTMLButtonElement | null>>>({});
   const baseId = useId();
@@ -123,7 +127,7 @@ export function CulturalDataView(props: { tab: CultureTab; onTab: (tab: CultureT
   return (
     <div className="ws-wide-area" data-testid="cultural-data" data-tab={props.tab}>
       <div className="ws-wide stack">
-        <h2 id={`${baseId}-title`}>Cultural data</h2>
+        <h2 id={`${baseId}-title`}>{props.title ?? 'Cultural data'}</h2>
         <div className="screen-tabs" role="tablist" aria-labelledby={`${baseId}-title`}>
           {TABS.map((t, i) => (
             <button

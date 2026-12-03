@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _electron as electron, expect, test } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
-import { HIDDEN_ENV, fileDb, rail } from './helpers';
+import { HIDDEN_ENV, RAIL_SCREENS, fileDb, rail } from './helpers';
+import { RAIL_SCREENS as SCREENS, railName } from '../../src/shared/imprints';
+import type { Imprint } from '../../src/shared/imprints';
 
 const ROOT = join(import.meta.dirname, '../..');
 
@@ -352,6 +354,99 @@ test('A57 a relaunch with the same data folder opens the bible used last', async
   await expect(page.getByTestId('current-bible')).toHaveText('Tide Lines');
   expect(await page.evaluate(() => window.api.invoke('bible.current', {}))).toEqual(before);
   await expect(page.getByTestId('no-bibles')).toHaveCount(0);
+});
+
+test('DS-9 a bible opens on the Desk', async () => {
+  // The relaunch above opened Tide Lines; its first screen is the Desk, first in the rail.
+  const main = page.getByTestId('rail-main');
+  await expect(main.getByRole('button').first()).toHaveText('Desk');
+  await expect(rail(page, 'Desk')).toHaveAttribute('aria-current', 'page');
+  await expect(main.locator('[aria-current="page"]')).toHaveCount(1);
+  await expect(page.getByTestId('relevant-view')).toBeVisible();
+  // Switching bibles opens the other one on the Desk too, from any screen.
+  await rail(page, 'Characters').click();
+  await expect(rail(page, 'Characters')).toHaveAttribute('aria-current', 'page');
+  await page.getByTestId('bible-menu-button').click();
+  await page.getByTestId('bible-menu').getByRole('button', { name: 'East Winds' }).click();
+  await expect(page.getByTestId('current-bible')).toHaveText('East Winds');
+  await expect(rail(page, 'Desk')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('relevant-view')).toBeVisible();
+  await page.getByTestId('bible-menu-button').click();
+  await page.getByTestId('bible-menu').getByRole('button', { name: 'Tide Lines' }).first().click();
+  await expect(page.getByTestId('current-bible')).toHaveText('Tide Lines');
+  await expect(rail(page, 'Desk')).toHaveAttribute('aria-current', 'page');
+});
+
+test('DS-5 the rail wears the fantasy vocabulary and Plain names puts the saga names back', async () => {
+  const main = page.getByTestId('rail-main');
+  const names = (imprint: Imprint, plain = false) =>
+    SCREENS.map((s) => railName(s, imprint, plain));
+  // Saga, the default: the Family saga names, Desk first; Continuity checker is Continuity.
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
+  await expect(main.getByRole('button')).toHaveText([...RAIL_SCREENS]);
+  await expect(main.getByRole('button', { name: 'Continuity checker' })).toHaveCount(0);
+  // Fantasy, picked under Settings, Appearance.
+  await rail(page, 'Settings').click();
+  const imprints = page.getByTestId('imprint-settings');
+  await imprints.getByTestId('imprint-fantasy').check();
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'fantasy');
+  await expect(main.getByRole('button')).toHaveText(names('fantasy'));
+  await expect(main.getByRole('button')).toHaveText([
+    'Desk',
+    'Characters',
+    'Houses',
+    'Outline',
+    'Chronicle',
+    'Backstory',
+    'Continuity',
+    'Questions',
+    'Peoples and places',
+    'Lexicon',
+  ]);
+  // A renamed item keeps its screen, and the screen title follows the rail name.
+  await rail(page, 'Family tree').click();
+  await expect(main.getByRole('button', { name: 'Houses', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByTestId('tree-view').getByRole('region', { name: 'Houses' })).toBeVisible();
+  await rail(page, 'World events').click();
+  await expect(page.getByTestId('world-grid')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Chronicle', level: 2 })).toBeVisible();
+  await rail(page, 'Cultural data').click();
+  await expect(page.getByRole('heading', { name: 'Peoples and places', level: 2 })).toBeVisible();
+  await rail(page, 'Writing tools').click();
+  await expect(page.getByRole('heading', { name: 'Lexicon', level: 2 })).toBeVisible();
+  // Poetry renames the most; Characters becomes Voices and its list title follows.
+  await rail(page, 'Settings').click();
+  await imprints.getByTestId('imprint-poetry').check();
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'poetry');
+  await expect(main.getByRole('button')).toHaveText(names('poetry'));
+  await rail(page, 'Characters').click();
+  await expect(main.getByRole('button', { name: 'Voices', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.locator('#list-title')).toHaveText('Voices');
+  await rail(page, 'Outline').click();
+  await expect(page.getByRole('heading', { name: 'Manuscript', level: 2 })).toBeVisible();
+  await rail(page, 'Backstory').click();
+  await expect(page.getByRole('heading', { name: 'Before', level: 2 })).toBeVisible();
+  // Plain names shows the saga names in any imprint, and the titles follow.
+  await rail(page, 'Settings').click();
+  const plain = imprints.getByRole('checkbox', { name: 'Plain names' });
+  await plain.check();
+  await expect(main.getByRole('button')).toHaveText([...RAIL_SCREENS]);
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'poetry');
+  await rail(page, 'Backstory').click();
+  await expect(page.getByRole('heading', { name: 'Backstory', level: 2 })).toBeVisible();
+  await rail(page, 'Settings').click();
+  await plain.uncheck();
+  await expect(main.getByRole('button')).toHaveText(names('poetry'));
+  // Back to saga for the rest of the file.
+  await imprints.getByTestId('imprint-saga').check();
+  await expect(page.locator('html')).toHaveAttribute('data-imprint', 'saga');
+  await expect(main.getByRole('button')).toHaveText([...RAIL_SCREENS]);
 });
 
 test('A57 when the bible used last is gone, the app starts on the bibles with no instructions', async () => {
