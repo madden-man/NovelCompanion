@@ -101,6 +101,13 @@ const NowPlayingWire = z.strictObject({
 });
 
 /**
+ * Where the test seams are honoured, a `FakeSpotify` as JSON in this
+ * variable is set at start (the web test server passes it to the function,
+ * which has no `test.music`).
+ */
+export const MUSIC_TEST_ENV = 'NOVEL_COMPANION_TEST_MUSIC';
+
+/**
  * A61 (MU-10, D10), tests only: the Spotify `test.music` puts in the
  * process. `src/main/music/fake.ts` answers every url the real layer asks
  * from it; nothing reaches Spotify.

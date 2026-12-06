@@ -7,7 +7,7 @@ import {
   UNREADABLE_LINE,
   refusalLine,
 } from '../../shared/domain/music/lines';
-import { FakeSpotify } from '../../shared/ipcMusic';
+import { FakeSpotify, MUSIC_TEST_ENV } from '../../shared/ipcMusic';
 import type { PlaylistWire } from '../../shared/ipcMusic';
 import type { Store } from '../db';
 import type { Host } from '../host/types';
@@ -45,12 +45,7 @@ import type { MusicStore, PlaylistRow } from './store';
  * only. `music.heard` and `music.heardList` are in `bibleHandlers.ts`.
  */
 
-/**
- * Where the test seams are honoured, a `FakeSpotify` as JSON in this
- * variable is set at start (the web test server passes it to the function,
- * which has no `test.music`).
- */
-export const MUSIC_TEST_ENV = 'NOVEL_COMPANION_TEST_MUSIC';
+export { MUSIC_TEST_ENV };
 
 export type MusicChannel =
   | 'music.status'
