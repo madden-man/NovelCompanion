@@ -1,5 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
+import { call } from '../../api';
 import { useCapabilities } from '../../capabilities';
+import { useReadOnly } from '../../connection';
 import { Icon } from '../../icons';
 import { useStoryTime } from '../storyTime';
 import { AlbumChapters } from './AlbumChapters';
@@ -17,6 +19,7 @@ import {
   startPoll,
   useMusic,
 } from './state';
+import type { HeardWrite } from './state';
 import './music.css';
 
 /**
@@ -37,6 +40,28 @@ export function useSmallCover() {
   return { album, src, landing };
 }
 
+/** MU-7: the chapter's first album, written onto the bible (a write channel). */
+const writeHeard: HeardWrite = async (chapterId, album) =>
+  (await call('music.heard', { chapterId, album })).heard;
+
+/**
+ * MU-6: what is playing, at once and every 20 s while the account is
+ * connected and the window in front; the first album heard while a chapter
+ * is picked is written onto it, never while the bible is read-only (ARCH-6).
+ * The desk runs it from Music; the phone runs it where its Music lives.
+ */
+export function useMusicPoll(): void {
+  const s = useMusic();
+  const story = useStoryTime();
+  const readOnly = useReadOnly();
+  const connected = !!s.status?.connected;
+  const chapterId = readOnly ? null : (story.time?.chapterId ?? null);
+  useEffect(() => {
+    if (!connected) return;
+    return startPoll(() => chapterId, writeHeard);
+  }, [connected, chapterId]);
+}
+
 /**
  * A61 (MU-4, MU-6): Music in the top bar, after Desk, the small cover beside
  * it, and the popover under the bar holding the panel or Chapters with this
@@ -47,14 +72,11 @@ export function useSmallCover() {
 export function MusicButton() {
   const s = useMusic();
   const can = useCapabilities();
-  const story = useStoryTime();
-  const chapterId = story.time?.chapterId ?? null;
   const button = useRef<HTMLButtonElement>(null);
   const control = useRef<HTMLDivElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const popId = useId();
   const mini = useSmallCover();
-  const connected = !!s.status?.connected;
 
   useEffect(() => {
     void load({ read: can('music.read') });
@@ -63,10 +85,7 @@ export function MusicButton() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (!connected) return;
-    return startPoll(() => chapterId);
-  }, [connected, chapterId]);
+  useMusicPoll();
 
   // A new album on the small cover that no tile claimed (its grid was closed when Spotify answered) lands by itself.
   const uri = mini.album?.albumUri;

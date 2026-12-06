@@ -381,8 +381,18 @@ export async function play(
 /** How often what is playing is read while the window is in front and connected. */
 export const POLL_MS = 20_000;
 
+/**
+ * Writes the chapter's first album (`music.heard`, a bible write); answers
+ * null when the chapter has one already. The poll's caller supplies it, so
+ * it is never sent while the bible is read-only (ARCH-6).
+ */
+export type HeardWrite = (chapterId: string, album: AlbumRef) => Promise<HeardAlbum | null>;
+
 /** One look at what is playing; the first album heard while a chapter is picked is written onto it, once. */
-export async function pollOnce(chapterId: string | null | undefined): Promise<void> {
+export async function pollOnce(
+  chapterId: string | null | undefined,
+  write?: HeardWrite,
+): Promise<void> {
   if (!state.status?.connected) return;
   let now: Response<'music.now'>['playing'];
   try {
@@ -396,15 +406,19 @@ export async function pollOnce(chapterId: string | null | undefined): Promise<vo
     playing: album,
     ...(now.playlistId ? { playingFrom: now.playlistId } : {}),
   });
-  if (chapterId) await noteHeard(chapterId, album);
+  if (chapterId && write) await noteHeard(chapterId, album, write);
 }
 
 /** The chapter's first album (MU-7): asked once per chapter per load; main answers null when it has one. */
-export async function noteHeard(chapterId: string, album: AlbumRef): Promise<void> {
+export async function noteHeard(
+  chapterId: string,
+  album: AlbumRef,
+  write: HeardWrite,
+): Promise<void> {
   if (heardAsked.has(chapterId) || state.heard.some((h) => h.chapterId === chapterId)) return;
   heardAsked.add(chapterId);
   try {
-    const { heard } = await call('music.heard', { chapterId, album });
+    const heard = await write(chapterId, album);
     if (heard) setMusic({ heard: [heard, ...state.heard] });
     else await loadHeard();
   } catch {
@@ -416,10 +430,13 @@ export async function noteHeard(chapterId: string, album: AlbumRef): Promise<voi
  * The poll: at once and every 20 s while the window is visible and the
  * account connected; nothing while hidden. Returns its stop.
  */
-export function startPoll(chapterId: () => string | null | undefined): () => void {
+export function startPoll(
+  chapterId: () => string | null | undefined,
+  write?: HeardWrite,
+): () => void {
   const look = () => {
     if (document.visibilityState === 'visible' && state.status?.connected) {
-      void pollOnce(chapterId());
+      void pollOnce(chapterId(), write);
     }
   };
   look();
