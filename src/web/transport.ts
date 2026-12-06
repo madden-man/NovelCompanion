@@ -102,8 +102,31 @@ type LocalChannel = (typeof LOCAL_CHANNELS)[number];
 const isLocal = (c: Channel): c is LocalChannel =>
   (LOCAL_CHANNELS as readonly string[]).includes(c);
 
-/** PH-25: reads whose answers are never kept: `bible.changes` asks about a moment, not a screen. */
-const NEVER_STORED: ReadonlySet<string> = new Set<Channel>(['bible.changes']);
+/**
+ * PH-25: reads whose answers are never kept: `bible.changes` asks about a moment, not a screen;
+ * A61: a play, a sign-in's return and a disconnect act on Spotify and are never served offline.
+ */
+const NEVER_STORED: ReadonlySet<string> = new Set<Channel>([
+  'bible.changes',
+  'music.play',
+  'music.finish',
+  'music.disconnect',
+]);
+
+/**
+ * A61 (MU-3, D6): reads answered from the read store first when it holds an
+ * answer, with no request and never flagged for refresh: a cover stands for a
+ * month. Absent, the request goes out and its answer is kept as any read's.
+ */
+export const CACHE_FIRST_CHANNELS = ['music.cover'] as const satisfies readonly Channel[];
+const CACHE_FIRST: ReadonlySet<string> = new Set(CACHE_FIRST_CHANNELS);
+/** A kept cover answer that holds no cover is asked again. */
+const holdsAnswer = (value: unknown): boolean =>
+  !(
+    value !== null &&
+    typeof value === 'object' &&
+    (value as { dataUrl?: unknown }).dataUrl === null
+  );
 
 /** PH-25: a read channel whose last answer the phone keeps for reading without a connection. */
 export const isStoredRead = (c: Channel): boolean =>
@@ -287,6 +310,20 @@ export class WebTransport implements Api {
       throw new RpcCallError(OFFLINE_WRITE, 'unreachable', 0);
     }
     if (isStoredRead(channel)) this.seen(channel, parsed, ctx);
+    if (CACHE_FIRST.has(channel)) {
+      const hit = await this.reads.get(
+        storeBible(channel, ctx?.bible ?? this.bible),
+        channel,
+        parsed,
+      );
+      if (hit && holdsAnswer(hit.value)) {
+        try {
+          return parseResponse(channel, hit.value);
+        } catch {
+          // A kept answer of another shape is asked again.
+        }
+      }
+    }
     try {
       return await this.track(channel, this.send(channel, parsed, ctx, key));
     } catch (e) {

@@ -87,6 +87,24 @@ describe('PH-3 every channel of the contract is marked phone or desk', () => {
   });
 });
 
+describe('MU-10 the music channels are marked', () => {
+  test('MU-10 connect, choose, read and test.music are desk; the rest are phone, bible-free but for the two that read and write the open bible', () => {
+    const music = CHANNELS.filter((c) => c.startsWith('music.'));
+    expect(music.length).toBe(13);
+    const desk = ['music.connect', 'music.choose', 'music.read', 'test.music'] as const;
+    for (const c of desk) expect(CHANNEL_REACH[c], c).toBe('desk');
+    const bible = new Set<string>(BIBLE_CHANNELS);
+    for (const c of music.filter((m) => !(desk as readonly string[]).includes(m))) {
+      expect(CHANNEL_REACH[c], c).toBe('phone');
+      const free = (BIBLE_FREE_CHANNELS as readonly string[]).includes(c);
+      expect(free, c).toBe(c !== 'music.heard' && c !== 'music.heardList');
+      expect(bible.has(c), c).toBe(!free);
+    }
+    expect(isWriteChannel('music.heard')).toBe(true);
+    expect(music.filter((c) => isWriteChannel(c))).toEqual(['music.heard']);
+  });
+});
+
 describe('PH-14 the phone key', () => {
   test('PH-14 the right key matches, a wrong key, a shorter key or none does not', () => {
     expect(keyMatches('k3y-abc', 'k3y-abc')).toBe(true);

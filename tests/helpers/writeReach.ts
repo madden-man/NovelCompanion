@@ -49,6 +49,8 @@ export const REPOSITORY_WRITES = new Set([
   // A55: notebook pages from the phone, and the first publish to it
   'applyNotebook',
   'markBridgeSince',
+  // A61 (MU-7): the chapter's first album, in meta
+  'noteHeard',
 ]);
 
 const DRIVER_WRITES = new Set([

@@ -51,6 +51,7 @@ export const CHANNEL_REACH = {
   'test.propose': 'desk',
   'test.seed': 'desk',
   'test.words': 'desk',
+  'test.music': 'desk',
   'tree.get': 'phone',
   'tree.savePositions': 'phone',
   'tree.lineage': 'phone',
@@ -102,6 +103,20 @@ export const CHANNEL_REACH = {
   // A60 (EX-2): the phone keeps its own undo (PH-35), so only the desk notes a sitting.
   'sitting.note': 'desk',
   'sitting.last': 'phone',
+  // A61 (MU-10): the playlists are chosen and read on the Mac, and only the Mac signs in through the loopback.
+  'music.status': 'phone',
+  'music.connect': 'desk',
+  'music.finish': 'phone',
+  'music.disconnect': 'phone',
+  'music.playlists': 'phone',
+  'music.choose': 'desk',
+  'music.read': 'desk',
+  'music.shelf': 'phone',
+  'music.cover': 'phone',
+  'music.play': 'phone',
+  'music.now': 'phone',
+  'music.heard': 'phone',
+  'music.heardList': 'phone',
   'notebook.list': 'phone',
   'notebook.get': 'phone',
   'notebook.voice': 'phone',
@@ -191,6 +206,15 @@ export const BIBLE_FREE_CHANNELS = [
   'bible.current',
   'appearance.get',
   'words.lookup',
+  // A61 (MU-10): the app's own music_* collections, never a bible.
+  'music.status',
+  'music.finish',
+  'music.disconnect',
+  'music.playlists',
+  'music.shelf',
+  'music.cover',
+  'music.play',
+  'music.now',
 ] as const satisfies readonly Channel[];
 
 const BIBLE_FREE: ReadonlySet<string> = new Set(BIBLE_FREE_CHANNELS);

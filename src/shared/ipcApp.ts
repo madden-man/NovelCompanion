@@ -116,6 +116,8 @@ export const WRITE_CHANNELS = [
   'capture.takeBack',
   // A60 (EX-2): the last sitting's counts, in meta.
   'sitting.note',
+  // A61 (MU-7): the chapter's first album, in meta.
+  'music.heard',
   'bible.create',
   'entry.create',
   'entry.createMany',
