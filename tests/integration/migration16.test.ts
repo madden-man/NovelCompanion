@@ -28,7 +28,7 @@ const revDoc = (slug: string) =>
 
 describe('PH-6 PH-20 migration 16 adds the rev counter', () => {
   test('PH-20 the rev migration is version 16', () => {
-    expect(LATEST_SCHEMA_VERSION).toBe(19);
+    expect(LATEST_SCHEMA_VERSION).toBe(20);
     expect(migrations[15]!.version).toBe(16);
   });
 
@@ -48,7 +48,7 @@ describe('PH-6 PH-20 migration 16 adds the rev counter', () => {
     const metaBefore = await bible.collection('meta').find({}).sort({ _id: 1 }).toArray();
 
     const open = await openBibleSession(store, slug);
-    expect(await schemaVersion(open.handle)).toBe(19);
+    expect(await schemaVersion(open.handle)).toBe(20);
     expect(await revDoc(slug)).toEqual({ _id: REV_META_ID, rev: 0 });
     const metaAfter = await bible
       .collection('meta')

@@ -144,7 +144,10 @@ export type BibleChannel =
   | 'capture.takeBack'
   // A60 (EX-2)
   | 'sitting.note'
-  | 'sitting.last';
+  | 'sitting.last'
+  // A61 (MU-7)
+  | 'music.heard'
+  | 'music.heardList';
 
 /** Channels that exist only outside a packaged app. */
 export type TestChannel = 'test.propose' | 'test.seed';
@@ -733,6 +736,11 @@ export function bibleHandlers(
       return {};
     },
     'sitting.last': () => ({ last: session().repo.lastSitting() }),
+    // A61 (MU-7): the chapter's first album, once, in the `meta` document `music`.
+    'music.heard': async ({ chapterId, album }) => ({
+      heard: await session().repo.noteHeard(chapterId, album),
+    }),
+    'music.heardList': () => ({ heard: session().repo.heardAlbums() }),
   };
 }
 

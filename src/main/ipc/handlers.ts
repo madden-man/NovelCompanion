@@ -40,6 +40,8 @@ import { BridgeStore } from '../db/bridge';
 import { worldForBible } from '../../shared/bridge';
 import { BIBLE_SETTINGS_ID, EntryMoved } from '../db/repository';
 import { pwaHandlers } from './pwaHandlers';
+import { musicHandlers } from '../music/handlers';
+import type { MusicChannel } from '../music/handlers';
 
 /**
  * A58: the host this table was built for: the Electron main process, or a
@@ -516,6 +518,10 @@ export function registerHandlers(host: Host): HandlerTable {
     return { ok: true as const };
   });
   registerAppHandlers();
+  // A61 (MU-1 to MU-6): Spotify, the shelves and the covers, in the app's own music_* collections.
+  const music = musicHandlers(app, requireStore, broadcast, { seams: seams() });
+  for (const channel of Object.keys(music.handlers) as MusicChannel[])
+    handle(channel, music.handlers[channel] as never);
   // A58 P4: capabilities, what changed elsewhere, and the phone key.
   const pwa = pwaHandlers(app, () => current?.session ?? null);
   for (const channel of Object.keys(pwa) as (keyof typeof pwa)[])
@@ -546,6 +552,8 @@ export function registerHandlers(host: Host): HandlerTable {
     handle('test.seed', guard('test.seed', tests['test.seed']));
     // EX-3: the Datamuse answers for tests, so no test reaches the network.
     handle('test.words', (req) => (setTestWords(req), {}));
+    // A61 (MU-10): the fake Spotify, so no test reaches Spotify.
+    handle('test.music', ({ spotify }) => (music.setFake(spotify), {}));
   }
   return table;
 }

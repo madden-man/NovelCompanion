@@ -9,6 +9,7 @@ import {
   readWaits,
 } from '../../shared/phoneWaits';
 import { SITTINGS_META_ID, Sitting, SittingsDoc, readLastSitting } from '../../shared/sittings';
+import { HeardAlbum, MUSIC_META_ID, MusicDoc, readHeard } from '../../shared/musicMeta';
 import type { WaitingInput } from '../../shared/phoneWaits';
 import { EventEmitter } from 'node:events';
 import { monotonicFactory } from 'ulid';
@@ -1869,6 +1870,34 @@ export class Repository {
       SittingsDoc.parse({ _id: SITTINGS_META_ID, last: Sitting.parse(sitting) }),
     );
   }
+
+  /** A61 (MU-7): every chapter's first album, newest first, from the `meta` document `music`. */
+  heardAlbums(): HeardAlbum[] {
+    const heard = readHeard(this.model.get('meta', MUSIC_META_ID));
+    return [...heard].sort((a, b) => b.at.localeCompare(a.at));
+  }
+
+  /** A61 (MU-7): keep a chapter's first album, once; null when that chapter has one already. */
+  noteHeard(
+    chapterId: string,
+    album: { albumUri: string; album: string; artist: string },
+    now: Date = new Date(),
+  ): Promise<HeardAlbum | null> {
+    const run = this.heardWrites.then(async () => {
+      const heard = readHeard(this.model.get('meta', MUSIC_META_ID));
+      if (heard.some((h) => h.chapterId === chapterId)) return null;
+      const entry = HeardAlbum.parse({ chapterId, ...album, at: now.toISOString() });
+      await this.writeMeta(MusicDoc.parse({ _id: MUSIC_META_ID, heard: [...heard, entry] }));
+      return entry;
+    });
+    this.heardWrites = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  private heardWrites: Promise<void> = Promise.resolve();
 
   /** A58 U5 (PH-28): the sentences waiting for the desk, kept in the `meta` document `phoneWaits`. */
   phoneWaits(): WaitingLine[] {

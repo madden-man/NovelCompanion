@@ -19,6 +19,7 @@ import { continuityContract } from './ipcContinuity';
 import { appContract, appEvents } from './ipcApp';
 import { wordsContract } from './ipcWords';
 import { sittingContract } from './ipcSitting';
+import { musicContract, musicEvents } from './ipcMusic';
 import { notebookContract } from './ipcNotebook';
 import { captureContract } from './ipcCapture';
 import type { EntryCollection } from './schema';
@@ -1151,6 +1152,8 @@ export const contract = {
   ...wordsContract,
   // A60 (EX-2): the sitting's counts (src/shared/ipcSitting.ts).
   ...sittingContract,
+  // A61 (MU-1 to MU-7): Spotify, the shelves and the covers (src/shared/ipcMusic.ts).
+  ...musicContract,
   // A55
   ...notebookContract,
   // A58 U5: sentences that wait for the desk (src/shared/ipcCapture.ts).
@@ -1255,6 +1258,8 @@ export const events = {
   }),
   ...claudeEvents,
   ...appEvents,
+  // A61: the account, the reading line, a shelf, the wake.
+  ...musicEvents,
   // a47-model
   /** The bible's settings changed (A47: numbers, the culture unit, templates). */
   'settings.changed': z.strictObject({ bible: z.string() }),
