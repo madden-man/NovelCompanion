@@ -244,6 +244,10 @@ export async function disconnect(): Promise<void> {
 
 /** A tick in Settings: a newly ticked playlist is read at once in main; unticking keeps its covers. */
 export async function choose(id: string, on: boolean): Promise<void> {
+  // The tick shows at once; main's answer follows.
+  setMusic({
+    playlists: state.playlists?.map((p) => (p.id === id ? { ...p, chosen: on } : p)) ?? null,
+  });
   try {
     const { playlists } = await call('music.choose', { id, chosen: on });
     setMusic({ playlists, readNote: on ? null : state.readNote });

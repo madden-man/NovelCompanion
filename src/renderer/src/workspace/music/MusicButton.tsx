@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { useCapabilities } from '../../capabilities';
 import { Icon } from '../../icons';
 import { useStoryTime } from '../storyTime';
@@ -78,14 +78,33 @@ export function MusicButton() {
     return () => cancelAnimationFrame(f);
   }, [uri]);
 
+  // Under the bar, whatever the bar's height: measured before the popover paints.
+  useLayoutEffect(() => {
+    const bar = control.current?.closest('.ws-topbar');
+    if (!s.open || !bar || !control.current || !pop.current) return;
+    const below = bar.getBoundingClientRect().bottom - control.current.getBoundingClientRect().top;
+    pop.current.style.top = `calc(${below}px + var(--space-2))`;
+  }, [s.open]);
+
   useEffect(() => {
     if (!s.open) return;
     const away = (e: MouseEvent) => {
       const t = e.target as Node;
       if (!pop.current?.contains(t) && !control.current?.contains(t)) closeMusic();
     };
+    // Escape closes it wherever the focus is (a screen inside it that went away leaves the focus on the page).
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      closeMusic();
+      button.current?.focus();
+    };
     document.addEventListener('mousedown', away);
-    return () => document.removeEventListener('mousedown', away);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('mousedown', away);
+      document.removeEventListener('keydown', escape);
+    };
   }, [s.open]);
 
   const close = () => {
@@ -94,16 +113,7 @@ export function MusicButton() {
   };
 
   return (
-    <div
-      ref={control}
-      className="music-control"
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape' || !s.open) return;
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-      }}
-    >
+    <div ref={control} className="music-control">
       <button
         ref={button}
         type="button"
