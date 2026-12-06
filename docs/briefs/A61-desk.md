@@ -22,6 +22,37 @@ You own: `src/renderer/src/workspace/music/*` (new: `state.ts`, `MusicButton.tsx
 
 Run `tests/e2e/year.spec.ts`, `settings.spec.ts` and `session.spec.ts` too, since they read the top bar, Settings and the desk.
 
-## For wave 1
+## For wave 1 (from the core report)
 
-(The architect pastes the core report's section here.)
+**Channels** (zod in `src/shared/ipcMusic.ts`):
+- `music.status` `{}` → `{ connected, name: string|null, redirect: string|null, reading: { line: string|null, note: string|null } }`. Phone, bible-free.
+- `music.connect` `{}` → `{ ok, message: string|null }`. Desk. The outcome comes later as `music.changed`.
+- `music.finish` `{ code, state, verifier, redirect, expectedState }` → `{ outcome: 'connected'|'declined'|'refused', name: string|null }`. Phone, bible-free. A wrong state is refused before an empty code counts as declined.
+- `music.disconnect` `{}` → `{}`. Phone, bible-free.
+- `music.playlists` `{}` → `{ playlists: PlaylistWire[] }`, `PlaylistWire = { id, name, uri, order, chosen, snapshotId, readAt: string|null, coverUrl: string|null }`. Phone, bible-free. No song count.
+- `music.choose` `{ id, chosen }` → `{ playlists }`. Desk. A newly ticked playlist is read at once in the background.
+- `music.read` `{ once?: boolean }` → `{ started, note: string|null }`. Desk. `once: true` reads the list only when it has not been read this launch (the "read once per launch when Music or Settings first asks" rule); `started: false` with the note while a pause holds or a read runs.
+- `music.shelf` `{ playlistId }` → `{ albums: ShelfAlbumWire[] }`, `ShelfAlbumWire = { albumUri, album, artist, order, firstTrackUri, firstTrackAt: number|null, hasCover }`. Phone, bible-free.
+- `music.cover` `{ albumUri }` → `{ dataUrl: string|null }`. Phone, bible-free, and the one cache-first channel on the phone.
+- `music.play` `{ playlistId, albumUri }` → `{ result: 'playing'|'no-device'|'not-premium'|'not-found'|'no-song'|'refused', note: string|null }`. Phone, bible-free. On the Mac `no-device` comes only after the 12 s wake, with `OPEN_SPOTIFY_MAC` as the note; the event `music.waking` fires when the wake starts. On the function `no-device` has `note: null`; the phone wakes Spotify itself and picks `OPENING_SPOTIFY_PHONE` or `OPEN_SPOTIFY_PHONE`. `refused` carries the SPEC line in `note` ("Spotify did not play it (403)").
+- `music.now` `{}` → `{ playing: { albumUri, album, artist, coverUrl: string|null, isPlaying, playlistId: string|null } | null }`. Phone, bible-free. A missed look answers `playing: null`. The playing album is kept in `music_albums` so `music.cover` can serve its cover even when it sits on no shelf.
+- `music.heard` `{ chapterId, album: { albumUri, album, artist } }` → `{ heard: HeardAlbum|null }` (null when that chapter already has one; nothing written). Phone, a write channel, the open bible.
+- `music.heardList` `{}` → `{ heard: HeardAlbum[] }`, newest first. Phone, the open bible. `HeardAlbum = { chapterId, albumUri, album, artist, at }`.
+- `test.music` `{ spotify: FakeSpotify|null }` → `{}`. Desk, unpackaged only.
+
+**Events** (`window.api.on`): `music.changed` `{ connected, name, outcome: 'connected'|'declined'|'refused'|'no-return'|'expired'|'disconnected' }`; `music.reading` `{ line, note }`; `music.shelf` `{ playlistId }` (first and last in each 400 ms window); `music.waking` `{ playlistId, albumUri }`.
+
+**Shared exports:**
+- `src/shared/domain/music/spotify.ts`: `CLIENT_ID`, `SCOPES`, `ACCOUNTS`, `API`, `LOOPBACK_PORT`, `POEMS_ID`, `POEMS_NAME`, `NAMED_IDS`, `MY_PLAYLISTS_PATH`; `loopbackRedirect(port?)`, `playlistUri(id)`, `playlistIdOf(contextUri)`, `playlistItemsPath`, `plainName`, `hostKey`; `parseMyPlaylists`, `groupAlbums`, `playBody`, `parseNowPlaying`, `parseDevices`, `pickDevice(devices, {kind:'desk',hostName}|{kind:'phone'})`, `unchanged`; types `Tokens`, `Album`, `NowPlaying`, `Device`, `PlayResult`, `MyPlaylist`, `PlaylistItem`, `ListedPlaylist`, `DeviceTarget`.
+- `src/shared/domain/music/pkce.ts`: `makeVerifier(random)`, `makeState(random)`, `challengeFor(verifier, subtle)`, `buildAuthUrl({ verifier, state, redirect, subtle })`, `base64url`; types `FillRandom`, `Digest`. In the browser pass `crypto.getRandomValues.bind(crypto)` and `crypto.subtle`.
+- `src/shared/musicMeta.ts`: `MUSIC_META_ID`, `HeardAlbum`, `MusicDoc`, `readHeard`.
+
+**Plain lines** (`src/shared/domain/music/lines.ts`; use these constants, never retype a line): account `CONNECT_SPOTIFY`, `DISCONNECT`, `connectedAs(name)`, `DECLINED_LINE`, `REFUSED_LINE`, `EXPIRED_LINE`, `noReturnLine(redirect)`, `BUSY_LINE`, `portInUseLine(port)`, `NO_BROWSER_LINE`, `NO_SIGN_IN_LINE`, `NOT_CONNECTED_LINE`; outcomes type `MusicOutcome`, `outcomeLine(outcome, redirect)`; reading `READING_YOUR_PLAYLISTS`, `readingLine(name)`, `NO_CONNECTION_LINE`, `SLOW_LINE`, `UNREADABLE_LINE`, `handOverLine(what)`, `YOUR_PLAYLISTS`, `THE_PLAYLISTS`, `pauseLine(seconds)`; empty states `NO_PLAYLISTS_CHOSEN`, `NO_CHAPTER_HEARD`; playing `OPENING_SPOTIFY`, `OPEN_SPOTIFY_MAC`, `OPENING_SPOTIFY_PHONE`, `OPEN_SPOTIFY_PHONE`, `NOT_FOUND_LINE`, `NOT_PREMIUM_LINE`, `NO_SONG_LINE`, `NO_SONG_LINE_PHONE`, `NO_ANSWER_LINE`, `refusalLine(status)`.
+
+**The seam:** `MUSIC_SEAM = '__ncMusicSeam'` and type `MusicSeam` in `src/main/music/connect.ts`; on `globalThis` in main while a fake is set: `{ url: string|null, state: string|null, port: number|null, opened: string[] }`. While a sign-in waits, `url` is the loopback return address; `opened` records every link opened in place of the browser (the authorize url, `spotify:playlist:<id>`). To play Spotify's part from a test: `fetch(`${url}?code=x&state=${state}`)`, or `?error=access_denied&state=…`. Read it through `app.evaluate` as `tests/e2e/music-core.spec.ts` does.
+
+**The fake** (`FakeSpotify` in `ipcMusic.ts`): `account: { id, name }` (required); `playlists: { id, name, uri='', snapshotId='s1', ownerId=null, total=0, imageUrl='' }[]`; `items: Record<id, { uri, albumUri, album, artist, imageUrl='', type? }[]>`; `devices: { id, name, type, isActive=false, isRestricted=false }[]`; `play = 'playing' | 'no-device' | 'not-premium' | 'not-found' | 'gateway' | number`; `playAfterWake?`; `now = null`; `coverPng = 'tiny'`. A successful play sets `now` to that album; `playAfterWake` lists a Computer device once `spotify:` has been opened; every cover url gets a 1x1 PNG. Seeding on the desk: `invokeVia(page)('test.music', { spotify })` (also resets the pause, the read chain, the cover queue and any waiting sign-in). Seeding on the web server: `startWebServer(db, { NOVEL_COMPANION_TEST_MUSIC: JSON.stringify(spec) })` (constant `MUSIC_TEST_ENV` in `src/main/music/handlers.ts`), honoured only under the seams `startWebServer` already sets. The phone never reads playlists, so web specs seed the shelves through `connectTo(db)`: `music_account` `{ _id:'account', id, name, tokens:{ accessToken, refreshToken, expiresAt }, connectedAt }`; `music_playlists` `{ _id:<id>, name, uri, order, chosen, snapshotId, readAt, coverUrl }`; `music_shelves` `{ _id:'<playlistId>|<albumUri>', playlistId, albumUri, order, firstTrackUri, firstTrackAt }`; `music_albums` `{ _id:<albumUri>, album, artist, coverUrl }`.
+
+**The transport:** `CACHE_FIRST_CHANNELS = ['music.cover']` exported from `src/web/transport.ts`; a kept cover is answered with no request and never flagged for refresh; a kept `{ dataUrl: null }` is asked again; `music.play`, `music.finish` and `music.disconnect` are never stored.
+
+**The e2e model:** `tests/e2e/music-core.spec.ts` connects through the seam and seeds the fake; copy its connect helper rather than writing another.
