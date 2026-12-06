@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import type { Store } from '../../src/main/db';
-import { MUSIC_TEST_ENV } from '../../src/main/music/handlers';
 import {
   OPENING_SPOTIFY_PHONE,
   REFUSED_LINE,
@@ -26,6 +25,9 @@ import { smallTargets } from './layout';
  * size (the `touch` project; WebKit cannot start on this Mac). The phone
  * reads no playlist, so the shelves the Mac read are seeded in the database.
  */
+/** `MUSIC_TEST_ENV` in `src/main/music/handlers.ts`, which this DOM typecheck does not compile. */
+const MUSIC_TEST_ENV = 'NOVEL_COMPANION_TEST_MUSIC';
+
 let db: WebDb;
 let server: WebServer;
 let store: Store;
