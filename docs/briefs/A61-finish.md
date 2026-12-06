@@ -13,4 +13,12 @@ You own everything A61 touched, with the same rules: tokens only, FlowState's li
 
 ## Leftovers
 
-(The architect fills this from the phone review and the full-suite run.)
+From the phone package's report and review (the phone builder did not own `workspace/music/*`):
+
+1. `state.ts`: `music.status` on the function answers `redirect: null`, so the phone builds the no-return line itself (`connectNote: noReturnLine(origin + '/')`). Give the state a `setRedirect(redirect)` the phone calls at boot (or let `load` keep a redirect the phone gave when the server answers null), so `outcomeLine('no-return', redirect)` is the one path; then drop the phone's workaround in `src/web/music.ts`.
+2. `state.ts` `play(..., again = true)` answering `no-device` with a null note sets `playNote` to null and the phone sets `OPEN_SPOTIFY_PHONE` afterwards; make the state set the phone's line itself when `again` is true and the note is null (the desk never reaches this path), and drop the phone's extra set.
+3. The phone's `ChangesSheet` returns focus to a detached More row on close (the same flaw the Music sheet had); fix it the way the phone package fixed its own, if the phone package left it.
+4. The function's play budget: a token refresh, the device list, the play, the 0.9 s wait and the look can sum past 10 s in the worst case (3 + 3 + 6 + 0.9 + 3). Make the budget one clock: give `playAlbum` on the function a deadline of 9 s from the request's start that every call's timeout is cut to, so the whole always answers inside Netlify's limit; unit row with injected clock.
+5. `tests/unit/music-web.test.ts` imports the web module through a variable path with a hand-written interface (the node project has no DOM); if it still does after the phone's fix round, type the interface from the module's exports so it cannot drift.
+
+From the full-suite run on `a61-music` after the phone merge (the architect appends here):
