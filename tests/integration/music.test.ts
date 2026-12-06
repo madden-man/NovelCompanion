@@ -74,6 +74,9 @@ describe('MU-10 the music store over the four collections', () => {
     await music.savePlaylists([row('b', 1), row('a', 0), row('c', 2)]);
     expect((await music.playlists()).map((p) => p.id)).toEqual(['a', 'b', 'c']);
     expect((await music.choose('b', true))?.chosen).toBe(true);
+    // A list read written over a tick keeps the tick: `chosen` is taken only by a new row.
+    await music.savePlaylists([row('b', 1)]);
+    expect((await music.playlists())[1]!.chosen).toBe(true);
     expect(await music.choose('nope', true)).toBeNull();
     await music.markRead('b', 's9', '2026-12-06T10:00:00.000Z');
     expect((await music.playlists())[1]).toMatchObject({
@@ -342,7 +345,7 @@ describe('MU-10 the function serves the music channels', () => {
     expect(
       (await call('music.play', { playlistId: 'mine-1', albumUri: 'spotify:album:a0' })).body
         .result,
-    ).toEqual({ result: 'no-song', note: 'Read again in Settings, then click' });
+    ).toEqual({ result: 'no-song', note: 'Read again in Settings on the Mac, then tap' });
     expect((await call('music.now', {})).body.result).toEqual({ playing: null });
     expect((await call('music.cover', { albumUri: 'spotify:album:none' })).body.result).toEqual({
       dataUrl: null,

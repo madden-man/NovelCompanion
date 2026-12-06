@@ -27,7 +27,7 @@ import {
   REFUSED_LINE,
   SLOW_LINE,
   UNREADABLE_LINE,
-  refusalLine,
+  SPOTIFY_REFUSED_LINE,
 } from '../../shared/domain/music/lines';
 
 /**
@@ -42,6 +42,13 @@ import {
 export const SPOTIFY_TIMEOUT_MS = 15_000;
 /** How long a play waits. */
 export const PLAY_TIMEOUT_MS = 10_000;
+/**
+ * The function's budget: Netlify ends a request at 10 s, so on the function a
+ * play waits at most 6 s, every other call 3 s, and a 5xx gets the one look
+ * and no second play (`retryGateway` false in `playAlbum`).
+ */
+export const FUNCTION_PLAY_TIMEOUT_MS = 6000;
+export const FUNCTION_TIMEOUT_MS = 3000;
 /** How long to give Spotify's player after a 5xx before looking whether the play landed anyway (V14). */
 export const GATEWAY_WAIT_MS = 900;
 
@@ -66,7 +73,7 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly retryAfter?: number,
-    line: string = refusalLine(status),
+    line: string = SPOTIFY_REFUSED_LINE,
   ) {
     super(line);
   }
@@ -328,7 +335,8 @@ export function createSpotify(deps: SpotifyDeps) {
    * this device's own Spotify by its id; a song Spotify will not start by uri
    * is tried by its place; a 5xx waits, looks, and plays once more by place;
    * a second 5xx is the plain line. Shuffle goes off after a play.
-   * 'no-device' when this device's Spotify is not listed.
+   * 'no-device' when this device's Spotify is not listed. `retryGateway`
+   * false (the function) looks once after a 5xx and never plays again.
    */
   async function playAlbum(
     t: Tokens,
@@ -336,6 +344,7 @@ export function createSpotify(deps: SpotifyDeps) {
     album: PlayAlbum,
     target: DeviceTarget,
     waitMs = GATEWAY_WAIT_MS,
+    retryGateway = true,
   ): Promise<PlayResult> {
     const device = pickDevice(await devices(t), target)?.id;
     if (!device) return 'no-device';
@@ -351,6 +360,7 @@ export function createSpotify(deps: SpotifyDeps) {
     if (r === 'gateway') {
       await sleep(waitMs);
       if (await landed(t, playlistUri, album)) r = 'playing';
+      else if (!retryGateway) throw new ApiError(502);
       else r = await once(album.firstTrackAt !== undefined);
       if (r === 'gateway') throw new ApiError(502);
     }

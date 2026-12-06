@@ -67,11 +67,6 @@ export class Covers {
     this.asking.clear();
   }
 
-  /** How many fetches are in flight now. */
-  get inFlight(): number {
-    return this.running;
-  }
-
   private base(albumUri: string): string | null {
     return this.deps.dir
       ? join(this.deps.dir, createHash('sha1').update(albumUri).digest('hex'))

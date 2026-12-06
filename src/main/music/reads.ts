@@ -158,7 +158,6 @@ export class MusicReader {
     if (this.running) return { started: false, note: null };
     if (this.paused()) return { started: false, note: this.note };
     this.running = true;
-    this.listed = true;
     this.setNote(null);
     void this.inTurn(async () => {
       try {
@@ -199,6 +198,8 @@ export class MusicReader {
     try {
       const list = await this.readMine(store);
       this.latest = new Map(list.map((p) => [p.id, p.snapshotId]));
+      // Only a list that came back counts: a failed first read is tried again at the next `once`.
+      this.listed = true;
       return true;
     } catch (e) {
       this.refused(e, YOUR_PLAYLISTS);
@@ -232,10 +233,12 @@ export class MusicReader {
       };
     });
     const nowTicked = rows.filter((r) => named.has(r.id)).map((r) => r.id);
-    if (nowTicked.length) await store.tick(nowTicked);
     const listed = new Set(list.map((p) => p.id));
     const gone = [...before.values()].filter((r) => !listed.has(r.id) && !r.chosen);
+    // `chosen` is written only on a new row, so a tick made while the list was read stands.
     await store.savePlaylists(rows);
+    for (const id of nowTicked) await store.choose(id, true);
+    if (nowTicked.length) await store.tick(nowTicked);
     await store.removePlaylists(gone.map((g) => g.id));
     return list;
   }

@@ -86,7 +86,14 @@ export const NOT_FOUND_LINE = 'Spotify would not start that song: Read again in 
 export const NOT_PREMIUM_LINE = 'Playing from here needs Spotify Premium';
 /** A shelf row with neither a song uri nor a place. */
 export const NO_SONG_LINE = 'Read again in Settings, then click';
-export const NO_SONG_LINE_PHONE = 'Read again in Settings, then tap';
+/** The phone reads no playlist: the read is the Mac's. */
+export const NO_SONG_LINE_PHONE = 'Read again in Settings on the Mac, then tap';
 export const NO_ANSWER_LINE = 'Spotify did not answer';
-/** MU-5 quotes this line with Spotify's status, so the reason can be read off the screen (FlowState). */
-export const refusalLine = (got: number): string => `Spotify did not play it (${got})`;
+/** A Web API refusal outside a play (the play says `refusalLine`). */
+export const SPOTIFY_REFUSED_LINE = 'Spotify refused the request';
+/**
+ * MU-5 quotes this line with Spotify's status, so the reason can be read off the screen
+ * (FlowState). It travels as `music.play`'s note on the `refused` result, never thrown: the NF-3
+ * mapper would read the bracketed status as raw (exempted by name in tests/unit/errors.test.ts).
+ */
+export const refusalLine = (status: number): string => `Spotify did not play it (${status})`;

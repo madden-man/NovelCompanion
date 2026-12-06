@@ -193,7 +193,14 @@ describe('NF-3 the editor shows mapped text', () => {
 describe('NF-3 no raw codes in user-facing strings', () => {
   const strings = userStrings(ROOT, ['src/main', 'src/renderer/src', 'src/shared']).filter(
     // The mapper's own tables name the codes it replaces.
-    (s) => s.file !== 'src/shared/errors.ts',
+    (s) =>
+      s.file !== 'src/shared/errors.ts' &&
+      // A61: SPEC MU-5 quotes "Spotify did not play it (403)", Spotify's status in brackets so the
+      // reason can be read off the screen. It travels as `music.play`'s note, never thrown.
+      !(
+        s.file === 'src/shared/domain/music/lines.ts' &&
+        s.text === 'Spotify did not play it (${status})'
+      ),
   );
 
   test('NF-3 the sweep reads the source (thousands of strings in main, renderer, and shared)', () => {

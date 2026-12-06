@@ -57,10 +57,8 @@ export async function withTokens<T>(
 ): Promise<T> {
   const acct = await ctx.store.account();
   if (!acct) throw new NotConnected();
-  const save = async (next: Tokens) => {
-    const now = await ctx.store.account();
-    await ctx.store.saveAccount({ ...(now ?? acct), tokens: next });
-  };
+  // Kept only while the account is there: a Disconnect made meanwhile on the other side stands.
+  const save = (next: Tokens) => ctx.store.saveTokens(next);
   let tried = acct.tokens;
   try {
     let t = await ctx.spotify.fresh(acct.tokens, save);
@@ -212,7 +210,11 @@ export async function startLoopbackConnect(
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
-    void answer(req, res);
+    answer(req, res).catch(() => {
+      // Nothing escapes the server: an answer that failed half way ends the page and the sign-in.
+      if (!res.writableEnded) res.end();
+      stop();
+    });
   });
   const stop = () => {
     if (timer) clearTimeout(timer);
@@ -278,27 +280,39 @@ export async function startLoopbackConnect(
   const port = (server.address() as AddressInfo).port;
   const redirect = loopbackRedirect(port);
   if (waiting) waiting.redirect = redirect;
+  let authorize: string;
   try {
-    const authorize = await buildAuthUrl({ verifier, state, redirect, subtle: deps.subtle });
-    if (deps.seam) Object.assign(deps.seam, { url: redirect, state, port });
-    await deps.openExternal(authorize);
+    authorize = await buildAuthUrl({ verifier, state, redirect, subtle: deps.subtle });
   } catch {
     stop();
     return { ok: false, message: NO_SIGN_IN_LINE };
   }
-  timer = setTimeout(() => {
-    stop();
-    void deps.store
-      .account()
-      .catch(() => null)
-      .then((kept) =>
-        deps.broadcast('music.changed', {
-          connected: !!kept,
-          name: kept?.name ?? null,
-          outcome: 'no-return',
-        }),
-      );
-  }, deps.waitMs ?? LOOPBACK_WAIT_MS);
-  timer.unref?.();
+  if (deps.seam) Object.assign(deps.seam, { url: redirect, state, port });
+  // Armed before the browser opens, and never once the return has landed: a return that comes
+  // back before `openExternal` resolves must not be followed by a no-return five minutes later.
+  if (!handled) {
+    timer = setTimeout(() => {
+      stop();
+      void deps.store
+        .account()
+        .catch(() => null)
+        .then((kept) =>
+          deps.broadcast('music.changed', {
+            connected: !!kept,
+            name: kept?.name ?? null,
+            outcome: 'no-return',
+          }),
+        );
+    }, deps.waitMs ?? LOOPBACK_WAIT_MS);
+    timer.unref?.();
+  }
+  try {
+    await deps.openExternal(authorize);
+  } catch {
+    if (!handled) {
+      stop();
+      return { ok: false, message: NO_SIGN_IN_LINE };
+    }
+  }
   return { ok: true, message: null };
 }

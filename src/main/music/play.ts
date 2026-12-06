@@ -5,6 +5,7 @@ import {
   NOT_FOUND_LINE,
   NOT_PREMIUM_LINE,
   NO_SONG_LINE,
+  NO_SONG_LINE_PHONE,
   OPEN_SPOTIFY_MAC,
 } from '../../shared/domain/music/lines';
 import type { PlayingWire } from '../../shared/ipcMusic';
@@ -40,7 +41,10 @@ export interface PlayDeps {
   pollMs?: number;
   waitMs?: number;
   sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
   gatewayWaitMs?: number;
+  /** False on the function: a 5xx gets one look and no second play, inside Netlify's 10 s. */
+  retryGateway?: boolean;
 }
 
 /** The desk's target: the Computer named like this Mac. */
@@ -58,7 +62,8 @@ export function playNote(result: PlayOutcome, desk: boolean): string | null {
     case 'not-premium':
       return NOT_PREMIUM_LINE;
     case 'no-song':
-      return NO_SONG_LINE;
+      // The phone reads no playlist: the line sends him to the Mac.
+      return desk ? NO_SONG_LINE : NO_SONG_LINE_PHONE;
   }
 }
 
@@ -81,15 +86,18 @@ export async function playShelfAlbum(
   };
   const ctx = { store: deps.store, spotify: deps.spotify, broadcast: deps.broadcast };
   const play = () =>
-    withTokens(ctx, (t) => deps.spotify.playAlbum(t, uri, album, deps.target, deps.gatewayWaitMs));
+    withTokens(ctx, (t) =>
+      deps.spotify.playAlbum(t, uri, album, deps.target, deps.gatewayWaitMs, deps.retryGateway),
+    );
   const first = await play();
   if (first !== 'no-device' || !deps.wake) return first;
   deps.broadcast('music.waking', { playlistId, albumUri });
   await deps.wake(playlistUri(playlist.id));
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const poll = deps.pollMs ?? WAKE_POLL_MS;
-  const until = Date.now() + (deps.waitMs ?? WAKE_WAIT_MS);
-  while (Date.now() < until) {
+  const now = deps.now ?? Date.now;
+  const until = now() + (deps.waitMs ?? WAKE_WAIT_MS);
+  while (now() < until) {
     await sleep(poll);
     const listed = await withTokens(ctx, (t) => deps.spotify.devices(t)).catch(() => []);
     if (pickDevice(listed, deps.target)) return await play();
@@ -107,14 +115,18 @@ export async function nowPlayingWire(
   const ctx = { store: deps.store, spotify: deps.spotify, broadcast: deps.broadcast };
   const np = await withTokens(ctx, (t) => deps.spotify.nowPlaying(t));
   if (!np) return null;
-  await deps.store
-    .keepAlbum({
-      albumUri: np.albumUri,
-      album: np.album,
-      artist: np.artist,
-      coverUrl: np.coverUrl || null,
-    })
-    .catch(() => undefined);
+  // Every 20 s on each side: an album already kept with its cover address is not written again.
+  const kept = await deps.store.album(np.albumUri).catch(() => null);
+  if (!kept?.coverUrl) {
+    await deps.store
+      .keepAlbum({
+        albumUri: np.albumUri,
+        album: np.album,
+        artist: np.artist,
+        coverUrl: np.coverUrl || null,
+      })
+      .catch(() => undefined);
+  }
   return {
     albumUri: np.albumUri,
     album: np.album,

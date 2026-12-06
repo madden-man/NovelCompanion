@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { Covers } from '../../src/main/music/covers';
 import { FakeSpotifyServer } from '../../src/main/music/fake';
 import { MusicReader } from '../../src/main/music/reads';
-import { createSpotify } from '../../src/main/music/spotify';
+import { OfflineError, createSpotify } from '../../src/main/music/spotify';
 import { MemoryMusicStore } from '../../src/main/music/store';
 import { FakeSpotify } from '../../src/shared/ipcMusic';
 import type { FakeSpotifyInput } from '../../src/shared/ipcMusic';
@@ -55,7 +55,7 @@ async function setup(spec: Omit<FakeSpotifyInput, 'account'>, refuse: Record<str
   };
   const itemReads = (id: string) =>
     fake.calls.filter((c) => c === `GET /playlists/${id}/items`).length;
-  return { fake, store, events, reader, clock, readAll, itemReads };
+  return { fake, store, events, reader, clock, readAll, itemReads, spotify };
 }
 
 const playlist = (id: string, name: string, snapshotId = 's1') => ({ id, name, snapshotId });
@@ -200,5 +200,39 @@ describe('MU-2 the guards for big playlists', () => {
     await r.reader.choose('mine-1', false);
     await r.reader.idle();
     expect((await r.store.shelf('mine-1')).length).toBe(2);
+  });
+
+  test('MU-2 a first read that failed is tried again at the next once ask', async () => {
+    const r = await setup({
+      playlists: [playlist(MASTER, 'master (ii)')],
+      items: { [MASTER]: songs('m', 2) },
+    });
+    let down = true;
+    const readMine = r.spotify.readMyPlaylists;
+    r.spotify.readMyPlaylists = async (t) => {
+      if (down) throw new OfflineError(false);
+      return readMine(t);
+    };
+    expect((await r.readAll(true)).started).toBe(true);
+    expect(r.reader.reading.note).toBe('No connection to Spotify');
+    down = false;
+    expect((await r.readAll(true)).started).toBe(true);
+    expect((await r.store.playlists()).map((p) => p.id)).toEqual([MASTER]);
+    expect(r.reader.read({ once: true })).toEqual({ started: false, note: null });
+  });
+
+  test('MU-2 a tick made while the list is read stands', async () => {
+    const r = await setup({
+      playlists: [playlist('mine-1', 'walking')],
+      items: { 'mine-1': songs('w', 2) },
+    });
+    await r.readAll();
+    const save = r.store.savePlaylists.bind(r.store);
+    r.store.savePlaylists = async (rows) => {
+      await r.store.choose('mine-1', true);
+      return save(rows);
+    };
+    await r.readAll();
+    expect((await r.store.playlists())[0]!.chosen).toBe(true);
   });
 });

@@ -63,8 +63,11 @@ export interface MusicStore {
   account(): Promise<Account | null>;
   /** Keep the account (the named ticks stay), or remove it with null. */
   saveAccount(account: Account | null): Promise<void>;
+  /** Fresh tokens after a refresh, kept only while the account is there: never recreates one removed. */
+  saveTokens(tokens: Tokens): Promise<void>;
   /** Every playlist kept, in Spotify's order. */
   playlists(): Promise<PlaylistRow[]>;
+  /** Every field written but `chosen`, which only a new row takes: a tick made meanwhile stands. */
   savePlaylists(rows: readonly PlaylistRow[]): Promise<void>;
   /** Remove playlists and their shelves. */
   removePlaylists(ids: readonly string[]): Promise<void>;
@@ -103,11 +106,17 @@ export class MemoryMusicStore implements MusicStore {
   async saveAccount(account: Account | null): Promise<void> {
     this.acct = account ? { ...structuredClone(account), ticked: this.acct?.ticked ?? [] } : null;
   }
+  async saveTokens(tokens: Tokens): Promise<void> {
+    if (this.acct) this.acct.tokens = structuredClone(tokens);
+  }
   async playlists(): Promise<PlaylistRow[]> {
     return [...this.lists.values()].map((r) => ({ ...r })).sort(byOrder);
   }
   async savePlaylists(rows: readonly PlaylistRow[]): Promise<void> {
-    for (const r of rows) this.lists.set(r.id, { ...r });
+    for (const r of rows) {
+      const had = this.lists.get(r.id);
+      this.lists.set(r.id, { ...r, chosen: had ? had.chosen : r.chosen });
+    }
   }
   async removePlaylists(ids: readonly string[]): Promise<void> {
     for (const id of ids) {
@@ -211,6 +220,10 @@ export class MongoMusicStore implements MusicStore {
     );
   }
 
+  async saveTokens(tokens: Tokens): Promise<void> {
+    await this.accounts.updateOne({ _id: ACCOUNT_ID }, { $set: { tokens } });
+  }
+
   async playlists(): Promise<PlaylistRow[]> {
     const docs = await this.lists.find({}).sort({ order: 1 }).toArray();
     return docs.map(({ _id, ...r }) => ({ ...r, id: _id }));
@@ -219,8 +232,12 @@ export class MongoMusicStore implements MusicStore {
   async savePlaylists(rows: readonly PlaylistRow[]): Promise<void> {
     if (!rows.length) return;
     await this.lists.bulkWrite(
-      rows.map(({ id, ...r }) => ({
-        replaceOne: { filter: { _id: id }, replacement: { _id: id, ...r }, upsert: true },
+      rows.map(({ id, chosen, ...r }) => ({
+        updateOne: {
+          filter: { _id: id },
+          update: { $set: r, $setOnInsert: { chosen } },
+          upsert: true,
+        },
       })),
     );
   }

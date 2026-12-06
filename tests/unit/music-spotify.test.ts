@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import {
   ApiError,
+  FUNCTION_PLAY_TIMEOUT_MS,
+  FUNCTION_TIMEOUT_MS,
   OfflineError,
   TokenError,
   UnreadableError,
@@ -12,6 +14,7 @@ import {
   NO_CONNECTION_LINE,
   REFUSED_LINE,
   SLOW_LINE,
+  SPOTIFY_REFUSED_LINE,
 } from '../../src/shared/domain/music/lines';
 import { looksRaw } from '../../src/shared/errors';
 
@@ -256,7 +259,9 @@ describe('MU-5 a cover plays', () => {
       .playAlbum(T, 'spotify:playlist:p', album, desk)
       .catch((x: unknown) => x);
     expect(e).toBeInstanceOf(ApiError);
-    expect((e as Error).message).toBe('Spotify did not play it (502)');
+    expect((e as ApiError).status).toBe(502);
+    expect((e as Error).message).toBe(SPOTIFY_REFUSED_LINE);
+    expect(looksRaw((e as Error).message)).toBe(false);
     const plays = seen.filter((s) => path(s).startsWith('/me/player/play'));
     expect(plays).toHaveLength(2);
     expect(JSON.parse(plays[1]!.body).offset).toEqual({ position: 7 });
@@ -278,6 +283,31 @@ describe('MU-5 a cover plays', () => {
     expect(await answer(404, { error: { message: 'Track not found' } })).toBe('not-found');
     expect(await answer(403, { error: { reason: 'PREMIUM_REQUIRED' } })).toBe('not-premium');
     const e = await answer(403, { error: { message: 'Restricted' } }).catch((x: unknown) => x);
-    expect((e as Error).message).toBe('Spotify did not play it (403)');
+    expect((e as ApiError).status).toBe(403);
+  });
+
+  test('MU-5 the function budget: a 5xx gets the one look and no second play, inside 10 s', async () => {
+    expect(FUNCTION_PLAY_TIMEOUT_MS).toBe(6000);
+    expect(FUNCTION_TIMEOUT_MS).toBe(3000);
+    expect(FUNCTION_PLAY_TIMEOUT_MS + 900 + FUNCTION_TIMEOUT_MS).toBeLessThan(10_000);
+    const phoneRig = rig((s) => {
+      const p = path(s);
+      if (p === '/me/player/devices')
+        return {
+          body: { devices: [{ id: 'ph', name: 'iPhone', type: 'Smartphone', is_active: true }] },
+        };
+      if (p.startsWith('/me/player/play')) return { status: 502 };
+      return { status: 204 };
+    });
+    const e2 = await phoneRig.spotify
+      .playAlbum(T, 'spotify:playlist:p', album, { kind: 'phone' as const }, 900, false)
+      .catch((x: unknown) => x);
+    expect((e2 as ApiError).status).toBe(502);
+    expect(phoneRig.seen.map((s) => `${s.method} ${path(s).split('?')[0]}`)).toEqual([
+      'GET /me/player/devices',
+      'PUT /me/player/play',
+      'GET /me/player/currently-playing',
+    ]);
+    expect(phoneRig.slept).toEqual([900]);
   });
 });

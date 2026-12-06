@@ -1,6 +1,12 @@
 import { join } from 'node:path';
 import { loopbackRedirect, LOOPBACK_PORT } from '../../shared/domain/music/spotify';
-import { EXPIRED_LINE, NOT_CONNECTED_LINE, refusalLine } from '../../shared/domain/music/lines';
+import {
+  EXPIRED_LINE,
+  NOT_CONNECTED_LINE,
+  NO_ANSWER_LINE,
+  UNREADABLE_LINE,
+  refusalLine,
+} from '../../shared/domain/music/lines';
 import { FakeSpotify } from '../../shared/ipcMusic';
 import type { PlaylistWire } from '../../shared/ipcMusic';
 import type { Store } from '../db';
@@ -19,7 +25,15 @@ import { Covers } from './covers';
 import { FakeSpotifyServer } from './fake';
 import { deskTarget, nowPlayingWire, playNote, playShelfAlbum } from './play';
 import { MusicReader } from './reads';
-import { ApiError, OfflineError, TokenError, createSpotify } from './spotify';
+import {
+  ApiError,
+  FUNCTION_PLAY_TIMEOUT_MS,
+  FUNCTION_TIMEOUT_MS,
+  OfflineError,
+  TokenError,
+  UnreadableError,
+  createSpotify,
+} from './spotify';
 import { musicStoreFor } from './store';
 import type { MusicStore, PlaylistRow } from './store';
 
@@ -76,8 +90,9 @@ function playFailure(e: unknown): string {
   if (e instanceof NotConnected) return NOT_CONNECTED_LINE;
   if (e instanceof TokenError && e.code === 'invalid_grant') return EXPIRED_LINE;
   if (e instanceof OfflineError) return e.message;
+  if (e instanceof UnreadableError) return UNREADABLE_LINE;
   if (e instanceof ApiError) return refusalLine(e.status);
-  return 'Spotify did not answer';
+  return NO_ANSWER_LINE;
 }
 
 export interface Music {
@@ -97,7 +112,13 @@ export function musicHandlers(
   let seam: MusicSeam | null = null;
   const fetchNow: typeof fetch = (input, init) =>
     fake ? fake.fetch(input, init) : (opts.fetchImpl ?? fetch)(input, init);
-  const spotify = createSpotify({ fetchImpl: fetchNow });
+  // The function answers inside Netlify's 10 s: shorter waits there (FUNCTION_* in spotify.ts).
+  const spotify = createSpotify({
+    fetchImpl: fetchNow,
+    ...(host.hosted
+      ? { timeoutMs: FUNCTION_TIMEOUT_MS, playTimeoutMs: FUNCTION_PLAY_TIMEOUT_MS }
+      : {}),
+  });
   const covers = new Covers({
     dir: host.userData ? join(host.userData, 'covers') : null,
     fetchCover: (url) => spotify.fetchCover(url),
@@ -188,6 +209,7 @@ export function musicHandlers(
             ...(await ctx()),
             target: desk ? deskTarget() : { kind: 'phone' },
             wake: desk ? openLink() : null,
+            retryGateway: desk,
           },
           playlistId,
           albumUri,

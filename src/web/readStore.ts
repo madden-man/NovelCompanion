@@ -76,6 +76,15 @@ export const MAX_ANSWER_CHARS = 4 * 1024 * 1024;
 /** The whole store stays under this; the oldest answers go first. */
 export const MAX_STORE_CHARS = 50 * 1024 * 1024;
 
+/**
+ * A61 (MU-3, D6): reads answered from the store first (`src/web/transport.ts`).
+ * When the store is full their answers go first, oldest first, before any
+ * bible read, so covers never push out what PH-25 keeps for offline reading.
+ */
+export const CACHE_FIRST_CHANNELS = ['music.cover'] as const;
+const CACHE_FIRST: ReadonlySet<string> = new Set(CACHE_FIRST_CHANNELS);
+export const isCacheFirst = (channel: string): boolean => CACHE_FIRST.has(channel);
+
 export interface StoredAnswer {
   value: unknown;
   rev: number | null;
@@ -347,7 +356,9 @@ export class ReadStore {
 
   private async evict(b: ReadBackend): Promise<void> {
     if (this.total <= this.limits.store) return;
-    const oldest = [...this.index.values()].sort((x, y) => x.at - y.at);
+    // A61: cache-first answers (covers) go before any other read, each group oldest first.
+    const rank = (m: AnswerMeta) => (isCacheFirst(m.channel) ? 0 : 1);
+    const oldest = [...this.index.values()].sort((x, y) => rank(x) - rank(y) || x.at - y.at);
     const out: string[] = [];
     let total = this.total;
     for (const m of oldest) {
