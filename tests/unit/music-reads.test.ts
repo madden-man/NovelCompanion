@@ -36,7 +36,8 @@ async function setup(spec: Omit<FakeSpotifyInput, 'account'>, refuse: Record<str
     connectedAt: 0,
   });
   const events: { event: string; payload: unknown }[] = [];
-  const broadcast = ((event: string, payload: unknown) => void events.push({ event, payload })) as never;
+  const broadcast = ((event: string, payload: unknown) =>
+    void events.push({ event, payload })) as never;
   const spotify = createSpotify({ fetchImpl: fake.fetch });
   const covers = new Covers({ dir: null, fetchCover: (url) => spotify.fetchCover(url) });
   const clock = { now: 1_000_000 };
@@ -52,7 +53,8 @@ async function setup(spec: Omit<FakeSpotifyInput, 'account'>, refuse: Record<str
     await reader.idle();
     return r;
   };
-  const itemReads = (id: string) => fake.calls.filter((c) => c === `GET /playlists/${id}/items`).length;
+  const itemReads = (id: string) =>
+    fake.calls.filter((c) => c === `GET /playlists/${id}/items`).length;
   return { fake, store, events, reader, clock, readAll, itemReads };
 }
 
@@ -121,7 +123,10 @@ describe('MU-2 the guards for big playlists', () => {
   });
 
   test('MU-2 one read at a time: a second Read again while one runs answers started false', async () => {
-    const r = await setup({ playlists: [playlist(MASTER, 'master (ii)')], items: { [MASTER]: songs('m', 2) } });
+    const r = await setup({
+      playlists: [playlist(MASTER, 'master (ii)')],
+      items: { [MASTER]: songs('m', 2) },
+    });
     expect(r.reader.read()).toEqual({ started: true, note: null });
     expect(r.reader.read()).toEqual({ started: false, note: null });
     await r.reader.idle();
@@ -169,7 +174,10 @@ describe('MU-2 the guards for big playlists', () => {
   });
 
   test('MU-2 the quiet line says what is read, in order, and ends empty', async () => {
-    const r = await setup({ playlists: [playlist(MASTER, 'master (ii)')], items: { [MASTER]: songs('m', 2) } });
+    const r = await setup({
+      playlists: [playlist(MASTER, 'master (ii)')],
+      items: { [MASTER]: songs('m', 2) },
+    });
     await r.readAll();
     const lines = r.events
       .filter((e) => e.event === 'music.reading')

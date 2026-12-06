@@ -57,7 +57,10 @@ describe('MU-3 the cover cache', () => {
   test('MU-3 past 30 days the cover is fetched again and the new one replaces the old', async () => {
     const dir = join(mkdtempSync(join(tmpdir(), 'nc-covers-')), 'covers');
     const store = await storeWith(1);
-    await new Covers({ dir, fetchCover: async () => png(1) }).coverDataUrl(store, 'spotify:album:a0');
+    await new Covers({ dir, fetchCover: async () => png(1) }).coverDataUrl(
+      store,
+      'spotify:album:a0',
+    );
     const file = join(dir, readdirSync(dir)[0]!);
     const old = (Date.now() - COVER_MAX_AGE - DAY) / 1000;
     utimesSync(file, old, old);
@@ -65,13 +68,21 @@ describe('MU-3 the cover cache', () => {
     expect(await covers.hasFresh('spotify:album:a0')).toBe(false);
     expect(await covers.coverDataUrl(store, 'spotify:album:a0')).toBe(dataOf(2));
     expect(await covers.hasFresh('spotify:album:a0')).toBe(true);
-    expect(await new Covers({ dir, fetchCover: async () => png(3) }).coverDataUrl(store, 'spotify:album:a0')).toBe(dataOf(2));
+    expect(
+      await new Covers({ dir, fetchCover: async () => png(3) }).coverDataUrl(
+        store,
+        'spotify:album:a0',
+      ),
+    ).toBe(dataOf(2));
   });
 
   test('MU-3 a failed fetch keeps the old cover', async () => {
     const dir = join(mkdtempSync(join(tmpdir(), 'nc-covers-')), 'covers');
     const store = await storeWith(1);
-    await new Covers({ dir, fetchCover: async () => png(1) }).coverDataUrl(store, 'spotify:album:a0');
+    await new Covers({ dir, fetchCover: async () => png(1) }).coverDataUrl(
+      store,
+      'spotify:album:a0',
+    );
     const covers = new Covers({
       dir,
       fetchCover: async () => {
@@ -81,7 +92,12 @@ describe('MU-3 the cover cache', () => {
     });
     expect(await covers.coverDataUrl(store, 'spotify:album:a0')).toBe(dataOf(1));
     // An album with no cover at all and a failed fetch answers null.
-    await store.keepAlbum({ albumUri: 'spotify:album:none', album: 'N', artist: 'X', coverUrl: 'u' });
+    await store.keepAlbum({
+      albumUri: 'spotify:album:none',
+      album: 'N',
+      artist: 'X',
+      coverUrl: 'u',
+    });
     expect(await covers.coverDataUrl(store, 'spotify:album:none')).toBeNull();
   });
 
@@ -98,7 +114,7 @@ describe('MU-3 the cover cache', () => {
         running++;
         most = Math.max(most, running);
         await new Promise((r) => setTimeout(r, 5));
-        running--;
+        running -= 1;
         return png(asked.length);
       },
     });

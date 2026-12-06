@@ -17,7 +17,8 @@ import { looksRaw } from '../../src/shared/errors';
 
 /** A61 (MU-1 to MU-6): FlowState's fetch layer in main, on a recording fetch. */
 
-type Answer = { status?: number; body?: unknown; headers?: Record<string, string> } | 'down' | 'slow';
+type Answer =
+  { status?: number; body?: unknown; headers?: Record<string, string> } | 'down' | 'slow';
 type Seen = { method: string; url: string; body: string };
 
 function rig(answer: (s: Seen) => Answer, clock = { now: 0 }) {
@@ -170,10 +171,14 @@ describe('MU-2 MU-3 the reads', () => {
   });
 
   test('NF-3 no connection, a slow answer and an unreadable answer are each a plain line', async () => {
-    const down = await rig(() => 'down').spotify.account(T).catch((x: unknown) => x);
+    const down = await rig(() => 'down')
+      .spotify.account(T)
+      .catch((x: unknown) => x);
     expect(down).toBeInstanceOf(OfflineError);
     expect((down as Error).message).toBe(NO_CONNECTION_LINE);
-    const slow = await rig(() => 'slow').spotify.devices(T).catch((x: unknown) => x);
+    const slow = await rig(() => 'slow')
+      .spotify.devices(T)
+      .catch((x: unknown) => x);
     expect((slow as Error).message).toBe(SLOW_LINE);
     const bad = await rig(() => ({ status: 200 }))
       .spotify.account(T)
@@ -213,7 +218,9 @@ describe('MU-5 a cover plays', () => {
       return { status: 204 };
     });
     expect(await spotify.playAlbum(T, 'spotify:playlist:p', album, desk)).toBe('playing');
-    const bodies = seen.filter((s) => path(s).startsWith('/me/player/play')).map((s) => JSON.parse(s.body));
+    const bodies = seen
+      .filter((s) => path(s).startsWith('/me/player/play'))
+      .map((s) => JSON.parse(s.body));
     expect(bodies[1]).toEqual({ context_uri: 'spotify:playlist:p', offset: { position: 7 } });
   });
 
@@ -245,7 +252,9 @@ describe('MU-5 a cover plays', () => {
       if (p === '/me/player/currently-playing') return { status: 204 };
       return { status: 204 };
     });
-    const e = await spotify.playAlbum(T, 'spotify:playlist:p', album, desk).catch((x: unknown) => x);
+    const e = await spotify
+      .playAlbum(T, 'spotify:playlist:p', album, desk)
+      .catch((x: unknown) => x);
     expect(e).toBeInstanceOf(ApiError);
     expect((e as Error).message).toBe('Spotify did not play it (502)');
     const plays = seen.filter((s) => path(s).startsWith('/me/player/play'));

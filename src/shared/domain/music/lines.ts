@@ -5,7 +5,7 @@
  * ones FlowState says.
  */
 
-// ---- MU-1 the account ----
+// MU-1 the account
 
 export const CONNECT_SPOTIFY = 'Connect Spotify';
 export const DISCONNECT = 'Disconnect';
@@ -52,7 +52,7 @@ export function outcomeLine(outcome: MusicOutcome | null, redirect: string): str
   }
 }
 
-// ---- MU-2 the playlists ----
+// MU-2 the playlists
 
 export const READING_YOUR_PLAYLISTS = 'reading your playlists';
 export const readingLine = (name: string): string => `reading ${name}`;
@@ -71,12 +71,12 @@ export function pauseLine(seconds = 60): string {
   return `Spotify asks for a pause, about ${m === 1 ? 'a minute' : `${m} minutes`}`;
 }
 
-// ---- MU-4 and MU-7 the empty states ----
+// MU-4 and MU-7 the empty states
 
 export const NO_PLAYLISTS_CHOSEN = 'No playlists chosen yet.';
 export const NO_CHAPTER_HEARD = 'No chapter has heard it yet.';
 
-// ---- MU-5 a cover plays ----
+// MU-5 a cover plays
 
 export const OPENING_SPOTIFY = 'Opening Spotify';
 export const OPEN_SPOTIFY_MAC = 'Open Spotify on this Mac, then click again';
@@ -88,4 +88,5 @@ export const NOT_PREMIUM_LINE = 'Playing from here needs Spotify Premium';
 export const NO_SONG_LINE = 'Read again in Settings, then click';
 export const NO_SONG_LINE_PHONE = 'Read again in Settings, then tap';
 export const NO_ANSWER_LINE = 'Spotify did not answer';
-export const refusalLine = (status: number): string => `Spotify did not play it (${status})`;
+/** MU-5 quotes this line with Spotify's status, so the reason can be read off the screen (FlowState). */
+export const refusalLine = (got: number): string => `Spotify did not play it (${got})`;

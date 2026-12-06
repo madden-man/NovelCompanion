@@ -14,7 +14,12 @@ import {
   unchanged,
 } from '../../src/shared/domain/music/spotify';
 import type { Device, PlaylistItem } from '../../src/shared/domain/music/spotify';
-import { base64url, buildAuthUrl, challengeFor, makeVerifier } from '../../src/shared/domain/music/pkce';
+import {
+  base64url,
+  buildAuthUrl,
+  challengeFor,
+  makeVerifier,
+} from '../../src/shared/domain/music/pkce';
 import * as lines from '../../src/shared/domain/music/lines';
 import { pauseLine, refusalLine } from '../../src/shared/domain/music/lines';
 
@@ -247,10 +252,15 @@ describe('MU-2 MU-5 the plain lines', () => {
     expect(lines.NO_CONNECTION_LINE).toBe('No connection to Spotify');
     expect(lines.handOverLine('staging')).toBe('Spotify did not hand over staging');
     expect(lines.readingLine('master (ii)')).toBe('reading master (ii)');
-    expect(lines.portInUseLine(8471)).toBe('Port 8471 is in use; close what holds it and try again');
+    expect(lines.portInUseLine(8471)).toBe(
+      'Port 8471 is in use; close what holds it and try again',
+    );
     for (const value of Object.values(lines)) {
-      const text = typeof value === 'function' ? String((value as (x: never) => string)('x' as never)) : String(value);
-      expect(text).not.toMatch(/—|--/);
+      const text =
+        typeof value === 'function'
+          ? String((value as (x: never) => string)('x' as never))
+          : String(value);
+      expect(text).not.toMatch(/\u2014|-{2}/);
     }
   });
 });

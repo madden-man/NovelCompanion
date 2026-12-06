@@ -255,7 +255,10 @@ export function createSpotify(deps: SpotifyDeps) {
     if (!r.ok) throw refused(r);
     try {
       const bytes = new Uint8Array(await r.arrayBuffer());
-      return { bytes, type: (r.headers.get('Content-Type') ?? 'image/jpeg').split(';')[0]!.trim() };
+      return {
+        bytes,
+        type: (r.headers.get('Content-Type') ?? 'image/jpeg').split(';')[0]?.trim() || 'image/jpeg',
+      };
     } catch (e) {
       throw new UnreadableError({ cause: e });
     }

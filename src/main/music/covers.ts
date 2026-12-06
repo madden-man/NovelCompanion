@@ -86,7 +86,7 @@ export class Covers {
       const file = `${base}.${ext}`;
       try {
         const s = await stat(file);
-        return { bytes: await readFile(file), type: TYPES[ext]!, at: s.mtimeMs };
+        return { bytes: await readFile(file), type: TYPES[ext] ?? 'image/jpeg', at: s.mtimeMs };
       } catch {
         // Not this one.
       }

@@ -97,7 +97,7 @@ export class FakeSpotifyServer {
     }
     const items = /^\/playlists\/([^/]+)\/items$/.exec(path);
     if (items) {
-      const id = decodeURIComponent(items[1]!);
+      const id = decodeURIComponent(items[1] ?? '');
       const status = this.refuse[id];
       if (status) {
         return reply(

@@ -1,10 +1,14 @@
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
 import { ulid } from 'ulid';
 import type { Db } from 'mongodb';
 import type { Store } from '../../src/main/db';
 import { openBibleSession } from '../../src/main/db/session';
 import { readRev } from '../../src/main/db/rev';
+import { ALLOW_TEST_URI_ENV, TEST_DB_NAME_ENV, TEST_URI_ENV } from '../../src/main/host/uri';
 import { withTokens } from '../../src/main/music/connect';
+import { MUSIC_TEST_ENV } from '../../src/main/music/handlers';
+import { createRpc } from '../../src/server/rpc';
+import type { Rpc } from '../../src/server/rpc';
 import { FakeSpotifyServer } from '../../src/main/music/fake';
 import { TokenError, createSpotify } from '../../src/main/music/spotify';
 import { MUSIC_COLLECTIONS, MongoMusicStore } from '../../src/main/music/store';
@@ -118,8 +122,18 @@ describe('MU-10 the music store over the four collections', () => {
       'spotify:album:1',
     ]);
     expect(await music.album('spotify:album:2')).toEqual(album(2));
-    await music.keepAlbum({ albumUri: 'spotify:album:9', album: 'Heard', artist: 'Y', coverUrl: null });
-    await music.keepAlbum({ albumUri: 'spotify:album:9', album: 'Other', artist: 'Z', coverUrl: 'u9' });
+    await music.keepAlbum({
+      albumUri: 'spotify:album:9',
+      album: 'Heard',
+      artist: 'Y',
+      coverUrl: null,
+    });
+    await music.keepAlbum({
+      albumUri: 'spotify:album:9',
+      album: 'Other',
+      artist: 'Z',
+      coverUrl: 'u9',
+    });
     expect(await music.album('spotify:album:9')).toEqual({
       albumUri: 'spotify:album:9',
       album: 'Heard',
@@ -247,5 +261,93 @@ describe('MU-1 two sides and one rotating refresh token', () => {
     } finally {
       await shared.dropDatabase();
     }
+  });
+});
+
+describe('MU-10 the function serves the music channels', () => {
+  const KEY = 'phone-key-for-the-music-tests';
+  const name = `music_rpc_${ulid().toLowerCase()}`;
+  const saved: Record<string, string | undefined> = {};
+  const vars = (): Record<string, string> => ({
+    [TEST_URI_ENV]: inject('mongoUri'),
+    [ALLOW_TEST_URI_ENV]: '1',
+    [TEST_DB_NAME_ENV]: name,
+    [MUSIC_TEST_ENV]: JSON.stringify({
+      account: { id: 'tommy', name: 'Tommy' },
+      playlists: [{ id: 'mine-1', name: 'walking' }],
+      items: {
+        'mine-1': [
+          { uri: 'spotify:track:t0', albumUri: 'spotify:album:a0', album: 'A0', artist: 'X' },
+        ],
+      },
+      devices: [{ id: 'phone-1', name: "Tommy's iPhone", type: 'Smartphone' }],
+    }),
+  });
+  let rpc: Rpc;
+
+  beforeAll(() => {
+    for (const [k, v] of Object.entries(vars())) {
+      saved[k] = process.env[k];
+      process.env[k] = v;
+    }
+    rpc = createRpc({ env: { NC_PHONE_KEY: KEY }, freshen: async () => ({ moved: false }) });
+  });
+  afterAll(async () => {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) Reflect.deleteProperty(process.env, k);
+      else process.env[k] = v;
+    }
+    await store.client.db(name).dropDatabase();
+  });
+
+  const call = async (channel: string, request: unknown) => {
+    const res = await rpc(
+      new Request('http://localhost/rpc', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channel, request, bible: null }),
+      }),
+    );
+    return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+  };
+
+  test('MU-10 the fake from NOVEL_COMPANION_TEST_MUSIC answers the phone channels with no bible named; the desk channels are refused', async () => {
+    const status = await call('music.status', {});
+    expect(status.body.result).toEqual({
+      connected: false,
+      name: null,
+      redirect: null,
+      reading: { line: null, note: null },
+    });
+    const finish = await call('music.finish', {
+      code: 'fake-code',
+      state: 'st',
+      expectedState: 'st',
+      verifier: 'v'.repeat(43),
+      redirect: 'https://nc.example/',
+    });
+    expect(finish.body).toEqual({
+      result: { outcome: 'connected', name: 'Tommy' },
+      events: [
+        {
+          event: 'music.changed',
+          payload: { connected: true, name: 'Tommy', outcome: 'connected' },
+        },
+      ],
+    });
+    expect((await call('music.status', {})).body.result).toMatchObject({ connected: true });
+    expect((await call('music.read', {})).status).toBe(403);
+    expect((await call('music.choose', { id: 'mine-1', chosen: true })).status).toBe(403);
+    expect((await call('music.playlists', {})).body.result).toEqual({ playlists: [] });
+    expect(
+      (await call('music.play', { playlistId: 'mine-1', albumUri: 'spotify:album:a0' })).body
+        .result,
+    ).toEqual({ result: 'no-song', note: 'Read again in Settings, then click' });
+    expect((await call('music.now', {})).body.result).toEqual({ playing: null });
+    expect((await call('music.cover', { albumUri: 'spotify:album:none' })).body.result).toEqual({
+      dataUrl: null,
+    });
+    expect((await call('music.disconnect', {})).body.result).toEqual({});
+    expect((await call('music.status', {})).body.result).toMatchObject({ connected: false });
   });
 });

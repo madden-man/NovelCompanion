@@ -166,7 +166,7 @@ export function stopLoopback(): void {
 }
 
 const escape = (s: string) =>
-  s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
 
 /** The small page the browser shows: plain words, no script, no remote asset. */
 export function returnPage(words: string): string {
