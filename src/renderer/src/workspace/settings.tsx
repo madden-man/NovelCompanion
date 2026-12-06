@@ -20,6 +20,7 @@ import type { Imprint } from '../../../shared/imprints';
 import { imprintCommand, plainNamesCommand } from '../../../shared/undoCommands';
 import { useCapabilities } from '../capabilities';
 import { PhoneKeySettings } from './phoneKey';
+import { MusicSettings } from './music/MusicSettings';
 import { RomanizationSystems } from './romanizationSystems';
 import {
   BibleVocabularySettings,
@@ -73,6 +74,7 @@ export function SettingsView() {
         </div>
       )}
       {can('phoneKey.status') && <PhoneKeySettings />}
+      <MusicSettings />
       <AppearanceSettings />
       {/* EX-7: the phone shows no key caps. */}
       {!phone && <ShortcutSettings />}

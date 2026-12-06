@@ -3,6 +3,7 @@ import { useStoryTime } from './storyTime';
 import { useStrandOptions } from './timeline/StoryTimeDialog';
 import { Ribbon } from './ribbon';
 import { YearDial } from './YearDial';
+import { MusicButton } from './music/MusicButton';
 
 /** The phone's dial (PH-29) reads the year range from here. */
 
@@ -63,6 +64,7 @@ export function TopBar(props: {
         >
           Desk
         </button>
+        <MusicButton />
       </div>
       <Ribbon />
     </section>

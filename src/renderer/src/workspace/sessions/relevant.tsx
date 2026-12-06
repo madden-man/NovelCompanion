@@ -23,6 +23,7 @@ import type { Sitting } from '../../../../shared/sittings';
 import { useCapabilities } from '../../capabilities';
 import './phone.css';
 import { keys } from '../../../../shared/shortcuts';
+import { DeskAlbum } from '../music/MusicButton';
 
 export type BriefInput = Request<'session.relevant'>['input'];
 
@@ -380,6 +381,7 @@ export function RelevantView({
           {showBookmark && (
             <p className="verse desk-bookmark" data-testid="bookmark">
               {bookmark}
+              <DeskAlbum />
             </p>
           )}
           {lastSitting && (
