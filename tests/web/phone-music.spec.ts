@@ -7,6 +7,7 @@ import {
   connectedAs,
   noReturnLine,
 } from '../../src/shared/domain/music/lines';
+import { MUSIC_TEST_ENV } from '../../src/shared/ipcMusic';
 import { PENDING_KEY } from '../../src/web/music';
 import {
   connectTo,
@@ -25,9 +26,6 @@ import { smallTargets } from './layout';
  * size (the `touch` project; WebKit cannot start on this Mac). The phone
  * reads no playlist, so the shelves the Mac read are seeded in the database.
  */
-/** `MUSIC_TEST_ENV` in `src/main/music/handlers.ts`, which this DOM typecheck does not compile. */
-const MUSIC_TEST_ENV = 'NOVEL_COMPANION_TEST_MUSIC';
-
 let db: WebDb;
 let server: WebServer;
 let store: Store;
@@ -127,7 +125,7 @@ function rpcChannels(page: Page): string[] {
 
 async function openMusic(page: Page): Promise<Locator> {
   await page.getByTestId('bible-menu-button').tap();
-  await page.getByTestId('phone-more').getByRole('button', { name: 'Music', exact: true }).tap();
+  await page.getByTestId('more-music').tap();
   const sheet = page.getByTestId('music-sheet');
   await expect(sheet).toBeVisible();
   await expect(page.getByTestId('bible-sheet')).toBeHidden();
@@ -204,6 +202,8 @@ test('MU-8 a row opens the grid, the tiles are 44px targets, Playlists goes back
   await expect(sheet).toBeHidden();
   await expect(page.getByTestId('bible-sheet')).toBeHidden();
   await expect(page.getByTestId('workspace')).toBeVisible();
+  // The row that opened it is gone: the focus goes to the bible menu.
+  await expect(page.getByTestId('bible-menu-button')).toBeFocused();
 });
 
 test('MU-8 PH-25 a cover shown once is answered from the read store without a request', async ({
@@ -432,6 +432,67 @@ test('MU-1 a sign-in that came back with no code names the redirect of the phone
   await expect(sheet.getByTestId('music-note')).toHaveText(noReturnLine(`${server.url}/`));
   await expect(sheet.getByTestId('music-connect')).toBeVisible();
   expect(await page.evaluate((k) => localStorage.getItem(k), PENDING_KEY)).toBeNull();
+});
+
+/** A sign-in kept in both storages, as Connect left it. */
+async function keepPending(page: Page, over: { back?: string; at?: number } = {}): Promise<void> {
+  await page.evaluate(
+    ({ key, pending }) => {
+      for (const s of [sessionStorage, localStorage]) s.setItem(key, JSON.stringify(pending));
+    },
+    {
+      key: PENDING_KEY,
+      pending: {
+        verifier: 'v'.repeat(86),
+        state: 'st-kept',
+        redirect: `${server.url}/`,
+        back: over.back ?? '#/people',
+        at: over.at ?? Date.now(),
+      },
+    },
+  );
+}
+
+test('MU-1 PH-30 an empty return noticed as the page loads opens the sheet, and back leaves the place in one step', async ({
+  page,
+}) => {
+  await setConnected(false);
+  await openFixture(page, server.url);
+  await keepPending(page, { at: Date.now() - 5000 });
+  await page.goto('about:blank');
+  await page.goto(`${server.url}/#/outline`);
+  const sheet = page.getByTestId('music-sheet');
+  await expect(sheet.getByTestId('music-note')).toHaveText(noReturnLine(`${server.url}/`));
+  await page.getByTestId('sheet-scrim').tap({ position: { x: 20, y: 20 } });
+  await expect(sheet).toBeHidden();
+  await expect(page.getByTestId('phone-outline')).toBeVisible();
+  await page.goBack();
+  await expect.poll(() => page.url()).toBe('about:blank');
+});
+
+test('MU-1 a return to Settings shows the line there and opens no sheet', async ({ page }) => {
+  await setConnected(false);
+  await openFixture(page, server.url);
+  await page.getByTestId('bible-menu-button').tap();
+  await page.getByTestId('phone-more').getByRole('button', { name: 'Settings' }).tap();
+  await expect(page.getByTestId('music-connect')).toBeVisible();
+  const settings = new URL(page.url()).hash;
+  await keepPending(page, { back: settings });
+  await page.goto(`${server.url}/?code=x&state=st-kept`);
+  await expect(page.getByTestId('music-account')).toHaveText(connectedAs('Tommy'));
+  expect(new URL(page.url()).hash).toBe(settings);
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('music-sheet')).toHaveCount(0);
+});
+
+test('MU-8 Disconnect on the phone disconnects both sides', async ({ page }) => {
+  await setConnected(true);
+  await openFixture(page, server.url);
+  await page.getByTestId('bible-menu-button').tap();
+  await page.getByTestId('phone-more').getByRole('button', { name: 'Settings' }).tap();
+  await page.getByTestId('music-disconnect').tap();
+  await expect(page.getByTestId('music-connect')).toBeVisible();
+  await expect.poll(() => store.db.collection('music_account').countDocuments()).toBe(0);
 });
 
 test('MU-8 Settings on the phone shows the Spotify row and no Playlists list', async ({ page }) => {

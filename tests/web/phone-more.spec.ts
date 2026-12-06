@@ -229,6 +229,7 @@ test('PH-35 PH-36 a tour of every More screen and section list: it renders, one 
   expect(await smallTargets(page.getByTestId('music-sheet'))).toEqual([]);
   expect(await instructionLines(page.getByTestId('music-sheet'))).toEqual([]);
   await page.goBack();
+  await expect(page.getByTestId('music-sheet')).toBeHidden();
   // Every section list under All sections.
   await page.getByTestId('bible-menu-button').tap();
   const sections = await page.getByTestId('phone-sections').getByRole('button').allInnerTexts();

@@ -1,18 +1,15 @@
 /*
- * A61 (MU-8): Music in the phone's sheet. Three columns and thumb targets
- * only; everything else comes from music.css.
+ * A61 (MU-8): Music in the phone's sheet. Thumb targets only (the three
+ * columns are the panel's own); everything else comes from music.css.
  */
-:root[data-phone] .ph-music .music-grid[data-columns='3'] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 :root[data-phone] .ph-music .music-tile {
   min-width: var(--ph-target);
   min-height: var(--ph-target);
 }
 :root[data-phone] .ph-music .music-strip > img,
 :root[data-phone] .ph-music .music-strip > span {
-  min-width: 24px;
-  min-height: 24px;
+  min-width: var(--space-5);
+  min-height: var(--space-5);
 }
 :root[data-phone] .ph-music .music-playlist,
 :root[data-phone] .ph-music .music-back,

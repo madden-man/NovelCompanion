@@ -7,11 +7,11 @@ import { ACCOUNTS, CLIENT_ID, SCOPES } from './spotify';
  * (`crypto.getRandomValues`), `subtle` digests (`crypto.subtle`).
  */
 
-export type FillRandom = (bytes: Uint8Array) => Uint8Array;
+export type FillRandom = (bytes: Uint8Array<ArrayBuffer>) => Uint8Array;
 
 /** What PKCE needs of `crypto.subtle`. */
 export interface Digest {
-  digest(algorithm: 'SHA-256', data: Uint8Array): Promise<ArrayBuffer>;
+  digest(algorithm: 'SHA-256', data: Uint8Array<ArrayBuffer>): Promise<ArrayBuffer>;
 }
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';

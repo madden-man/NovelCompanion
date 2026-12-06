@@ -35,6 +35,7 @@ interface MusicWeb {
     go: (href: string) => void;
     visible: () => boolean;
     now: () => number;
+    later: (fn: () => void, ms: number) => void;
   };
   startConnect(): Promise<void>;
   takeReturn(): { code?: string; state?: string; error?: string } | null;
@@ -68,6 +69,8 @@ let local = memory();
 let now = 1_000_000;
 const replace = vi.fn();
 const go = vi.fn();
+/** The wake's three-minute timers, run by hand. */
+let timers: { fn: () => void; ms: number }[] = [];
 
 beforeAll(async () => {
   (globalThis as Record<string, unknown>).window = {
@@ -90,6 +93,7 @@ beforeEach(() => {
     go,
     visible: () => true,
     now: () => now,
+    later: (fn: () => void, ms: number) => void timers.push({ fn, ms }),
   });
   state.setMusic({ outcome: null, playNote: null, asked: null, connectNote: null });
   // Whatever else the state asks (a reload after a return) answers nothing much.
@@ -106,6 +110,7 @@ afterEach(() => {
   invoke.mockReset();
   replace.mockReset();
   go.mockReset();
+  timers = [];
 });
 
 const pending = (over: Partial<Pending> = {}): Pending => ({
@@ -171,7 +176,15 @@ describe('MU-1 the phone signs in by leaving for Spotify', () => {
     now += 10_000;
     expect(web.cameBackEmpty()).toBeNull();
     answer('music.finish', { outcome: 'connected', name: 'Tommy' });
-    await web.finishReturn({ code: 'c-1', state: 'st-1' });
+    expect(await web.finishReturn({ code: 'c-1', state: 'st-1' })).toBe('connected');
+  });
+
+  test('MU-1 takeReturn leaves an address with a code of its own alone when no sign-in is under way', () => {
+    web.page.href = () => 'https://nc.example/?code=not-spotify#/people';
+    expect(web.takeReturn()).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+    web.page.href = () => 'https://nc.example/?error=other#/people';
+    expect(web.takeReturn()).toBeNull();
   });
 
   test('MU-1 takeReturn reads a refusal; with no code and no error it is null and the address stays', () => {
@@ -293,6 +306,53 @@ describe('MU-5 the wake on the phone', () => {
     now += web.WAKE_MS - 1;
     await web.playWaiting();
     expect(plays).toHaveBeenCalledTimes(1);
+    expect(state.music().asked).toBeNull();
+    expect(state.music().playNote).toBe(OPEN_SPOTIFY_PHONE);
+  });
+
+  test('MU-5 two comings back at once play the waiting tap once', async () => {
+    const plays = vi.fn();
+    answer('music.play', () => {
+      plays();
+      return { result: 'playing', note: null };
+    });
+    state.setMusic({ asked: ALBUM.albumUri });
+    web.wakeSpotify(PLAYLIST, ALBUM);
+    await Promise.all([web.playWaiting(), web.playWaiting()]);
+    expect(plays).toHaveBeenCalledTimes(1);
+  });
+
+  test('MU-5 a tap made since, or one that already plays, lets the waiting tap go', async () => {
+    const plays = vi.fn();
+    answer('music.play', () => {
+      plays();
+      return { result: 'playing', note: null };
+    });
+    state.setMusic({ asked: ALBUM.albumUri });
+    web.wakeSpotify(PLAYLIST, ALBUM);
+    state.setMusic({ asked: 'spotify:album:other' });
+    await web.playWaiting();
+    expect(plays).not.toHaveBeenCalled();
+    expect(web.isWaiting()).toBe(false);
+    state.setMusic({ asked: ALBUM.albumUri });
+    web.wakeSpotify(PLAYLIST, ALBUM);
+    state.setMusic({ asked: null });
+    await web.playWaiting();
+    expect(plays).not.toHaveBeenCalled();
+  });
+
+  test('MU-5 a page that never left lets the tap go after three minutes, and only that tap', () => {
+    state.setMusic({ asked: ALBUM.albumUri });
+    web.wakeSpotify(PLAYLIST, ALBUM);
+    expect(timers.map((t) => t.ms)).toEqual([web.WAKE_MS]);
+    const first = timers[0];
+    // A second tap woke Spotify again: the first timer leaves it be.
+    web.wakeSpotify(PLAYLIST, ALBUM);
+    first?.fn();
+    expect(web.isWaiting()).toBe(true);
+    expect(state.music().playNote).toBe(OPENING_SPOTIFY_PHONE);
+    timers[1]?.fn();
+    expect(web.isWaiting()).toBe(false);
     expect(state.music().asked).toBeNull();
     expect(state.music().playNote).toBe(OPEN_SPOTIFY_PHONE);
   });

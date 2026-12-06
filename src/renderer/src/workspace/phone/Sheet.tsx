@@ -57,7 +57,11 @@ function OpenSheet(props: {
     return () => {
       document.removeEventListener('keydown', onKey);
       document.documentElement.removeAttribute('data-sheet');
-      before?.focus?.({ preventScroll: true });
+      // An opener that is gone (a row of More) gives the focus to the bible menu instead.
+      const back = before?.isConnected
+        ? before
+        : document.querySelector<HTMLElement>('[data-testid="bible-menu-button"]');
+      back?.focus?.({ preventScroll: true });
     };
   }, [onClose]);
 

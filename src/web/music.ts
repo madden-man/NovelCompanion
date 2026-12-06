@@ -10,11 +10,13 @@ import type { MusicOutcome } from '../shared/domain/music/lines';
 import { playlistUri } from '../shared/domain/music/spotify';
 import type { PlaylistWire, ShelfAlbumWire } from '../shared/ipcMusic';
 import { call } from '../renderer/src/api';
+import { reveal } from '../renderer/src/workspace/phone/musicReveal';
 import {
   clearAsked,
   load,
   play,
   setConnectStarter,
+  music,
   setMusic,
   setNoDeviceStarter,
   setOutcome,
@@ -75,8 +77,9 @@ export const page = {
   go: (href: string): void => globalThis.location.assign(href),
   visible: (): boolean => globalThis.document.visibilityState === 'visible',
   now: (): number => Date.now(),
-  random: ((bytes: Uint8Array) => globalThis.crypto.getRandomValues(bytes)) as FillRandom,
-  subtle: (): Digest => globalThis.crypto.subtle as unknown as Digest,
+  later: (fn: () => void, ms: number): void => void globalThis.setTimeout(fn, ms),
+  random: ((bytes) => globalThis.crypto.getRandomValues(bytes)) satisfies FillRandom,
+  subtle: (): Digest => globalThis.crypto.subtle,
   /** The phone key is kept, so the function may be called. */
   ready: (): boolean => true,
 };
@@ -128,6 +131,8 @@ export async function startConnect(): Promise<void> {
     back: page.hash() || '#/',
     at: page.now(),
   };
+  // Built first: a sign-in that cannot start keeps nothing that later reads as no return.
+  const url = await buildAuthUrl({ ...pending, subtle: page.subtle() });
   for (const s of stores()) {
     try {
       s.setItem(PENDING_KEY, JSON.stringify(pending));
@@ -135,7 +140,7 @@ export async function startConnect(): Promise<void> {
       // A storage that refuses keeps nothing; the other may.
     }
   }
-  page.go(await buildAuthUrl({ ...pending, subtle: page.subtle() }));
+  page.go(url);
 }
 
 /** A return taken off the address and not finished yet: no empty return is noticed meanwhile. */
@@ -148,32 +153,11 @@ export function takeReturn(): Return | null {
   const error = url.searchParams.get('error') ?? undefined;
   if (!code && !error) return null;
   const state = url.searchParams.get('state') ?? undefined;
+  // Not Spotify's: an address with a code of its own and no sign-in under way is left alone.
+  if (!state && !readPending()) return null;
   page.replace(`${url.pathname}${readPending()?.back ?? (url.hash || '#/')}`);
   held = true;
   return { code, state, error };
-}
-
-// The sheet opens on the line once a return is finished (FlowState shows its Settings).
-let revealing = false;
-const revealers = new Set<() => void>();
-
-function reveal(): void {
-  revealing = true;
-  for (const fn of [...revealers]) fn();
-}
-
-/** Called when a return asks to be shown, now if one already did. Returns the stop. */
-export function watchReveal(fn: () => void): () => void {
-  revealers.add(fn);
-  if (revealing) fn();
-  return () => revealers.delete(fn);
-}
-
-/** Whether a return asks to be shown; asking answers it. */
-export function takeReveal(): boolean {
-  const r = revealing;
-  revealing = false;
-  return r;
 }
 
 /**
@@ -202,9 +186,9 @@ export async function finishReturn(ret: Return): Promise<MusicOutcome> {
       outcome = 'refused';
     }
   }
+  // The sheet the reveal opens loads the account; a connect's own event loads it too.
   setOutcome(outcome);
   reveal();
-  void load({ read: false });
   return outcome;
 }
 
@@ -241,12 +225,25 @@ function noticeEmptyReturn(): void {
 
 // the wake (MU-5 on the phone)
 
-let waiting: { playlist: PlaylistWire; album: ShelfAlbumWire; at: number } | null = null;
+type Waiting = { playlist: PlaylistWire; album: ShelfAlbumWire; at: number };
+let waiting: Waiting | null = null;
+
+/** The wake ran out: the tap is let go, so the hush and the line never stay on. */
+function letGo(): void {
+  waiting = null;
+  clearAsked();
+  setPlayNote(OPEN_SPOTIFY_PHONE);
+}
 
 /** Spotify is not running: the tap is kept, Spotify is opened, and the tap plays on coming back. */
 export function wakeSpotify(playlist: PlaylistWire, album: ShelfAlbumWire): void {
-  waiting = { playlist, album, at: page.now() };
+  const w: Waiting = { playlist, album, at: page.now() };
+  waiting = w;
   setPlayNote(OPENING_SPOTIFY_PHONE);
+  // The page may never leave (no Spotify on the phone): three minutes on, the same tap goes.
+  page.later(() => {
+    if (waiting === w) letGo();
+  }, WAKE_MS);
   page.go(playlistUri(playlist.id));
 }
 
@@ -255,16 +252,14 @@ export async function playWaiting(): Promise<void> {
   const w = waiting;
   if (!w || !page.visible()) return;
   waiting = null;
+  // Another tile was tapped since, or this one already plays: nothing waits any more.
+  if (music().asked !== w.album.albumUri) return;
   if (page.now() - w.at > WAKE_MS) {
-    clearAsked();
-    setPlayNote(OPEN_SPOTIFY_PHONE);
+    letGo();
     return;
   }
   const r = await play(w.playlist, w.album, true);
-  if (r?.result === 'no-device') {
-    clearAsked();
-    setPlayNote(OPEN_SPOTIFY_PHONE);
-  }
+  if (r?.result === 'no-device') letGo();
 }
 
 /** Whether a tap waits on Spotify waking (for the tests). */

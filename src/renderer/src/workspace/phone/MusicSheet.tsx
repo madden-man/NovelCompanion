@@ -3,9 +3,9 @@ import { AlbumChapters } from '../music/AlbumChapters';
 import { useMusicPoll } from '../music/MusicButton';
 import { MusicPanel } from '../music/MusicPanel';
 import { closeMusic, load, music, openMusic, useMusic } from '../music/state';
-import { takeReveal, watchReveal } from '../../../../web/music';
 import { usePhoneNav } from './nav';
 import { PhoneSheet } from './Sheet';
+import { takeReveal, watchReveal } from './musicReveal';
 import './phoneMusic.css';
 
 /**
@@ -34,13 +34,18 @@ export function MusicSheet() {
   }, [showing]);
 
   // A return asks to be shown: the sheet opens on its line, unless Settings is showing it.
+  // Two frames on, as FlowState's `afterMount`: the nav's first history entry is written first.
   useEffect(
     () =>
       watchReveal(() => {
         if (!takeReveal()) return;
-        const top = nav.top;
-        if (top?.kind === 'screen' && top.screen === 'settings') return;
-        nav.openSheet('music');
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            const top = nav.top;
+            if (top?.kind === 'screen' && top.screen === 'settings') return;
+            nav.openSheet('music');
+          }),
+        );
       }),
     [nav],
   );
