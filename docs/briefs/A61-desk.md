@@ -56,3 +56,5 @@ Run `tests/e2e/year.spec.ts`, `settings.spec.ts` and `session.spec.ts` too, sinc
 **The transport:** `CACHE_FIRST_CHANNELS = ['music.cover']` exported from `src/web/transport.ts`; a kept cover is answered with no request and never flagged for refresh; a kept `{ dataUrl: null }` is asked again; `music.play`, `music.finish` and `music.disconnect` are never stored.
 
 **The e2e model:** `tests/e2e/music-core.spec.ts` connects through the seam and seeds the fake; copy its connect helper rather than writing another.
+
+**Changes after the core's fix round:** `music.play`'s `note` on a `refused` result is the SPEC line with the status in brackets; never pass it through `plainError` (NF-3's mapper would replace it); show it as it is. `music.now` is never stored by the phone. A stored cover older than 30 days is asked again (`CACHE_FIRST_MAX_AGE_MS` in `src/web/transport.ts`; `CACHE_FIRST_CHANNELS` and `isCacheFirst` in `src/web/readStore.ts`). `SPOTIFY_REFUSED_LINE` in `lines.ts` is `ApiError`'s neutral default. On the function `no-song` answers `NO_SONG_LINE_PHONE` ("Read again in Settings on the Mac, then tap").
