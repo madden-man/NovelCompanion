@@ -27,6 +27,7 @@ export default defineConfig({
         '**/phone-tree.spec.ts',
         '**/phone-outline.spec.ts',
         '**/phone-more.spec.ts',
+        '**/phone-music.spec.ts',
       ],
       use: {
         browserName: 'chromium',

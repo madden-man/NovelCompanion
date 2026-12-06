@@ -223,6 +223,12 @@ test('PH-35 PH-36 a tour of every More screen and section list: it renders, one 
   expect(await instructionLines(changes)).toEqual([]);
   await page.goBack();
   await expect(changes).toBeHidden();
+  // A61 (MU-8): Music, the More row that opens a sheet.
+  await page.getByTestId('bible-menu-button').tap();
+  await page.getByTestId('phone-more').getByRole('button', { name: 'Music', exact: true }).tap();
+  expect(await smallTargets(page.getByTestId('music-sheet'))).toEqual([]);
+  expect(await instructionLines(page.getByTestId('music-sheet'))).toEqual([]);
+  await page.goBack();
   // Every section list under All sections.
   await page.getByTestId('bible-menu-button').tap();
   const sections = await page.getByTestId('phone-sections').getByRole('button').allInnerTexts();
