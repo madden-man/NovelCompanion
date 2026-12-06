@@ -342,8 +342,16 @@ test('MU-4 Music in the top bar opens the popover on the list of chosen playlist
   await expect(tiles.first()).toHaveCSS('border-radius', '6px');
   await expect(tiles.first().locator('img')).toHaveCount(1);
   await expect(popover().getByTestId('music-back')).toHaveText('Playlists');
+  // The focus follows the screens: the way back as the grid opens, the row again on the list.
+  await expect(popover().getByTestId('music-back')).toBeFocused();
   await popover().getByTestId('music-back').click();
   await expect(list).toBeVisible();
+  await expect(rows.nth(1)).toBeFocused();
+  // Escape from a field elsewhere on the page is that field's, never Music's.
+  await page.getByRole('searchbox', { name: 'Search the bible' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(popover()).toBeVisible();
+  await music().focus();
   await closeMusic();
 });
 
@@ -397,6 +405,7 @@ test('MU-5 a tile plays: aria-pressed, the ring, the small cover in the bar, the
 test('MU-5 a refusal shows one plain line and draws nothing', async () => {
   await invoke('test.music', { spotify: { ...FAKE, play: 'not-premium' } });
   await openGrid('p-walk');
+  await watchMotion();
   await tile('spotify:album:w2').click();
   await expect(popover().getByTestId('music-play-note')).toHaveText(NOT_PREMIUM_LINE);
   await expect(popover().getByTestId('music-play-note')).toHaveAttribute('role', 'status');
@@ -406,7 +415,7 @@ test('MU-5 a refusal shows one plain line and draws nothing', async () => {
   await expect(page.getByTestId('top-music-cover')).toHaveAccessibleName(
     'Album w1, chapters with this album',
   );
-  await expect(page.locator('.music-fly')).toHaveCount(0);
+  expect(await animated()).not.toContain('music-fly');
   await closeMusic();
 });
 
@@ -424,7 +433,7 @@ test('MU-5 the other tiles hush while the click waits and come back', async () =
   });
   await expect(popover().getByTestId('music-grid')).not.toHaveClass(/\bhush\b/);
   await expect(cellOf('spotify:album:w0')).toHaveCSS('opacity', '1');
-  await expect(popover().getByTestId('music-play-note')).toHaveCount(0);
+  await expect(popover().getByTestId('music-play-note')).toHaveText('');
   await expect(cellOf('spotify:album:w1').getByTestId('music-ring')).toHaveCount(0);
   await closeMusic();
 });
@@ -475,6 +484,7 @@ test('MU-7 the first album heard while a chapter is picked is written once, show
   await desk.click();
   const chapters = popover().getByTestId('music-album-chapters');
   await expect(chapters).toBeVisible();
+  await expect(chapters.getByTestId('music-album-back')).toBeFocused();
   await expect(chapters.getByTestId('music-album-name')).toHaveCSS(
     'color',
     await token(chapters, '--ink-2'),
@@ -485,6 +495,11 @@ test('MU-7 the first album heard while a chapter is picked is written once, show
   // Music at the head goes back to the panel.
   await chapters.getByTestId('music-album-back').click();
   await expect(popover().getByTestId('music-list')).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.activeElement?.closest('[data-testid="music-popover"]') !== null,
+    ),
+  ).toBe(true);
   await closeMusic();
   // The small cover opens the same list; a row opens the chapter and closes Music.
   await page.getByTestId('top-music-cover').click();
@@ -510,6 +525,35 @@ test('MU-7 the first album heard while a chapter is picked is written once, show
   await page.getByTestId('top-music-cover').click();
   await expect(popover().getByTestId('music-album-chapters')).toContainText(NO_CHAPTER_HEARD);
   await closeMusic();
+});
+
+test('MU-5 an answer that lands after the grid has gone flies nothing later', async () => {
+  // The chapter has its own album, so the small cover shows that one, not what plays.
+  await page
+    .getByTestId('top-writing')
+    .selectOption({ label: "Chapter 1: The Archivist's Door, present (2075)" });
+  await expect(page.getByTestId('top-music-cover')).toHaveAccessibleName(
+    'Elsewhere, chapters with this album',
+  );
+  // Spotify wakes slowly; Music closes before it answers.
+  await invoke('test.music', { spotify: { ...FAKE, devices: [], playAfterWake: true } });
+  await openGrid('p-walk');
+  await tile('spotify:album:w6').click();
+  await closeMusic();
+  await expect
+    .poll(async () => (await invoke('music.now', {})).playing?.albumUri ?? null, {
+      timeout: 15_000,
+    })
+    .toBe('spotify:album:w6');
+  await page.waitForTimeout(300);
+  await watchMotion();
+  await openGrid('p-walk');
+  await expect(tile('spotify:album:w6')).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(500);
+  expect(await animated()).not.toContain('music-fly');
+  await expect(page.getByTestId('top-music-cover')).not.toHaveAttribute('data-landing');
+  await closeMusic();
+  await page.getByTestId('top-writing').selectOption('');
 });
 
 test('MU-5 reduced motion still lands every state', async () => {
@@ -563,6 +607,7 @@ test('MU-5 reduced motion still lands every state', async () => {
 
 test('MU-11 the popover and the group read in all six themes', async () => {
   const root = page.locator('html');
+  const seen: Record<string, { surface: string; ink: string }> = {};
   for (const imprint of ['saga', 'fantasy', 'poetry']) {
     for (const theme of ['light', 'dark']) {
       await page.evaluate(
@@ -578,7 +623,11 @@ test('MU-11 the popover and the group read in all six themes', async () => {
       await openMusic();
       const list = popover().getByTestId('music-list');
       await expect(list).toBeVisible();
-      await expect(popover()).toHaveCSS('background-color', await bg(root, '--surface'));
+      const surface = await bg(root, '--surface');
+      seen[`${imprint}-${theme}`] = { surface, ink };
+      await expect(popover()).toHaveCSS('background-color', surface);
+      await expect(popover()).toHaveCSS('border-top-color', await token(root, '--line'));
+      expect(await popover().evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
       const name = list.getByTestId('music-playlist').first().locator('.title');
       await expect(name).toHaveCSS('color', ink);
       for (const img of await list.locator('.music-strip img').all()) {
@@ -609,6 +658,15 @@ test('MU-11 the popover and the group read in all six themes', async () => {
     document.documentElement.setAttribute('data-imprint', 'saga');
     document.documentElement.removeAttribute('data-theme');
   });
+  // The six themes really were six: light differs from dark, and the imprints from each other.
+  for (const imprint of ['saga', 'fantasy', 'poetry']) {
+    expect(seen[`${imprint}-light`]!.surface).not.toBe(seen[`${imprint}-dark`]!.surface);
+    expect(seen[`${imprint}-light`]!.ink).not.toBe(seen[`${imprint}-dark`]!.ink);
+  }
+  for (const theme of ['light', 'dark']) {
+    const surfaces = ['saga', 'fantasy', 'poetry'].map((i) => seen[`${i}-${theme}`]!.surface);
+    expect(new Set(surfaces).size).toBe(3);
+  }
 });
 
 test('MU-4 with no chosen playlist the list says so in one sentence', async () => {

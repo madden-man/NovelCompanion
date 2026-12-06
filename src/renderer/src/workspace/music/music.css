@@ -290,7 +290,7 @@
 .music-chapter {
   appearance: none;
   margin: 0;
-  padding: var(--space-2);
+  padding: var(--space-3) var(--space-2);
   border: 0;
   border-top: 1px solid var(--line);
   background: transparent;
@@ -304,6 +304,23 @@
 .music-chapter:hover {
   background: var(--surface-2);
   color: var(--accent);
+}
+/* EX-9: the press darkens the fill by ink (lightens it at night). */
+.music-chapter:active {
+  background: color-mix(in oklab, var(--ink) 6%, var(--surface-2));
+}
+/* A cover fills its button, so the press is a wash of ink over it, as the app's press is. */
+.music-mini,
+.music-desk-album {
+  position: relative;
+}
+.music-mini:active::after,
+.music-desk-album:active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+  pointer-events: none;
 }
 
 /* the Spotify row and Settings */
@@ -346,10 +363,6 @@
 }
 .music-choose .music-quiet {
   margin: 0;
-}
-.music-choose .btn:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 /* the desk: the chapter's album beside the bookmark */

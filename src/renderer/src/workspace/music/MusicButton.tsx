@@ -60,6 +60,21 @@ export function useMusicPoll(): void {
     if (!connected) return;
     return startPoll(() => chapterId, writeHeard);
   }, [connected, chapterId]);
+
+  // Spotify said yes to a click whose tile is gone (Music closed, or back to the list): nothing
+  // will fly, so the click is let go now, and reopening the grid flies no cover nobody clicked.
+  const playingUri = s.playing?.albumUri;
+  const asked = s.asked;
+  useEffect(() => {
+    if (!playingUri || asked !== playingUri) return;
+    const f = requestAnimationFrame(() => {
+      const tile = document.querySelector(
+        `[data-testid="music-tile"][data-album="${CSS.escape(playingUri)}"]`,
+      );
+      if (!tile && !inFlight(playingUri) && music().asked === playingUri) clearAsked();
+    });
+    return () => cancelAnimationFrame(f);
+  }, [playingUri, asked]);
 }
 
 /**
@@ -87,16 +102,6 @@ export function MusicButton() {
 
   useMusicPoll();
 
-  // A new album on the small cover that no tile claimed (its grid was closed when Spotify answered) lands by itself.
-  const uri = mini.album?.albumUri;
-  useEffect(() => {
-    if (!uri) return;
-    const f = requestAnimationFrame(() => {
-      if (!inFlight(uri) && music().asked === uri) clearAsked();
-    });
-    return () => cancelAnimationFrame(f);
-  }, [uri]);
-
   // Under the bar, whatever the bar's height: measured before the popover paints.
   useLayoutEffect(() => {
     const bar = control.current?.closest('.ws-topbar');
@@ -111,9 +116,13 @@ export function MusicButton() {
       const t = e.target as Node;
       if (!pop.current?.contains(t) && !control.current?.contains(t)) closeMusic();
     };
-    // Escape closes it wherever the focus is (a screen inside it that went away leaves the focus on the page).
+    // Escape closes it from inside it, or from the page's body when a screen inside it went away;
+    // never from a field elsewhere on the page.
     const escape = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const active = document.activeElement;
+      const here = !active || active === document.body || !!control.current?.contains(active);
+      if (!here) return;
       e.preventDefault();
       closeMusic();
       button.current?.focus();

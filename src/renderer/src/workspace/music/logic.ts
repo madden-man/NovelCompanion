@@ -1,6 +1,12 @@
 import type { HeardAlbum } from '../../../../shared/musicMeta';
 import type { AlbumRef } from '../../../../shared/ipcMusic';
-import { outcomeLine } from '../../../../shared/domain/music/lines';
+import {
+  EXPIRED_LINE,
+  NO_SIGN_IN_LINE,
+  REFUSED_LINE,
+  outcomeLine,
+  portInUseLine,
+} from '../../../../shared/domain/music/lines';
 import type { MusicOutcome } from '../../../../shared/domain/music/lines';
 
 /**
@@ -42,7 +48,7 @@ export function chaptersWithAlbum(heard: readonly HeardAlbum[], albumUri: string
 export function coverQueue(
   fetchCover: (albumUri: string) => Promise<string | null>,
   limit = 4,
-): { ask(albumUri: string): Promise<string | null>; inFlight(): number; reset(): void } {
+): { ask(albumUri: string): Promise<string | null>; inFlight(): number } {
   const shared = new Map<string, Promise<string | null>>();
   const waiting: (() => void)[] = [];
   let running = 0;
@@ -73,25 +79,27 @@ export function coverQueue(
       return p;
     },
     inFlight: () => running,
-    reset() {
-      waiting.length = 0;
-      shared.clear();
-    },
   };
+}
+
+/** A line that says a refusal: Spotify refused or ended it, or the sign-in could not start. */
+function refusal(line: string): boolean {
+  if (line === REFUSED_LINE || line === EXPIRED_LINE || line === NO_SIGN_IN_LINE) return true;
+  const port = /^Port (\d+) /.exec(line);
+  return !!port && line === portInUseLine(Number(port[1]));
 }
 
 /**
  * The one plain line under the Spotify row (MU-1, MU-9): the outcome's line,
- * or what Connect answered when it could not start. A refusal (Spotify
- * refused the sign-in, ended the session, or the sign-in could not start)
- * reads in `critical-ink`.
+ * or what Connect answered when it could not start. Only a refusal reads in
+ * `critical-ink`; a sign-in already under way or a failed load is `ink-2`.
  */
 export function accountNote(
   outcome: MusicOutcome | null,
   redirect: string | null,
   connectNote: string | null,
 ): { text: string; refusal: boolean } {
-  if (connectNote) return { text: connectNote, refusal: true };
+  if (connectNote) return { text: connectNote, refusal: refusal(connectNote) };
   const text = outcomeLine(outcome, redirect ?? '');
   return { text, refusal: outcome === 'refused' || outcome === 'expired' };
 }

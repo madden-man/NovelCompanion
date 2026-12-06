@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { NO_CHAPTER_HEARD } from '../../../../shared/domain/music/lines';
 import type { AlbumRef } from '../../../../shared/ipcMusic';
 import { entryTitle } from '../../../../shared/schema';
@@ -6,6 +6,7 @@ import { Icon } from '../../icons';
 import { useChapterNumbers, useEntries } from '../data';
 import { useWorkspaceOpen } from '../Zh';
 import { EmptyState } from '../emptyState';
+import { focusPanelNext } from './MusicPanel';
 import { chaptersWithAlbum } from './logic';
 import { backToPanel, coverNear, useMusic } from './state';
 import './music.css';
@@ -27,6 +28,10 @@ export function AlbumChapters(props: { album: AlbumRef; onClose?: () => void }) 
     return c ? [{ h, c }] : [];
   });
   const src = s.covers[album.albumUri];
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    back.current?.focus();
+  }, []);
   useEffect(() => {
     if (!src) void coverNear(album.albumUri);
   }, [src, album.albumUri]);
@@ -34,9 +39,13 @@ export function AlbumChapters(props: { album: AlbumRef; onClose?: () => void }) 
     <div className="music-album stack tight" data-testid="music-album-chapters">
       <div className="music-grid-head">
         <button
+          ref={back}
           type="button"
           className="btn small music-back"
-          onClick={backToPanel}
+          onClick={() => {
+            focusPanelNext();
+            backToPanel();
+          }}
           data-testid="music-album-back"
         >
           <Icon name="back" />

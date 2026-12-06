@@ -84,6 +84,7 @@ export async function fly(tile: HTMLElement, albumUri: string): Promise<void> {
   let copy: HTMLImageElement | null = null;
   try {
     await frames();
+    if (typeof tile.animate !== 'function') return;
     const img = tile.querySelector('img');
     if (!img?.src || !tile.isConnected) return;
     const mini = [...document.querySelectorAll<HTMLElement>(MINI)].find(
@@ -120,6 +121,8 @@ export async function fly(tile: HTMLElement, albumUri: string): Promise<void> {
         ];
     const run = copy.animate(keys, { duration: SLOW_MS, easing: settle(aim), fill: 'forwards' });
     await run.finished.catch(() => undefined);
+  } catch {
+    // A flight that cannot run is skipped; the state has landed already.
   } finally {
     copy?.remove();
     // A later click's flight owns it now; leave it be.
@@ -129,36 +132,44 @@ export async function fly(tile: HTMLElement, albumUri: string): Promise<void> {
 
 // the deal
 
-/** The strip's covers as they stood when the row was clicked, for the grid to take over. */
-let dealt: { id: string; rects: DOMRect[] } | null = null;
+/** The strip's covers as they stood when the row was clicked, by album, for the grid to take over. */
+let dealt: { id: string; covers: { uri: string; rect: DOMRect }[] } | null = null;
 
-/** A playlist row clicked: remember where its strip's six covers were. */
+/** A playlist row clicked: remember where its strip's six covers were, and which album each is. */
 export function deal(row: HTMLElement, id: string): void {
   dealt = still()
     ? null
     : {
         id,
-        rects: [...row.querySelectorAll<HTMLElement>('[data-strip-cell]')]
+        covers: [...row.querySelectorAll<HTMLElement>('[data-strip-cell]')]
           .slice(0, STRIP)
-          .map((c) => c.getBoundingClientRect()),
+          .flatMap((c) => {
+            const uri = c.dataset.stripCell ?? '';
+            return uri ? [{ uri, rect: c.getBoundingClientRect() }] : [];
+          }),
       };
 }
 
+export type Dealt = { uri: string; rect: DOMRect }[];
+
 /** The grid's first render takes the strip it was opened from (once; Playlists and back opens it plain). */
-export function takeDeal(id: string): DOMRect[] | null {
+export function takeDeal(id: string): Dealt | null {
   const d = dealt;
   dealt = null;
-  return d && d.id === id ? d.rects : null;
+  return d && d.id === id ? d.covers : null;
 }
 
-/** Before the grid is painted: each of the first tiles starts where its strip cover was and travels to its place. */
-export function dealInto(tiles: HTMLElement[], rects: DOMRect[]): void {
+/**
+ * Before the grid is painted: each tile whose album was in the strip starts
+ * where its strip cover was and travels to its place, paired by album.
+ */
+export function dealInto(cells: HTMLElement[], covers: Dealt): void {
   if (still()) return;
-  rects.forEach((a, i) => {
-    const t = tiles[i];
-    if (!t) return;
+  for (const { uri, rect: a } of covers) {
+    const t = cells.find((c) => c.querySelector(`[data-album="${CSS.escape(uri)}"]`));
+    if (!t || typeof t.animate !== 'function') continue;
     const b = t.getBoundingClientRect();
-    if (!b.width || !b.height) return;
+    if (!b.width || !b.height) continue;
     t.animate(
       [
         {
@@ -169,5 +180,5 @@ export function dealInto(tiles: HTMLElement[], rects: DOMRect[]): void {
       ],
       { duration: SLOW_MS, easing: EASE },
     );
-  });
+  }
 }

@@ -75,7 +75,7 @@ export function Tile(props: { playlist: PlaylistWire; album: ShelfAlbumWire; pre
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [src, album.albumUri, album.hasCover]);
+  }, [src, album.albumUri]);
 
   return (
     <div

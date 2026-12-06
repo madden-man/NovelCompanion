@@ -136,7 +136,11 @@ function listen(): void {
 
 /** Whether this client may read playlists (a desk channel); set by the latest `load`. */
 let canRead = false;
-/** The chapters this load asked `music.heard` for, so each is asked once. */
+/**
+ * The chapters `music.heard` was asked for since the last `load()`: each is
+ * asked once until `load()` runs again, which empties it (a chapter `heard`
+ * already holds is never asked).
+ */
 let heardAsked = new Set<string>();
 
 async function loadShelf(playlistId: string): Promise<void> {
@@ -244,7 +248,8 @@ export async function disconnect(): Promise<void> {
 
 /** A tick in Settings: a newly ticked playlist is read at once in main; unticking keeps its covers. */
 export async function choose(id: string, on: boolean): Promise<void> {
-  // The tick shows at once; main's answer follows.
+  // The tick shows at once; main's answer follows, and a refusal puts it back.
+  const before = state.playlists;
   setMusic({
     playlists: state.playlists?.map((p) => (p.id === id ? { ...p, chosen: on } : p)) ?? null,
   });
@@ -253,7 +258,7 @@ export async function choose(id: string, on: boolean): Promise<void> {
     setMusic({ playlists, readNote: on ? null : state.readNote });
     if (on) await loadShelf(id);
   } catch (e) {
-    setMusic({ readNote: plainError(e) });
+    setMusic({ playlists: before, readNote: plainError(e) });
   }
 }
 
@@ -360,7 +365,10 @@ export async function play(
     return null;
   }
   if (r.result === 'playing') {
-    const same = state.playing?.albumUri === album.albumUri && state.playingFrom === playlist.id;
+    // The poll may have seen it with no playlist: that is the same album playing.
+    const same =
+      state.playing?.albumUri === album.albumUri &&
+      (state.playingFrom === playlist.id || state.playingFrom === null);
     setMusic({
       playingFrom: playlist.id,
       playing: { albumUri: album.albumUri, album: album.album, artist: album.artist },
@@ -428,30 +436,28 @@ export async function noteHeard(
 
 /**
  * The poll: at once and every 20 s while the window is visible and the
- * account connected; nothing while hidden. Returns its stop.
+ * account connected. Hidden, the interval stops; visible again, it looks at
+ * once and starts again. Returns its stop.
  */
 export function startPoll(
   chapterId: () => string | null | undefined,
   write?: HeardWrite,
 ): () => void {
+  let t: ReturnType<typeof setInterval> | undefined;
   const look = () => {
-    if (document.visibilityState === 'visible' && state.status?.connected) {
-      void pollOnce(chapterId(), write);
-    }
+    if (state.status?.connected) void pollOnce(chapterId(), write);
   };
-  look();
-  const t = setInterval(look, POLL_MS);
-  document.addEventListener('visibilitychange', look);
+  const run = () => {
+    clearInterval(t);
+    t = undefined;
+    if (document.visibilityState !== 'visible') return;
+    look();
+    t = setInterval(look, POLL_MS);
+  };
+  run();
+  document.addEventListener('visibilitychange', run);
   return () => {
     clearInterval(t);
-    document.removeEventListener('visibilitychange', look);
+    document.removeEventListener('visibilitychange', run);
   };
-}
-
-/** Tests and a bible switch: start afresh. */
-export function resetMusic(): void {
-  queue.reset();
-  heardAsked = new Set();
-  state = EMPTY;
-  for (const fn of [...listeners]) fn();
 }
