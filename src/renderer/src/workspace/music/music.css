@@ -6,7 +6,7 @@
  * prefers-reduced-motion.
  */
 
-/* ---- the top bar ---- */
+/* the top bar */
 .music-control {
   position: relative;
   display: flex;
@@ -49,7 +49,7 @@
   visibility: hidden;
 }
 
-/* ---- the popover: under the bar, right-aligned to the control ---- */
+/* the popover: under the bar, right-aligned to the control */
 .music-pop {
   position: absolute;
   top: calc(100% + var(--space-2));
@@ -71,7 +71,7 @@
   font-weight: 400;
 }
 
-/* ---- the panel ---- */
+/* the panel */
 .music-panel p {
   margin: 0;
 }
@@ -152,7 +152,7 @@
   opacity: 1;
 }
 
-/* ---- the grid ---- */
+/* the grid */
 .music-grid-head {
   display: flex;
   align-items: center;
@@ -274,7 +274,7 @@
   opacity: 1;
 }
 
-/* ---- Chapters with this album ---- */
+/* Chapters with this album */
 .music-album-head {
   display: flex;
   align-items: center;
@@ -306,7 +306,7 @@
   color: var(--accent);
 }
 
-/* ---- the Spotify row and Settings ---- */
+/* the Spotify row and Settings */
 .music-row {
   flex-wrap: wrap;
   align-items: center;
@@ -352,7 +352,7 @@
   cursor: default;
 }
 
-/* ---- the desk: the chapter's album beside the bookmark ---- */
+/* the desk: the chapter's album beside the bookmark */
 .music-desk-album {
   width: 32px;
   height: 32px;

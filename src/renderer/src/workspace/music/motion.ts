@@ -28,7 +28,7 @@ function settle(el: Element): string {
   return getComputedStyle(el).getPropertyValue('--settle').trim() || EASE;
 }
 
-// ---- the hush ----
+// the hush
 
 let hushedAt = 0;
 let lifting: ReturnType<typeof setTimeout> | undefined;
@@ -60,7 +60,7 @@ export function unhush(now = false): void {
   lifting = setTimeout(() => setMusic({ hushed: null }), left);
 }
 
-// ---- the flight ----
+// the flight
 
 /** Where a small cover sits for an album, and the Music word (the phone may place its own). */
 const MINI = '[data-music-mini]';
@@ -127,7 +127,7 @@ export async function fly(tile: HTMLElement, albumUri: string): Promise<void> {
   }
 }
 
-// ---- the deal ----
+// the deal
 
 /** The strip's covers as they stood when the row was clicked, for the grid to take over. */
 let dealt: { id: string; rects: DOMRect[] } | null = null;

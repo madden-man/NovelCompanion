@@ -98,7 +98,7 @@ export function useMusic(): MusicState {
   return useSyncExternalStore(subscribe, music);
 }
 
-// ---- the events ----
+// the events
 
 let listening = false;
 function listen(): void {
@@ -132,7 +132,7 @@ function listen(): void {
   });
 }
 
-// ---- loading ----
+// loading
 
 /** Whether this client may read playlists (a desk channel); set by the latest `load`. */
 let canRead = false;
@@ -194,7 +194,7 @@ export async function load(opts: { read?: boolean; once?: boolean } = {}): Promi
   }
 }
 
-// ---- the account ----
+// the account
 
 type ConnectStarter = () => Promise<void>;
 
@@ -240,7 +240,7 @@ export async function disconnect(): Promise<void> {
   }
 }
 
-// ---- the playlists (the desk) ----
+// the playlists (the desk)
 
 /** A tick in Settings: a newly ticked playlist is read at once in main; unticking keeps its covers. */
 export async function choose(id: string, on: boolean): Promise<void> {
@@ -274,7 +274,7 @@ export function open(playlistId: string | null): void {
   if (playlistId && !state.shelves[playlistId]) void loadShelf(playlistId);
 }
 
-// ---- the popover ----
+// the popover
 
 /** Music: the popover on the list (FlowState's tapMusic). */
 export function openMusic(opts: { read?: boolean } = {}): void {
@@ -296,7 +296,7 @@ export function backToPanel(): void {
   setMusic({ albumFor: null });
 }
 
-// ---- the covers ----
+// the covers
 
 const queue = coverQueue(async (albumUri) => {
   const { dataUrl } = await call('music.cover', { albumUri });
@@ -314,7 +314,7 @@ export async function coverNear(albumUri: string): Promise<string | null> {
   return url;
 }
 
-// ---- playing ----
+// playing
 
 type Played = Response<'music.play'>;
 type NoDevice = (playlist: PlaylistWire, album: ShelfAlbumWire) => void;
@@ -376,7 +376,7 @@ export async function play(
   return r;
 }
 
-// ---- what is playing (MU-6) ----
+// what is playing (MU-6)
 
 /** How often what is playing is read while the window is in front and connected. */
 export const POLL_MS = 20_000;
