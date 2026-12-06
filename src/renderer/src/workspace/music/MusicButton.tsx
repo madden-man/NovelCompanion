@@ -1,0 +1,180 @@
+import { useEffect, useId, useRef } from 'react';
+import { useCapabilities } from '../../capabilities';
+import { Icon } from '../../icons';
+import { useStoryTime } from '../storyTime';
+import { AlbumChapters } from './AlbumChapters';
+import { MusicPanel } from './MusicPanel';
+import { smallCoverAlbum } from './logic';
+import { inFlight } from './motion';
+import {
+  clearAsked,
+  closeMusic,
+  coverNear,
+  load,
+  music,
+  openMusic,
+  showAlbum,
+  startPoll,
+  useMusic,
+} from './state';
+import './music.css';
+
+/**
+ * The small cover (MU-4, MU-6, MU-7): the chapter being written's album,
+ * else what is playing. A cover a click is sending here waits unseen until
+ * the copy lands. Clicking it opens Chapters with this album.
+ */
+export function useSmallCover() {
+  const s = useMusic();
+  const story = useStoryTime();
+  const album = smallCoverAlbum(s.heard, story.time?.chapterId, s.playing);
+  const uri = album?.albumUri;
+  const src = uri ? s.covers[uri] : undefined;
+  useEffect(() => {
+    if (uri && !src) void coverNear(uri);
+  }, [uri, src]);
+  const landing = !!uri && (s.flying === uri || (s.asked === uri && s.playing?.albumUri === uri));
+  return { album, src, landing };
+}
+
+/**
+ * A61 (MU-4, MU-6): Music in the top bar, after Desk, the small cover beside
+ * it, and the popover under the bar holding the panel or Chapters with this
+ * album. Escape, a click away, or Music again closes it. While the account
+ * is connected and the window in front, what is playing is read at once and
+ * every 20 s.
+ */
+export function MusicButton() {
+  const s = useMusic();
+  const can = useCapabilities();
+  const story = useStoryTime();
+  const chapterId = story.time?.chapterId ?? null;
+  const button = useRef<HTMLButtonElement>(null);
+  const control = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const popId = useId();
+  const mini = useSmallCover();
+  const connected = !!s.status?.connected;
+
+  useEffect(() => {
+    void load({ read: can('music.read') });
+    return () => closeMusic();
+    // Once per workspace: a bible switch mounts it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!connected) return;
+    return startPoll(() => chapterId);
+  }, [connected, chapterId]);
+
+  // A new album on the small cover that no tile claimed (its grid was closed when Spotify answered) lands by itself.
+  const uri = mini.album?.albumUri;
+  useEffect(() => {
+    if (!uri) return;
+    const f = requestAnimationFrame(() => {
+      if (!inFlight(uri) && music().asked === uri) clearAsked();
+    });
+    return () => cancelAnimationFrame(f);
+  }, [uri]);
+
+  useEffect(() => {
+    if (!s.open) return;
+    const away = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!pop.current?.contains(t) && !control.current?.contains(t)) closeMusic();
+    };
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [s.open]);
+
+  const close = () => {
+    closeMusic();
+    button.current?.focus();
+  };
+
+  return (
+    <div
+      ref={control}
+      className="music-control"
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !s.open) return;
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        className="btn small music-word"
+        aria-expanded={s.open}
+        aria-controls={s.open ? popId : undefined}
+        onClick={() => (s.open ? close() : openMusic({ read: can('music.read') }))}
+        data-music-word=""
+        data-testid="top-music"
+      >
+        <Icon name="music" />
+        Music
+      </button>
+      {mini.album && (
+        <button
+          type="button"
+          className="music-mini"
+          aria-label={`${mini.album.album}, chapters with this album`}
+          onClick={() => mini.album && showAlbum(mini.album)}
+          data-music-mini={mini.album.albumUri}
+          data-landing={mini.landing ? '' : undefined}
+          data-testid="top-music-cover"
+        >
+          {mini.src ? <img src={mini.src} alt="" draggable={false} /> : <span />}
+        </button>
+      )}
+      {s.open && (
+        <div
+          ref={pop}
+          id={popId}
+          className="music-pop"
+          role="dialog"
+          aria-label="Music"
+          data-music-scroller=""
+          data-testid="music-popover"
+        >
+          {s.albumFor ? (
+            <AlbumChapters album={s.albumFor} onClose={closeMusic} />
+          ) : (
+            <MusicPanel columns={4} onClose={close} />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A61 (MU-7): the chapter being written's album beside the bookmark on the
+ * desk, opening Chapters with this album. Nothing when the chapter has none.
+ */
+export function DeskAlbum() {
+  const s = useMusic();
+  const story = useStoryTime();
+  const chapterId = story.time?.chapterId;
+  const own = chapterId ? s.heard.find((h) => h.chapterId === chapterId) : undefined;
+  const src = own ? s.covers[own.albumUri] : undefined;
+  useEffect(() => {
+    if (own && !src) void coverNear(own.albumUri);
+  }, [own, src]);
+  if (!own) return null;
+  const album = { albumUri: own.albumUri, album: own.album, artist: own.artist };
+  return (
+    <button
+      type="button"
+      className="music-desk-album"
+      aria-label={`${own.album}, ${own.artist}`}
+      onClick={() => showAlbum(album)}
+      data-testid="desk-album"
+    >
+      {src ? <img src={src} alt="" draggable={false} /> : <span />}
+    </button>
+  );
+}
