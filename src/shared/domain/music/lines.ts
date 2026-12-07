@@ -62,6 +62,8 @@ export const UNREADABLE_LINE = 'The app could not read what Spotify sent back';
 export const handOverLine = (what: string): string => `Spotify did not hand over ${what}`;
 /** What `handOverLine` names when the list or the whole read was refused. */
 export const YOUR_PLAYLISTS = 'your playlists';
+/** Under the Playlists list in Settings: the list, then every ticked playlist. */
+export const READ_AGAIN = 'Read again';
 export const THE_PLAYLISTS = 'the playlists';
 
 /** "Spotify asks for a pause, about 4 minutes", from its Retry-After in seconds. */
@@ -75,6 +77,8 @@ export function pauseLine(seconds = 60): string {
 
 export const NO_PLAYLISTS_CHOSEN = 'No playlists chosen yet.';
 export const NO_CHAPTER_HEARD = 'No chapter has heard it yet.';
+/** The grid's empty shelf (EX-8): a fact, never how. */
+export const NOTHING_READ = 'Nothing read for this playlist yet.';
 
 // MU-5 a cover plays
 

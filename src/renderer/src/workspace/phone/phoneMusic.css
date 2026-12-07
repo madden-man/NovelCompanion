@@ -19,3 +19,10 @@
 :root[data-phone] .ph-music .music-back {
   min-width: var(--ph-target);
 }
+/* The sheet is no page of More, so app.css's narrow rule would stack the Spotify row into a
+   centred column; it stays a row that wraps, as Settings on the phone draws it. */
+:root[data-phone] .ph-music .music-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}

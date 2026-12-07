@@ -14,8 +14,8 @@ import type { MusicOutcome } from '../../../../shared/domain/music/lines';
  * apart so the unit tests read them without a window.
  */
 
-/** The grid's empty shelf (EX-8): a fact, never how. */
-export const NOTHING_READ = 'Nothing read for this playlist yet.';
+/** The grid's empty shelf (EX-8), kept here too for the readers that import it from logic. */
+export { NOTHING_READ } from '../../../../shared/domain/music/lines';
 
 /** How many covers a strip shows, and how many of a grid's first tiles a deal pairs with them. */
 export const STRIP = 6;

@@ -2,7 +2,11 @@ import { useSyncExternalStore } from 'react';
 import type { AlbumRef, PlaylistWire, ShelfAlbumWire } from '../../../../shared/ipcMusic';
 import type { HeardAlbum } from '../../../../shared/musicMeta';
 import type { MusicOutcome } from '../../../../shared/domain/music/lines';
-import { NO_ANSWER_LINE, OPENING_SPOTIFY } from '../../../../shared/domain/music/lines';
+import {
+  NO_ANSWER_LINE,
+  OPENING_SPOTIFY,
+  OPEN_SPOTIFY_PHONE,
+} from '../../../../shared/domain/music/lines';
 import type { Response } from '../../../../shared/ipc';
 import { call, plainError } from '../../api';
 import { coverQueue } from './logic';
@@ -107,7 +111,7 @@ function listen(): void {
   window.api.on('music.changed', (p) => {
     const was = state.status;
     setMusic({
-      status: { connected: p.connected, name: p.name, redirect: was?.redirect ?? null },
+      status: { connected: p.connected, name: p.name, redirect: was?.redirect ?? ownRedirect },
       outcome: p.outcome,
       connectNote: null,
       ...(p.connected ? {} : { playing: null, playingFrom: null, asked: null }),
@@ -184,7 +188,7 @@ export async function load(opts: { read?: boolean; once?: boolean } = {}): Promi
   try {
     const s = await call('music.status', {});
     setMusic({
-      status: { connected: s.connected, name: s.name, redirect: s.redirect },
+      status: { connected: s.connected, name: s.name, redirect: s.redirect ?? ownRedirect },
       readingLine: s.reading.line,
       readNote: s.reading.note,
     });
@@ -199,6 +203,24 @@ export async function load(opts: { read?: boolean; once?: boolean } = {}): Promi
 }
 
 // the account
+
+/**
+ * The address Spotify sends a sign-in back to, when `music.status` names
+ * none: the function knows no redirect of the phone's, so the phone gives
+ * its own at boot. The no-return line always reads it through `redirectFor`.
+ */
+let ownRedirect: string | null = null;
+
+/** The phone's redirect (its site's origin), kept for the no-return line. */
+export function setRedirect(redirect: string | null): void {
+  ownRedirect = redirect;
+  if (state.status && !state.status.redirect) {
+    setMusic({ status: { ...state.status, redirect } });
+  }
+}
+
+/** The redirect the no-return line names: the host's, else the one the phone gave. */
+export const redirectFor = (s: MusicState): string | null => s.status?.redirect ?? ownRedirect;
 
 type ConnectStarter = () => Promise<void>;
 
@@ -232,7 +254,7 @@ export async function disconnect(): Promise<void> {
   try {
     await call('music.disconnect', {});
     setMusic({
-      status: { connected: false, name: null, redirect: state.status?.redirect ?? null },
+      status: { connected: false, name: null, redirect: state.status?.redirect ?? ownRedirect },
       playing: null,
       playingFrom: null,
       asked: null,
@@ -379,7 +401,9 @@ export async function play(
   } else if (r.result === 'no-device' && r.note === null && noDevice && !again) {
     noDevice(playlist, album);
   } else {
-    setMusic({ asked: null, playNote: r.note });
+    // The phone's tap played on coming back and Spotify still sleeps: the phone's own line.
+    const asleep = again && r.result === 'no-device' && r.note === null;
+    setMusic({ asked: null, playNote: asleep ? OPEN_SPOTIFY_PHONE : r.note });
   }
   return r;
 }

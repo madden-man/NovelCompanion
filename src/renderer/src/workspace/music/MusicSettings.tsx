@@ -1,8 +1,13 @@
 import { useEffect, useId } from 'react';
-import { CONNECT_SPOTIFY, DISCONNECT, connectedAs } from '../../../../shared/domain/music/lines';
+import {
+  CONNECT_SPOTIFY,
+  DISCONNECT,
+  READ_AGAIN,
+  connectedAs,
+} from '../../../../shared/domain/music/lines';
 import { useCapabilities } from '../../capabilities';
 import { accountNote } from './logic';
-import { choose, connect, disconnect, load, readAgain, useMusic } from './state';
+import { choose, connect, disconnect, load, readAgain, redirectFor, useMusic } from './state';
 import './music.css';
 
 /**
@@ -13,7 +18,7 @@ import './music.css';
 export function SpotifyRow() {
   const s = useMusic();
   const connected = !!s.status?.connected;
-  const note = accountNote(s.outcome, s.status?.redirect ?? null, s.connectNote);
+  const note = accountNote(s.outcome, redirectFor(s), s.connectNote);
   return (
     <div className="stack tight music-spotify">
       <div className="row music-row">
@@ -108,7 +113,7 @@ export function MusicSettings() {
               onClick={() => void readAgain()}
               data-testid="music-read-again"
             >
-              Read again
+              {READ_AGAIN}
             </button>
           </div>
         </div>
