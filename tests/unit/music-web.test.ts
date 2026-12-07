@@ -1,58 +1,32 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { OPENING_SPOTIFY_PHONE, OPEN_SPOTIFY_PHONE } from '../../src/shared/domain/music/lines';
+import {
+  OPENING_SPOTIFY_PHONE,
+  OPEN_SPOTIFY_PHONE,
+  noReturnLine,
+} from '../../src/shared/domain/music/lines';
 import type { PlaylistWire, ShelfAlbumWire } from '../../src/shared/ipcMusic';
+import { accountNote } from '../../src/renderer/src/workspace/music/logic';
+import type {
+  KeptStorage,
+  MusicStateModule,
+  MusicWebModule,
+  Pending,
+} from '../../src/web/musicTypes';
 
 /** The renderer's bridge, answered by each test: the state calls the channels through it. */
 const invoke = vi.fn();
 
-interface Kept {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
-interface Pending {
-  verifier: string;
-  state: string;
-  redirect: string;
-  back: string;
-  at: number;
-}
+type Kept = KeptStorage;
 /**
- * What these rows call of `src/web/music.ts`. It is imported by a path held
- * in a variable so the node typecheck, which has no DOM, does not compile the
- * page module; the web typecheck holds its types.
+ * `src/web/music.ts` and the music state are imported by a path held in a
+ * variable so the node typecheck, which has no DOM, does not compile them;
+ * their shapes come from `src/web/musicTypes.ts`, which the web typecheck
+ * holds them to, so these rows cannot drift from the modules.
  */
-interface MusicWeb {
-  PENDING_KEY: string;
-  WAKE_MS: number;
-  page: {
-    session: () => Kept | null;
-    local: () => Kept | null;
-    href: () => string;
-    origin: () => string;
-    hash: () => string;
-    replace: (url: string) => void;
-    go: (href: string) => void;
-    visible: () => boolean;
-    now: () => number;
-    later: (fn: () => void, ms: number) => void;
-  };
-  startConnect(): Promise<void>;
-  takeReturn(): { code?: string; state?: string; error?: string } | null;
-  finishReturn(ret: { code?: string; state?: string; error?: string }): Promise<string>;
-  cameBackEmpty(): 'empty' | 'elsewhere' | null;
-  wakeSpotify(playlist: PlaylistWire, album: ShelfAlbumWire): void;
-  playWaiting(): Promise<void>;
-  isWaiting(): boolean;
-}
-interface StateApi {
-  music(): { outcome: string | null; playNote: string | null; asked: string | null };
-  setMusic(next: Record<string, unknown>): void;
-}
 const MUSIC_MODULE = '../../src/web/music';
 const STATE_MODULE = '../../src/renderer/src/workspace/music/state';
-let web: MusicWeb;
-let state: StateApi;
+let web: MusicWebModule;
+let state: MusicStateModule;
 
 function memory(): Kept & { map: Map<string, string> } {
   const map = new Map<string, string>();
@@ -76,8 +50,8 @@ beforeAll(async () => {
   (globalThis as Record<string, unknown>).window = {
     api: { invoke: (c: string, r: unknown) => invoke(c, r), on: () => () => undefined },
   };
-  web = (await import(/* @vite-ignore */ MUSIC_MODULE)) as MusicWeb;
-  state = (await import(/* @vite-ignore */ STATE_MODULE)) as StateApi;
+  web = (await import(/* @vite-ignore */ MUSIC_MODULE)) as MusicWebModule;
+  state = (await import(/* @vite-ignore */ STATE_MODULE)) as MusicStateModule;
 });
 
 beforeEach(() => {
@@ -261,6 +235,22 @@ describe('MU-1 the phone signs in by leaving for Spotify', () => {
     expect(web.cameBackEmpty()).toBe('elsewhere');
     expect(web.cameBackEmpty()).toBeNull();
   });
+  test("MU-1 a sign-in that came back empty names the phone's redirect through the state's one path", async () => {
+    keep(pending({ at: now - 2000 }));
+    web.page.href = () => 'https://nc.example/#/outline';
+    const nowhere = { addEventListener: () => undefined };
+    expect(web.bootMusic(() => false, nowhere, nowhere)).toBeNull();
+    const s = state.music();
+    expect(s.outcome).toBe('no-return');
+    // No line written by hand beside the outcome: outcomeLine reads the redirect the phone gave.
+    expect(s.connectNote).toBeNull();
+    const line = noReturnLine('https://nc.example/');
+    expect(accountNote(s.outcome, state.redirectFor(s), s.connectNote).text).toBe(line);
+    // The function answers no redirect: the status keeps the phone's.
+    await state.load({ read: false });
+    expect(state.music().status?.redirect).toBe('https://nc.example/');
+    expect(accountNote('no-return', state.redirectFor(state.music()), null).text).toBe(line);
+  });
 });
 
 describe('MU-5 the wake on the phone', () => {
@@ -308,6 +298,27 @@ describe('MU-5 the wake on the phone', () => {
     expect(plays).toHaveBeenCalledTimes(1);
     expect(state.music().asked).toBeNull();
     expect(state.music().playNote).toBe(OPEN_SPOTIFY_PHONE);
+  });
+
+  test("MU-5 the tap played again on coming back, with Spotify still asleep, gets the phone's line from the state", async () => {
+    answer('music.play', { result: 'no-device', note: null });
+    state.setMusic({ asked: ALBUM.albumUri, playNote: OPENING_SPOTIFY_PHONE });
+    await state.play(PLAYLIST, ALBUM, true);
+    expect(state.music().asked).toBeNull();
+    expect(state.music().playNote).toBe(OPEN_SPOTIFY_PHONE);
+    // A first tap with no device and no note is the wake's, never this line.
+    state.setMusic({ asked: null, playNote: null });
+    web.bootMusic(
+      () => true,
+      { addEventListener: () => undefined },
+      {
+        addEventListener: () => undefined,
+      },
+    );
+    await state.play(PLAYLIST, ALBUM);
+    expect(go).toHaveBeenCalledWith('spotify:playlist:p-walk');
+    expect(state.music().playNote).toBe(OPENING_SPOTIFY_PHONE);
+    expect(state.music().asked).toBe(ALBUM.albumUri);
   });
 
   test('MU-5 two comings back at once play the waiting tap once', async () => {

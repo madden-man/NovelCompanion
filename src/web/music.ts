@@ -1,14 +1,19 @@
 import { useEffect } from 'react';
 import { buildAuthUrl, makeState, makeVerifier } from '../shared/domain/music/pkce';
-import type { Digest, FillRandom } from '../shared/domain/music/pkce';
-import {
-  OPENING_SPOTIFY_PHONE,
-  OPEN_SPOTIFY_PHONE,
-  noReturnLine,
-} from '../shared/domain/music/lines';
+import { OPENING_SPOTIFY_PHONE, OPEN_SPOTIFY_PHONE } from '../shared/domain/music/lines';
 import type { MusicOutcome } from '../shared/domain/music/lines';
 import { playlistUri } from '../shared/domain/music/spotify';
 import type { PlaylistWire, ShelfAlbumWire } from '../shared/ipcMusic';
+import type {
+  KeptStorage,
+  MusicPage,
+  MusicStateModule,
+  MusicWebModule,
+  Pending,
+  Return,
+} from './musicTypes';
+import type * as thisModule from './music';
+import type * as stateModule from '../renderer/src/workspace/music/state';
 import { call } from '../renderer/src/api';
 import { reveal } from '../renderer/src/workspace/phone/musicReveal';
 import {
@@ -17,10 +22,10 @@ import {
   play,
   setConnectStarter,
   music,
-  setMusic,
   setNoDeviceStarter,
   setOutcome,
   setPlayNote,
+  setRedirect,
 } from '../renderer/src/workspace/music/state';
 
 /**
@@ -42,31 +47,10 @@ export const RETURN_GRACE_MS = 1500;
 /** How long a tap made while Spotify slept still plays on coming back. */
 export const WAKE_MS = 3 * 60_000;
 
-/** The sign-in under way: kept across the trip to Spotify's page. */
-export interface Pending {
-  verifier: string;
-  state: string;
-  redirect: string;
-  /** The hash Connect was tapped on, where the return lands. */
-  back: string;
-  at: number;
-}
-
-/** Spotify's answer on the address it sent the page back to. */
-export interface Return {
-  code?: string;
-  state?: string;
-  error?: string;
-}
-
-interface KeptStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
+export type { Pending, Return };
 
 /** What this module reaches of the page, swapped by the unit tests. */
-export const page = {
+export const page: MusicPage = {
   session: (): KeptStorage | null => globalThis.sessionStorage ?? null,
   local: (): KeptStorage | null => globalThis.localStorage ?? null,
   href: (): string => globalThis.location.href,
@@ -78,8 +62,8 @@ export const page = {
   visible: (): boolean => globalThis.document.visibilityState === 'visible',
   now: (): number => Date.now(),
   later: (fn: () => void, ms: number): void => void globalThis.setTimeout(fn, ms),
-  random: ((bytes) => globalThis.crypto.getRandomValues(bytes)) satisfies FillRandom,
-  subtle: (): Digest => globalThis.crypto.subtle,
+  random: (bytes) => globalThis.crypto.getRandomValues(bytes),
+  subtle: () => globalThis.crypto.subtle,
   /** The phone key is kept, so the function may be called. */
   ready: (): boolean => true,
 };
@@ -217,8 +201,6 @@ function noticeEmptyReturn(): void {
   if (r === 'elsewhere' && page.ready()) void load({ read: false });
   else if (r === 'empty') {
     setOutcome('no-return');
-    // The function knows no redirect of the phone's: the line names the phone's own.
-    setMusic({ connectNote: noReturnLine(phoneRedirect()) });
     reveal();
   }
 }
@@ -258,8 +240,8 @@ export async function playWaiting(): Promise<void> {
     letGo();
     return;
   }
-  const r = await play(w.playlist, w.album, true);
-  if (r?.result === 'no-device') letGo();
+  // Spotify still asleep: the state lets the tap go with the phone's line.
+  await play(w.playlist, w.album, true);
 }
 
 /** Whether a tap waits on Spotify waking (for the tests). */
@@ -277,6 +259,8 @@ export function bootMusic(
   doc: Pick<EventTarget, 'addEventListener'> = globalThis.document,
 ): Return | null {
   page.ready = ready;
+  // The function names no redirect: the no-return line names the phone's own.
+  setRedirect(phoneRedirect());
   setConnectStarter(startConnect);
   setNoDeviceStarter(wakeSpotify);
   const ret = takeReturn();
@@ -303,3 +287,14 @@ export function MusicReturn(props: { ret: Return | null }): null {
   }, [ret]);
   return null;
 }
+
+/**
+ * The node unit rows call this module and the state through `musicTypes.ts`
+ * (their typecheck has no DOM): this fails the web typecheck when either
+ * stops answering to those shapes.
+ */
+export type MusicModulesHold = [
+  Holds<MusicWebModule, typeof thisModule>,
+  Holds<MusicStateModule, typeof stateModule>,
+];
+type Holds<Shape, Module extends Shape> = Module;

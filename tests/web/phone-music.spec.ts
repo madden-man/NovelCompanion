@@ -553,3 +553,18 @@ test('MU-11 the sheet reads in both themes', async ({ page }) => {
     await expect(sheet).toBeHidden();
   }
 });
+
+test('PH-30 the Changes sheet, opened from a More row that is gone, gives the focus to the bible menu on close', async ({
+  page,
+}) => {
+  await openFixture(page, server.url);
+  await page.getByTestId('bible-menu-button').tap();
+  await page.getByTestId('phone-more').getByRole('button', { name: 'Changes' }).tap();
+  const changes = page.getByTestId('changes-sheet');
+  await expect(changes).toBeVisible();
+  await expect(page.getByTestId('bible-sheet')).toBeHidden();
+  await page.goBack();
+  await expect(changes).toBeHidden();
+  // The More row that opened it left with the bible sheet: never a detached row, never the body.
+  await expect(page.getByTestId('bible-menu-button')).toBeFocused();
+});

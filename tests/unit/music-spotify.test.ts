@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   ApiError,
+  FUNCTION_PLAY_DEADLINE_MS,
   FUNCTION_PLAY_TIMEOUT_MS,
   FUNCTION_TIMEOUT_MS,
   OfflineError,
@@ -309,5 +310,73 @@ describe('MU-5 a cover plays', () => {
       'GET /me/player/currently-playing',
     ]);
     expect(phoneRig.slept).toEqual([900]);
+  });
+
+  test("MU-5 the function's play is one clock: the refresh, the devices, the play, the wait and the look all end by 9 s", async () => {
+    expect(FUNCTION_PLAY_DEADLINE_MS).toBe(9000);
+    // Every answer comes as late as its call allows: the worst case, which summed past 10 s before.
+    const clock = { now: 0 };
+    const waits: number[] = [];
+    const slept: number[] = [];
+    const seen: string[] = [];
+    let cut = 0;
+    const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input).replace('https://api.spotify.com/v1', '');
+      seen.push(`${(init?.method ?? 'GET').toUpperCase()} ${url.split('?')[0]}`);
+      clock.now += cut;
+      const body = url.endsWith('/api/token')
+        ? { access_token: 'a2', expires_in: 3600 }
+        : url === '/me/player/devices'
+          ? { devices: [{ id: 'ph', name: 'iPhone', type: 'Smartphone', is_active: true }] }
+          : undefined;
+      const status = url.startsWith('/me/player/play') ? 502 : body ? 200 : 204;
+      return new Response(body ? JSON.stringify(body) : null, { status });
+    }) as typeof fetch;
+    const spotify = createSpotify({
+      fetchImpl,
+      now: () => clock.now,
+      timeoutMs: FUNCTION_TIMEOUT_MS,
+      playTimeoutMs: FUNCTION_PLAY_TIMEOUT_MS,
+      sleep: async (ms) => {
+        slept.push(ms);
+        clock.now += ms;
+      },
+      timeout: (ms) => {
+        waits.push(ms);
+        cut = ms;
+        return new AbortController().signal;
+      },
+    });
+    const play = spotify.within(clock.now + FUNCTION_PLAY_DEADLINE_MS);
+    const t = await play.fresh({ ...T, expiresAt: 0 }, async () => undefined);
+    const e = await play
+      .playAlbum(t, 'spotify:playlist:p', album, { kind: 'phone' as const }, 900, false)
+      .catch((x: unknown) => x);
+    expect((e as ApiError).status).toBe(502);
+    // 3 + 3 + 3: the play's 6 s is cut to the 3 s left; the 0.9 s wait to none; the look is not sent.
+    expect(waits).toEqual([3000, 3000, 3000]);
+    expect(slept).toEqual([0]);
+    expect(seen).toEqual([
+      'POST https://accounts.spotify.com/api/token',
+      'GET /me/player/devices',
+      'PUT /me/player/play',
+    ]);
+    expect(clock.now).toBeLessThanOrEqual(FUNCTION_PLAY_DEADLINE_MS);
+    // Past the deadline a call is not sent: it is the slow line, in plain words.
+    const late = await play.devices(t).catch((x: unknown) => x);
+    expect(late).toBeInstanceOf(OfflineError);
+    expect((late as Error).message).toBe(SLOW_LINE);
+    // The side itself keeps its own waits (the desk has no deadline), and one refresh at a time.
+    waits.length = 0;
+    cut = 0;
+    await spotify.devices(t);
+    expect(waits).toEqual([FUNCTION_TIMEOUT_MS]);
+    const save = async () => undefined;
+    const before = seen.length;
+    await Promise.all([
+      spotify.fresh({ ...T, expiresAt: 0 }, save),
+      spotify.within(clock.now + 9000).fresh({ ...T, expiresAt: 0 }, save),
+    ]);
+    expect(seen.length - before).toBe(1);
   });
 });

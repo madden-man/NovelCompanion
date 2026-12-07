@@ -16,34 +16,23 @@ import {
   portInUseLine,
 } from '../../src/shared/domain/music/lines';
 import type { PlaylistWire, ShelfAlbumWire } from '../../src/shared/ipcMusic';
+import type { MusicStateModule } from '../../src/web/musicTypes';
 
 /** The renderer's bridge, answered by each test: state.ts calls the channels through it. */
 const invoke = vi.fn();
 /**
- * What these rows call of `state.ts`. It is imported by a path held in a
- * variable so the node typecheck, which has no DOM, does not compile the
- * renderer module; the web typecheck holds its types.
+ * `state.ts` is imported by a path held in a variable so the node typecheck,
+ * which has no DOM, does not compile the renderer module; its shape comes
+ * from `src/web/musicTypes.ts`, which the web typecheck holds it to.
  */
-interface StateApi {
-  setMusic(next: Record<string, unknown>): void;
-  music(): {
-    asked: string | null;
-    playingFrom: string | null;
-    playing: { albumUri: string } | null;
-    playlists: PlaylistWire[] | null;
-    readNote: string | null;
-  };
-  play(playlist: PlaylistWire, album: ShelfAlbumWire): Promise<unknown>;
-  choose(id: string, on: boolean): Promise<void>;
-}
 const STATE_MODULE = '../../src/renderer/src/workspace/music/state';
-let state: StateApi;
+let state: MusicStateModule;
 
 beforeAll(async () => {
   (globalThis as Record<string, unknown>).window = {
     api: { invoke: (c: string, r: unknown) => invoke(c, r), on: () => () => undefined },
   };
-  state = (await import(/* @vite-ignore */ STATE_MODULE)) as StateApi;
+  state = (await import(/* @vite-ignore */ STATE_MODULE)) as MusicStateModule;
 });
 
 afterEach(() => {

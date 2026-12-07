@@ -27,6 +27,7 @@ import { deskTarget, nowPlayingWire, playNote, playShelfAlbum } from './play';
 import { MusicReader } from './reads';
 import {
   ApiError,
+  FUNCTION_PLAY_DEADLINE_MS,
   FUNCTION_PLAY_TIMEOUT_MS,
   FUNCTION_TIMEOUT_MS,
   OfflineError,
@@ -198,10 +199,13 @@ export function musicHandlers(
     }),
     'music.play': async ({ playlistId, albumUri }) => {
       const desk = !host.hosted;
+      // The function's play is one clock from the request's start (FUNCTION_PLAY_DEADLINE_MS).
+      const until = desk ? null : now() + FUNCTION_PLAY_DEADLINE_MS;
       try {
         const result = await playShelfAlbum(
           {
             ...(await ctx()),
+            ...(until === null ? {} : { spotify: spotify.within(until) }),
             target: desk ? deskTarget() : { kind: 'phone' },
             wake: desk ? openLink() : null,
             retryGateway: desk,
