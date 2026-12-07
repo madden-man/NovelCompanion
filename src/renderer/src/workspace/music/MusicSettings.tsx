@@ -1,5 +1,10 @@
 import { useEffect, useId } from 'react';
-import { CONNECT_SPOTIFY, DISCONNECT, connectedAs } from '../../../../shared/domain/music/lines';
+import {
+  CONNECT_SPOTIFY,
+  DISCONNECT,
+  READ_AGAIN,
+  connectedAs,
+} from '../../../../shared/domain/music/lines';
 import { useCapabilities } from '../../capabilities';
 import { accountNote } from './logic';
 import { choose, connect, disconnect, load, readAgain, redirectFor, useMusic } from './state';
@@ -108,7 +113,7 @@ export function MusicSettings() {
               onClick={() => void readAgain()}
               data-testid="music-read-again"
             >
-              Read again
+              {READ_AGAIN}
             </button>
           </div>
         </div>

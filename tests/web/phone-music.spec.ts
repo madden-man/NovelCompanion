@@ -568,3 +568,25 @@ test('PH-30 the Changes sheet, opened from a More row that is gone, gives the fo
   // The More row that opened it left with the bible sheet: never a detached row, never the body.
   await expect(page.getByTestId('bible-menu-button')).toBeFocused();
 });
+
+test('MU-8 MU-11 unconnected, the sheet holds the Spotify row as one row, as Settings on the phone draws it', async ({
+  page,
+}) => {
+  await setConnected(false);
+  await openFixture(page, server.url);
+  const sheet = await openMusic(page);
+  const row = sheet.locator('.music-row');
+  await expect(row.getByTestId('music-connect')).toBeVisible();
+  const look = await row.evaluate((el) => {
+    const head = el.querySelector('h4')!.getBoundingClientRect();
+    const button = el.querySelector('button')!.getBoundingClientRect();
+    return {
+      direction: getComputedStyle(el).flexDirection,
+      // Side by side: the button starts after the heading, on its line.
+      after: button.left >= head.right,
+      sameLine: Math.abs(button.top + button.height / 2 - (head.top + head.height / 2)) < 4,
+      headLeft: head.left - el.getBoundingClientRect().left,
+    };
+  });
+  expect(look).toEqual({ direction: 'row', after: true, sameLine: true, headLeft: 0 });
+});
