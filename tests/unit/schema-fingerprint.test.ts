@@ -13,6 +13,7 @@ import { ClaudeRun } from '../../src/shared/claude';
 import { RevDoc } from '../../src/shared/freshness';
 import { PhoneWaitsDoc } from '../../src/shared/phoneWaits';
 import { SittingsDoc } from '../../src/shared/sittings';
+import { MusicDoc } from '../../src/shared/musicMeta';
 import { StoryTimeValue } from '../../src/shared/storyTime';
 import {
   BridgeDoc,
@@ -56,6 +57,8 @@ const STORED: Record<string, z.ZodType> = {
   'meta.phoneWaits': PhoneWaitsDoc,
   // A60 (EX-2): the counts of the last sitting.
   'meta.sittings': SittingsDoc,
+  // A61 (MU-7): the first album each chapter heard.
+  'meta.music': MusicDoc,
 };
 
 /**
@@ -188,6 +191,44 @@ const FINGERPRINTS: Record<number, Record<string, string>> = {
     'meta.briefSettings': 'e9ddf962207f7306',
     'meta.claudeInstructions': 'e2326c7a3764a3f5',
     'meta.communityNotes': 'd461e54ed8959651',
+    'meta.notebookTray': '41bafb3376f8b9e0',
+    'meta.phoneWaits': 'f346454595119202',
+    'meta.rev': '9038fea824b8de8a',
+    'meta.romanization': '41a76616c41a09b2',
+    'meta.sceneOutline': '4319996701b5375f',
+    'meta.sittings': 'c94c38b89a82e690',
+    'meta.snapshotSettings': '67a5f18369d0d054',
+    'meta.storyTime': 'a34d0baa30af658b',
+    'meta.treeLayout': '93c6ad212445ac1d',
+    moments: 'c4f7a13f9501d1c8',
+    notebookPages: '00fd55d9ba0f9466',
+    openQuestions: '72c01837d43fe3d7',
+    parentLinks: 'af73207a6209e6ae',
+    parts: 'f187fc3e1fbb864a',
+    places: '8e51e25630fccc59',
+    proposals: '68fa78d42a525b46',
+    sceneOutlineVersions: '2ecb56b6e7e179cc',
+    unions: '3547bef526b1aade',
+    worldEvents: 'a70a2ea87ac6e11c',
+  },
+
+  // A61 (MU-7): the first album each chapter heard (`meta.music`).
+  20: {
+    chapters: '86afcca688359b72',
+    characters: 'bd99affa55e39f7a',
+    conversations: '16d974f55e90985c',
+    culturalEntries: 'c974120697f028c7',
+    eraStates: 'a186008ee4897f03',
+    families: '839cea5615d63149',
+    findings: 'e86495d5de806c25',
+    glossaryTerms: '03e45c6b3316c691',
+    lists: '437468a4ea75172f',
+    'meta.bibleSettings': 'd194058e0d47a982',
+    'meta.bridge': '587d861703e6d96d',
+    'meta.briefSettings': 'e9ddf962207f7306',
+    'meta.claudeInstructions': 'e2326c7a3764a3f5',
+    'meta.communityNotes': 'd461e54ed8959651',
+    'meta.music': '597235c2f9dcbd90',
     'meta.notebookTray': '41bafb3376f8b9e0',
     'meta.phoneWaits': 'f346454595119202',
     'meta.rev': '9038fea824b8de8a',

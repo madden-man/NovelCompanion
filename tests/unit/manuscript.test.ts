@@ -87,6 +87,8 @@ describe('MS-5 the app never writes to a manuscript', () => {
       'src/main/connection.ts',
       'src/main/ipc/backupHandlers.ts',
       'src/main/ipc/exportTree.ts',
+      // A61 (MU-3): album covers under covers/ in the app's data folder.
+      'src/main/music/covers.ts',
     ]);
     // The backup handlers write only to the path the export dialog returned.
     const backup = readFileSync(join(ROOT, 'src/main/ipc/backupHandlers.ts'), 'utf8');

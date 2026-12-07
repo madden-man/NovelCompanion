@@ -15,12 +15,10 @@ afterAll(async () => {
 });
 
 describe('PH-20 EX-2 migration 19 marks the sittings shape', () => {
-  test('PH-20 EX-2 the schema version is 19, the sittings migration last', () => {
-    expect(LATEST_SCHEMA_VERSION).toBe(19);
-    expect(migrations.at(-1)!.version).toBe(19);
-    expect(migrations.at(-1)!.name).toBe(
-      'sittings: the bible keeps the counts of its last sitting',
-    );
+  test('PH-20 EX-2 the sittings migration is version 19', () => {
+    expect(LATEST_SCHEMA_VERSION).toBe(20);
+    expect(migrations[18]!.version).toBe(19);
+    expect(migrations[18]!.name).toBe('sittings: the bible keeps the counts of its last sitting');
   });
 
   test('EX-2 opening a version 18 bible writes nothing, and the first note makes the document', async () => {
@@ -31,7 +29,7 @@ describe('PH-20 EX-2 migration 19 marks the sittings shape', () => {
       .updateOne({ _id: slug as never }, { $set: { schemaVersion: 18 } });
     const metaBefore = await bible.collection('meta').find({}).sort({ _id: 1 }).toArray();
     const open = await openBibleSession(store, slug);
-    expect(await schemaVersion(open.handle)).toBe(19);
+    expect(await schemaVersion(open.handle)).toBe(20);
     expect(await bible.collection('meta').find({}).sort({ _id: 1 }).toArray()).toEqual(metaBefore);
     expect(open.repo.lastSitting()).toBeNull();
     const last = {

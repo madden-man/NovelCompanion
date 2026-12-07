@@ -662,6 +662,14 @@ describe('PH-6 every write channel moves rev, through the handler table main ser
           counts: { 'added moments': 3 },
         }),
     },
+    // A61 (MU-7): the chapter's first album.
+    'music.heard': {
+      run: () =>
+        call('music.heard', {
+          chapterId: 'walk-chapter',
+          album: { albumUri: 'spotify:album:walk', album: 'Walk', artist: 'Someone' },
+        }),
+    },
     'bible.create': {
       run: () => call('bible.create', { slug: state.newBible!, name: 'Made in the walk' }),
       get bible() {

@@ -20,7 +20,12 @@ import type {
 import { APPEARANCES, isWriteChannel } from '../shared/ipcApp';
 import type { Appearance, ConnectionStatus } from '../shared/ipcApp';
 import { NO_BIBLE_MESSAGE, isBibleFree } from '../shared/ipcPhone';
-import { ReadStore, answerKey } from './readStore';
+import {
+  CACHE_FIRST_CHANNELS as CACHE_FIRST_LIST,
+  ReadStore,
+  answerKey,
+  isCacheFirst,
+} from './readStore';
 import type { StoredAnswer, StoredRead } from './readStore';
 import { writtenReads } from './writeAnswers';
 
@@ -102,8 +107,37 @@ type LocalChannel = (typeof LOCAL_CHANNELS)[number];
 const isLocal = (c: Channel): c is LocalChannel =>
   (LOCAL_CHANNELS as readonly string[]).includes(c);
 
-/** PH-25: reads whose answers are never kept: `bible.changes` asks about a moment, not a screen. */
-const NEVER_STORED: ReadonlySet<string> = new Set<Channel>(['bible.changes']);
+/**
+ * PH-25: reads whose answers are never kept: `bible.changes` asks about a moment, not a screen;
+ * A61: a play, a sign-in's return and a disconnect act on Spotify, and what is playing is a
+ * moment: none is served offline.
+ */
+const NEVER_STORED: ReadonlySet<string> = new Set<Channel>([
+  'bible.changes',
+  'music.play',
+  'music.finish',
+  'music.disconnect',
+  // A missed look is missed: an offline phone never shows a stale "playing" (MU-6).
+  'music.now',
+]);
+
+/**
+ * A61 (MU-3, D6): reads answered from the read store first when it holds an
+ * answer younger than a month, with no request, no place in the screen map
+ * and never flagged for refresh: a cover stands for a month. Absent or older,
+ * the request goes out and its answer is kept as any read's. The list lives
+ * in `readStore.ts`, which evicts these answers first when the store is full.
+ */
+export const CACHE_FIRST_CHANNELS = CACHE_FIRST_LIST satisfies readonly Channel[];
+/** How long a kept cache-first answer is served before it is asked again (FlowState's month). */
+export const CACHE_FIRST_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+/** A kept cover answer that holds no cover is asked again. */
+const holdsAnswer = (value: unknown): boolean =>
+  !(
+    value !== null &&
+    typeof value === 'object' &&
+    (value as { dataUrl?: unknown }).dataUrl === null
+  );
 
 /** PH-25: a read channel whose last answer the phone keeps for reading without a connection. */
 export const isStoredRead = (c: Channel): boolean =>
@@ -286,7 +320,24 @@ export class WebTransport implements Api {
     if (this.status.state === 'readOnly' && isWriteChannel(channel)) {
       throw new RpcCallError(OFFLINE_WRITE, 'unreachable', 0);
     }
-    if (isStoredRead(channel)) this.seen(channel, parsed, ctx);
+    const cacheFirst = isCacheFirst(channel);
+    // A cover is not a screen's read: it takes no place in the screen map (PH-25).
+    if (isStoredRead(channel) && !cacheFirst) this.seen(channel, parsed, ctx);
+    if (cacheFirst) {
+      const hit = await this.reads.get(
+        storeBible(channel, ctx?.bible ?? this.bible),
+        channel,
+        parsed,
+      );
+      const young = hit !== null && this.now() - hit.at < CACHE_FIRST_MAX_AGE_MS;
+      if (hit && young && holdsAnswer(hit.value)) {
+        try {
+          return parseResponse(channel, hit.value);
+        } catch {
+          // A kept answer of another shape is asked again.
+        }
+      }
+    }
     try {
       return await this.track(channel, this.send(channel, parsed, ctx, key));
     } catch (e) {

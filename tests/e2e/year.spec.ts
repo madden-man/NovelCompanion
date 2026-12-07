@@ -828,11 +828,11 @@ test('DS-6 the dial drags, wheels, steps and types the year, and the era button 
   await page.emulateMedia({ reducedMotion: null });
   await expect(statusTime()).toContainText('Story time 2045');
 
-  // The top bar holds the dial, Writing and the Desk only.
+  // The top bar holds the dial, Writing, the Desk and Music (A61, MU-4) only.
   await expect(bar.getByTestId('top-undo')).toHaveCount(0);
   await expect(bar.getByTestId('top-redo')).toHaveCount(0);
   await expect(bar.getByTestId('top-changes')).toHaveCount(0);
-  await expect(bar.getByRole('button')).toHaveText(['The forties', 'Desk']);
+  await expect(bar.getByRole('button')).toHaveText(['The forties', 'Desk', 'Music']);
   await expect(bar.getByTestId('top-relevant')).toHaveText('Desk');
 });
 

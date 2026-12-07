@@ -34,6 +34,7 @@ import { PhoneCaptureBridge, PhoneCaptureScreen, openPhoneCapture } from './Phon
 import { YearDial } from './YearDial';
 import { YearPage } from './YearPage';
 import { EmptyState } from '../emptyState';
+import { MusicSheet } from './MusicSheet';
 import './phone.css';
 
 interface BibleRef {
@@ -59,12 +60,13 @@ const TAB_ITEMS: { tab: Tab; label: string; icon: IconName }[] = [
 ];
 
 /** The bible menu's More: every screen of the old rail and App menu not on the bottom bar. */
-const MORE: { label: string; screen: Screen }[] = [
+const MORE: ({ label: string; screen: Screen } | { label: string; sheet: 'music' })[] = [
   { label: 'Family tree', screen: 'tree' },
   { label: 'Backstory', screen: 'backstory' },
   { label: 'Questions', screen: 'questions' },
   { label: 'Cultural data', screen: 'culture' },
   { label: 'Writing tools', screen: 'words' },
+  { label: 'Music', sheet: 'music' },
   { label: 'Relevant to Session', screen: 'relevant' },
   { label: 'Place tree', screen: 'places' },
   { label: 'Romanization', screen: 'romanization' },
@@ -125,6 +127,7 @@ function Frame({ chooser, bible }: { chooser?: PhoneChooser; bible: string }) {
         <YearSheet />
         <BibleSheet chooser={chooser} />
         <ChangesSheet />
+        <MusicSheet />
         <StoryTimeGate />
       </div>
     </ZhNavProvider>
@@ -242,7 +245,7 @@ function BottomBar() {
   const away =
     capturing ||
     top?.kind === 'section' ||
-    (top?.kind === 'screen' && MORE.some((m) => m.screen === top.screen));
+    (top?.kind === 'screen' && MORE.some((m) => 'screen' in m && m.screen === top.screen));
   const pick = (tab: Tab) => {
     if (tab !== 'search' || nav.tab === 'search') {
       nav.switchTab(tab);
@@ -559,16 +562,19 @@ function BibleMenuBody({ chooser }: { chooser?: PhoneChooser }) {
       <h3 className="ph-group">More</h3>
       <ul className="ph-list" aria-label="More" data-testid="phone-more">
         {MORE.map((m) => (
-          <li key={m.screen}>
+          <li key={m.label}>
             <button
               type="button"
               className="ph-row"
+              data-testid={'sheet' in m ? 'more-music' : undefined}
               onClick={() =>
-                nav.push({
-                  kind: 'screen',
-                  screen: m.screen,
-                  ...(m.screen === 'backstory' ? { at: Date.now() } : {}),
-                })
+                'sheet' in m
+                  ? nav.openSheet(m.sheet)
+                  : nav.push({
+                      kind: 'screen',
+                      screen: m.screen,
+                      ...(m.screen === 'backstory' ? { at: Date.now() } : {}),
+                    })
               }
             >
               {m.label}

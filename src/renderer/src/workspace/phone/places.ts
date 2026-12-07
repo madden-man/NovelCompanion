@@ -64,7 +64,9 @@ export type Sheet =
   | 'tree'
   /** A58 U2: a scene line's actions, and a chapter's. */
   | 'outline-line'
-  | 'outline-chapter';
+  | 'outline-chapter'
+  /** A61 (MU-8): Music, from More. */
+  | 'music';
 
 export interface NavState {
   tab: Tab;

@@ -60,6 +60,29 @@ describe('ARCH-6 the write channel list matches the handlers that write', () => 
     }
   });
 
+  test('ARCH-6 MU-10 music.heard is a write channel through the repository; no music store write reads as a bible write', () => {
+    expect(listed.has('music.heard')).toBe(true);
+    expect(reach.get('music.heard')).toMatch(/Repository\.noteHeard/);
+    for (const ch of [
+      'music.status',
+      'music.connect',
+      'music.finish',
+      'music.disconnect',
+      'music.playlists',
+      'music.choose',
+      'music.read',
+      'music.shelf',
+      'music.cover',
+      'music.play',
+      'music.now',
+      'music.heardList',
+    ]) {
+      expect(reach.has(ch), ch).toBe(true);
+      expect(reach.get(ch), ch).toBeNull();
+      expect(listed.has(ch), ch).toBe(false);
+    }
+  });
+
   test('ARCH-6 the alignment check channels are write channels', () => {
     for (const ch of ['continuity.check', 'continuity.resolve', 'claude.alignment']) {
       expect(listed.has(ch), ch).toBe(true);

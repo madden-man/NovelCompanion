@@ -12,6 +12,7 @@ import buildInfo from '../generated/build-id.json';
 import { trackTyping, watchBuild } from './buildWatch';
 import { KeyGate } from './KeyGate';
 import { attachLifecycle } from './lifecycle';
+import { MusicReturn, bootMusic } from './music';
 import { registerServiceWorker, updateServiceWorker } from './serviceWorker';
 import { PHONE_CHANNELS } from '../shared/ipcPhone';
 import { LOCAL_CHANNELS, WebTransport } from './transport';
@@ -63,12 +64,15 @@ transport.onBuildChanged(
   }),
 );
 registerServiceWorker();
+// A61 (MU-1): a Spotify return is taken off the address now and finished behind the key gate.
+const musicReturn = bootMusic(() => transport.hasKey());
 
 const root = document.getElementById('root');
 if (!root) throw new Error('The page has no root element.');
 createRoot(root).render(
   <StrictMode>
     <KeyGate transport={transport}>
+      <MusicReturn ret={musicReturn} />
       <App />
     </KeyGate>
   </StrictMode>,

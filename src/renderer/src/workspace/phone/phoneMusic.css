@@ -1,0 +1,28 @@
+/*
+ * A61 (MU-8): Music in the phone's sheet. Thumb targets only (the three
+ * columns are the panel's own); everything else comes from music.css.
+ */
+:root[data-phone] .ph-music .music-tile {
+  min-width: var(--ph-target);
+  min-height: var(--ph-target);
+}
+:root[data-phone] .ph-music .music-strip > img,
+:root[data-phone] .ph-music .music-strip > span {
+  min-width: var(--space-5);
+  min-height: var(--space-5);
+}
+:root[data-phone] .ph-music .music-playlist,
+:root[data-phone] .ph-music .music-back,
+:root[data-phone] .ph-music .music-chapter {
+  min-height: var(--ph-target);
+}
+:root[data-phone] .ph-music .music-back {
+  min-width: var(--ph-target);
+}
+/* The sheet is no page of More, so app.css's narrow rule would stack the Spotify row into a
+   centred column; it stays a row that wraps, as Settings on the phone draws it. */
+:root[data-phone] .ph-music .music-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
